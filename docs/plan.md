@@ -60,7 +60,8 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [ ] Migrar el diseño completo (llamas de ki, dragón, filtros)
 - [ ] Crear cuenta y proyecto en Supabase
 - [ ] Tablas: categorías, productos, extras
-- [ ] Carrito (guardado en el navegador)
+- [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
+- [x] Página de checkout con el resumen del pedido
 - [ ] Checkout: datos del cliente, delivery/take away, horario, forma de pago
 
 ## Pendientes de definir

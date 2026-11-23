@@ -1,0 +1,108 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { ControlCantidad } from "@/components/carrito/ControlCantidad";
+import { useCarrito } from "@/components/carrito/useCarrito";
+import { formatearPrecio } from "@/lib/formato";
+import type { Producto } from "@/lib/tipos";
+
+const LARGO_MAXIMO_COMENTARIO = 140;
+
+interface Props {
+  producto: Producto;
+  alCerrar: () => void;
+}
+
+/**
+ * Ventana que se abre al tocar un producto: cantidad + comentarios + "Agregar a mi pedido".
+ * Usa el elemento <dialog> del navegador, que ya resuelve solo:
+ * cerrar con Escape, oscurecer el fondo y no dejar tocar lo de atrás.
+ */
+export function ModalProducto({ producto, alCerrar }: Props) {
+  const refDialogo = useRef<HTMLDialogElement>(null);
+  const [cantidad, setCantidad] = useState(1);
+  const [comentario, setComentario] = useState("");
+  const { agregar } = useCarrito();
+
+  // Al aparecer, abrimos el diálogo en modo "modal".
+  useEffect(() => {
+    refDialogo.current?.showModal();
+  }, []);
+
+  function cerrar() {
+    refDialogo.current?.close(); // dispara onClose → alCerrar
+  }
+
+  function agregarAlPedido() {
+    agregar({
+      productoId: producto.id,
+      nombre: producto.nombre,
+      precioUnitario: producto.precio,
+      imagen: producto.imagen,
+      cantidad,
+      comentario,
+    });
+    cerrar();
+  }
+
+  return (
+    <dialog
+      ref={refDialogo}
+      onClose={alCerrar}
+      // Tocar afuera de la ventana (en el fondo oscuro) también la cierra.
+      onClick={(evento) => {
+        if (evento.target === refDialogo.current) cerrar();
+      }}
+      aria-labelledby="titulo-modal-producto"
+      className="m-auto w-[min(92vw,26rem)] overflow-hidden rounded-2xl border border-ki/30 bg-fondo-2 p-0 text-texto backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+    >
+      <div className="relative aspect-[4/3]">
+        <Image src={producto.imagen} alt={producto.nombre} fill sizes="26rem" className="object-cover" />
+        <button
+          type="button"
+          onClick={cerrar}
+          aria-label="Cerrar"
+          className="absolute top-3 right-3 size-10 rounded-full bg-black/60 text-xl text-white hover:bg-black/80"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-4 p-5">
+        <div>
+          <h2 id="titulo-modal-producto" className="font-titulos text-xl font-bold">
+            {producto.nombre}
+          </h2>
+          <p className="mt-1 text-texto-suave">{producto.descripcion}</p>
+          <p className="mt-2 font-titulos text-lg font-bold text-ki">{formatearPrecio(producto.precio)}</p>
+        </div>
+
+        <div className="flex justify-center">
+          <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
+        </div>
+
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Comentarios</span>
+          <textarea
+            value={comentario}
+            onChange={(evento) => setComentario(evento.target.value)}
+            maxLength={LARGO_MAXIMO_COMENTARIO}
+            rows={2}
+            placeholder="Ej.: sin cebolla, bien cocida…"
+            className="resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={agregarAlPedido}
+          className="flex items-center justify-between rounded-xl bg-ki px-5 py-3 font-titulos font-bold text-fondo shadow-brillo-ki transition hover:brightness-110"
+        >
+          <span>Agregar a mi pedido</span>
+          <span>{formatearPrecio(producto.precio * cantidad)}</span>
+        </button>
+      </div>
+    </dialog>
+  );
+}

@@ -19,6 +19,26 @@
 
   --shadow-brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
   --shadow-brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
+
+  /* "salto" del contador del carrito al agregar algo (clase: animate-salto) */
+  --animate-salto: salto 0.4s ease-out;
+  @keyframes salto {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.4); }
+    100% { transform: scale(1); }
+  }
+}
+
+/* Al tocar un link de categoría, la página se desliza en vez de saltar,
+   y deja espacio para el encabezado fijo. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { animation: none !important; transition: none !important; }
 }
 
 body {
