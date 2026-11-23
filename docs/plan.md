@@ -1,0 +1,70 @@
+# Plan del proyecto
+
+## Objetivo
+
+Dejar de depender de Fudo para la **venta online** y la **gestión del delivery**.
+Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
+
+## Decisiones tomadas
+
+| Tema | Decisión |
+|---|---|
+| Quién mantiene el código | El dueño del proyecto, aprendiendo en el camino |
+| Tecnología | Next.js + TypeScript + Supabase, publicado en Vercel |
+| Formas de pago | Efectivo, transferencia y MercadoPago |
+| Aviso de pedidos | Panel de cocina en tiempo real + WhatsApp |
+| Costos | Planes gratuitos al principio; solo se paga el dominio |
+| Impresora | Láser → comanda en media hoja A4, impresa desde el navegador |
+| Bot de WhatsApp | Responde con el link de la tienda y avisa el estado del pedido. Tomar pedidos escritos por chat queda para el futuro |
+| Repartidores | Varios y rotativos → entran con un PIN de 4 números |
+| Número de WhatsApp | El mismo de WhatsApp Business (2273421475) |
+
+## Funciones de Fudo que hay que igualar
+
+- Menú por categorías con fotos y precios
+- Producto con cantidad y comentarios
+- Delivery / Take away
+- "Lo antes posible" o pedido programado
+- Local abierto/cerrado; fuera de horario solo pedidos programados
+- Pantalla de cocina (KDS)
+- Bot de WhatsApp (pedidos y estados)
+- Programa de puntos con cuenta de cliente *(versión 2)*
+
+## Mejoras sobre Fudo
+
+- Identidad visual propia (llamas de ki, dragón)
+- Extras que se cobran (bacon, cheddar, medallón extra)
+- Combos y promos
+- Efectivo con "¿con cuánto pagás?" para el vuelto
+- Seguimiento del pedido en vivo para el cliente
+- Datos de clientes propios
+- Sin abono mensual
+
+## Etapas
+
+| # | Etapa | Qué queda funcionando | Estado |
+|---|---|---|---|
+| 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | 🟡 En curso |
+| 2 | Cocina | Pantalla en tiempo real + comanda impresa | ⬜ |
+| 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | ⬜ |
+| 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
+| 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
+| 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
+| 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
+
+### Etapa 1 — detalle
+
+- [x] Crear el proyecto Next.js + TypeScript + Tailwind
+- [x] Mover el sitio anterior a `legacy/`
+- [x] Menú temporal en código con tipos de datos
+- [ ] Migrar el diseño completo (llamas de ki, dragón, filtros)
+- [ ] Crear cuenta y proyecto en Supabase
+- [ ] Tablas: categorías, productos, extras
+- [ ] Carrito (guardado en el navegador)
+- [ ] Checkout: datos del cliente, delivery/take away, horario, forma de pago
+
+## Pendientes de definir
+
+- Extras: cuáles y a qué precio
+- Envío: ¿gratis en todo el pueblo o zonas con costo?
+- Dominio (ej.: smashingbuu.com.ar)

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* =========================================================
+   Identidad visual de Smashing Buu (tomada de legacy/styles.css)
+   Los colores quedan disponibles como clases de Tailwind:
+   bg-fondo, text-ki, border-rosa, etc.
+   ========================================================= */
+@theme {
+  --color-ki: #ffc531;
+  --color-rosa: #fa71ab;
+  --color-violeta: #8b5cf6;
+  --color-fondo: #05060f;
+  --color-fondo-2: #0b0e24;
+  --color-texto: #e6f1ff;
+  --color-texto-suave: #8a9bc4;
+
+  --font-titulos: var(--fuente-orbitron), sans-serif;
+  --font-texto: var(--fuente-rajdhani), "Segoe UI", sans-serif;
+
+  --shadow-brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
+  --shadow-brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
+}
+
+body {
+  font-family: var(--font-texto);
+  font-size: 17px;
+  color: var(--color-texto);
+  background-color: var(--color-fondo);
+  /* grilla tipo "holograma" + manchas de luz */
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(250, 113, 171, 0.16), transparent 40%),
+    radial-gradient(circle at 85% 70%, rgba(255, 197, 49, 0.12), transparent 40%),
+    linear-gradient(rgba(255, 197, 49, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 197, 49, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  background-attachment: fixed;
+}
