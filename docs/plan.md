@@ -52,6 +52,46 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | 🔨 En curso |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
 | 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
+| 8 | Back office | Métricas, recetas y costos, stock con alertas, gastos y ganancia | ⬜ Antes del piloto |
+
+**Orden de trabajo acordado:** 5 → 8 → 6 → 7 → 4. El back office va antes del piloto para que el stock se pruebe con ventas reales.
+
+Propuestas detalladas: [propuesta-mejoras.md](propuesta-mejoras.md) (tienda) y [propuesta-back-office.md](propuesta-back-office.md) (gestión interna).
+
+### Etapa 8 — detalle
+
+Decisiones del dueño:
+- Todo se vende por la tienda online.
+- Las compras, los conteos y las mermas los carga el dueño.
+- Impuestos y facturación quedan fuera del sistema.
+- Alertas en el sistema, y más adelante por WhatsApp.
+- Por ahora una sola sucursal, pero la base de datos se diseña para poder sumar otra.
+
+- [ ] **M1 Métricas de ventas:**
+  - ventas, ticket promedio, horarios y productos más vendidos;
+  - tiempos de cocina y de entrega;
+  - clientes que vuelven;
+  - exportar a Excel.
+- [ ] Guardar la hora de cada cambio de estado del pedido y el motivo de cancelación.
+- [ ] **M2 Insumos y recetas:**
+  - unidades de compra y de uso, y mermas;
+  - preparaciones intermedias;
+  - receta de cada producto y de cada extra.
+- [ ] Costeo: costo de cada producto, food cost %, margen, simulador de precios e ingeniería de menú.
+- [ ] **M3 Stock:**
+  - descuento automático al pasar a "En preparación", y devolución si se cancela;
+  - compras;
+  - conteo semanal desde el celular;
+  - mermas con motivo.
+- [ ] Stock mínimo, lista de compras automática y agotado automático en la tienda.
+- [ ] **M4 Centro de alertas** en `/admin`: stock bajo, suba de costos, margen bajo, cocina desconectada, efectivo acumulado y resumen diario.
+- [ ] **M5 Gastos y rentabilidad:**
+  - gastos fijos y variables;
+  - ganancia del mes;
+  - costo de mercadería real contra teórico;
+  - punto de equilibrio.
+- [ ] Roles más finos y registro de quién cambió qué (M6).
+- [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
 
 ### Etapa 1 — detalle
 
@@ -96,6 +136,8 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Probado con la impresora térmica de 80 mm
 
 ## Pendientes de definir
+
+- Insumos principales y recetas (para la etapa 8)
 
 - Extras: cuáles y a qué precio
 

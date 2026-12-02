@@ -92,4 +92,6 @@ Etapa 3 lista: `/reparto` para repartidores (PIN validado en la base con `ingres
 
 Etapa 4 (cobros) se deja para el final. Etapa 5 en curso: `/admin` (solo rol admin, `PuertaPersonal soloAdmin`): configuración del local en la tabla `configuracion` (lib/configuracion.ts; `leerConfiguracion()` sin caché en el checkout, `obtenerConfiguracion()` con caché para mostrar), productos con fotos en Supabase Storage (bucket `productos`, `images.remotePatterns` en next.config.ts) y extras (tabla `extras`; el carrito guarda `extras` por línea y el servidor recalcula su precio; `pedido_items.extras` guarda la foto).
 
+Próxima: etapa 8 (back office: métricas, recetas y costos, stock con descuento automático por receta, alertas, gastos), antes del piloto. Orden: 5 → 8 → 6 → 7 → 4. Detalle y decisiones del dueño en docs/plan.md y docs/propuesta-back-office.md (impuestos fuera del sistema; una sola sucursal pero el modelo de datos debe permitir sumar otra).
+
 Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.
