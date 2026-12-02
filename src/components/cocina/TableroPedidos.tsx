@@ -219,6 +219,12 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
       .select("id");
     if (error || !data || data.length === 0) {
       setError(`No se pudo guardar el cambio del pedido #${pedido.id}. Revisá la conexión.`);
+    } else if (cambios.motivoCancelacion !== undefined) {
+      // El motivo va aparte: si falla (ej.: falta el SQL de métricas), la cancelación igual queda hecha.
+      await supabaseNavegador()
+        .from("pedidos")
+        .update({ motivo_cancelacion: cambios.motivoCancelacion })
+        .eq("id", pedido.id);
     }
     recargarRef.current();
   }
@@ -343,7 +349,12 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
                   {anterior && (
                     <button
                       type="button"
-                      onClick={() => void cambiar(pedido, { estado: anterior })}
+                      onClick={() =>
+                        void cambiar(pedido, {
+                          estado: anterior,
+                          ...(pedido.estado === "cancelado" ? { motivoCancelacion: null } : {}),
+                        })
+                      }
                       className="ml-auto rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
                     >
                       ↩ Reabrir

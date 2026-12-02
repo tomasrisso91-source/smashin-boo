@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
 import {
   estadoAnterior,
   minutosDesde,
+  MOTIVOS_CANCELACION,
   NOMBRE_PAGO,
   siguienteEstado,
   textoAvanzar,
@@ -33,6 +35,7 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
   const espera = minutoActual === null ? null : minutosDesde(pedido.creadoEn, minutoActual);
   const demorado = espera !== null && espera >= MINUTOS_DEMORA && pedido.estado !== "en_camino";
   const cambio = vuelto(pedido);
+  const [cancelando, setCancelando] = useState(false);
 
   function avanzar() {
     if (!siguiente) return;
@@ -40,10 +43,9 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
     if (pedido.estado === "nuevo") onImprimir();
   }
 
-  function cancelar() {
-    if (window.confirm(`¿Cancelar el pedido #${pedido.id} de ${pedido.clienteNombre}?`)) {
-      onCambiar({ estado: "cancelado" });
-    }
+  function cancelar(motivo: string) {
+    setCancelando(false);
+    onCambiar({ estado: "cancelado", motivoCancelacion: motivo });
   }
 
   return (
@@ -183,13 +185,42 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
         )}
         <button
           type="button"
-          onClick={cancelar}
+          onClick={() => setCancelando(true)}
+          aria-expanded={cancelando}
           className="rounded-lg border border-rosa/40 px-3 py-2 text-rosa hover:bg-rosa/10"
           title="Cancelar pedido"
         >
           ✕
         </button>
       </div>
+
+      {/* Al cancelar se elige el motivo (sirve para las métricas). */}
+      {cancelando && (
+        <div className="flex flex-col gap-2 rounded-lg border border-rosa/40 bg-rosa/5 p-3">
+          <p className="text-sm font-semibold text-rosa">
+            ¿Por qué se cancela el pedido #{pedido.id} de {pedido.clienteNombre}?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {MOTIVOS_CANCELACION.map((motivo) => (
+              <button
+                key={motivo}
+                type="button"
+                onClick={() => cancelar(motivo)}
+                className="rounded-lg border border-rosa/40 px-3 py-1.5 text-sm hover:bg-rosa/15"
+              >
+                {motivo}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCancelando(false)}
+            className="self-start text-sm text-texto-suave underline hover:text-texto"
+          >
+            No cancelar
+          </button>
+        </div>
+      )}
     </article>
   );
 }

@@ -5,12 +5,14 @@ import { useState } from "react";
 import { PuertaPersonal } from "@/components/personal/PuertaPersonal";
 import { AdminExtras } from "./AdminExtras";
 import { AdminLocal } from "./AdminLocal";
+import { AdminMetricas } from "./AdminMetricas";
 import { AdminProductos } from "./AdminProductos";
 
 // Administración (/admin): solo para usuarios con rol "admin".
-// Tres pestañas: datos del local, productos y extras.
+// Pestañas: métricas de ventas, datos del local, productos y extras.
 
 const PESTANAS = [
+  { id: "metricas", titulo: "📊 Métricas" },
   { id: "local", titulo: "🏪 Local" },
   { id: "productos", titulo: "🍔 Productos" },
   { id: "extras", titulo: "➕ Extras" },
@@ -19,7 +21,7 @@ const PESTANAS = [
 type Pestana = (typeof PESTANAS)[number]["id"];
 
 export function PanelAdmin() {
-  const [pestana, setPestana] = useState<Pestana>("local");
+  const [pestana, setPestana] = useState<Pestana>("metricas");
 
   return (
     <PuertaPersonal titulo="Administración" soloAdmin>
@@ -55,7 +57,8 @@ export function PanelAdmin() {
             </button>
           </header>
 
-          <main className="mx-auto w-full max-w-4xl flex-1 p-4">
+          <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+            {pestana === "metricas" && <AdminMetricas />}
             {pestana === "local" && <AdminLocal />}
             {pestana === "productos" && <AdminProductos />}
             {pestana === "extras" && <AdminExtras />}

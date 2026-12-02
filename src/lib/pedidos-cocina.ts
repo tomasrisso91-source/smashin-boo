@@ -37,7 +37,22 @@ export interface PedidoCocina {
 }
 
 /** Lo que se puede cambiar de un pedido desde el panel de cocina. */
-export type CambiosPedido = { estado?: EstadoPedido; pagado?: boolean; repartidorId?: string | null };
+export type CambiosPedido = {
+  estado?: EstadoPedido;
+  pagado?: boolean;
+  repartidorId?: string | null;
+  /** Se elige al cancelar (null = se borra al reabrir). */
+  motivoCancelacion?: string | null;
+};
+
+/** Motivos para elegir al cancelar un pedido (se ven en las métricas). */
+export const MOTIVOS_CANCELACION = [
+  "El cliente canceló",
+  "No hay stock",
+  "No se pudo entregar",
+  "Pedido duplicado o de prueba",
+  "Otro motivo",
+] as const;
 
 export interface RepartidorCocina {
   id: string;

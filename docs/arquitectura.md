@@ -134,6 +134,27 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
  Cocina y comanda muestran "+ BACON" debajo del producto
 ```
 
+## Las métricas (`/admin` → 📊 Métricas)
+
+- **Jornada (noche):** un pedido de las 00:30 cuenta para la noche anterior. La jornada termina a las 6 a. m. (`HORA_CORTE_JORNADA` en `lib/metricas.ts`).
+- **Cálculos puros** en `lib/metricas.ts`: reciben la lista de pedidos y devuelven los números, sin pantalla ni base de datos, así que se pueden probar solos.
+- **Datos** en `lib/metricas-datos.ts`:
+  - trae los pedidos del período (de a 1000) con sus productos y su historial de estados;
+  - trae los del período anterior, para comparar;
+  - pregunta cuándo pidió cada cliente por primera vez (función `primer_pedido_clientes`).
+- **Historial de estados:** la tabla `pedido_eventos` la completa la base sola con un trigger (`0005_metricas.sql`) cada vez que un pedido cambia de estado. Con eso se miden los tiempos:
+
+  | Tiempo | Desde | Hasta |
+  |---|---|---|
+  | Aceptación | entró | en preparación |
+  | Preparación | en preparación | listo |
+  | Viaje | en camino | entregado |
+  | Espera total | entró | entregado |
+
+  Se muestra la **mediana** (tiempo típico), que no se deforma por un pedido raro.
+- **Comparación:** un día se compara con el mismo día de la semana anterior; varios días, con los mismos días justo antes.
+- **Exportar:** CSV separado por `;` y con marca BOM, para que Excel en español lo abra bien.
+
 ## Estilos
 
 - **`app/estilos-marca.css`**: el estilo Saiyajin del sitio original (fondo holograma, llamas de ki, tarjetas, dragón). Usa clases con nombres como `producto__titulo`.

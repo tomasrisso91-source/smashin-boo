@@ -52,7 +52,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | 🔨 En curso |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
 | 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
-| 8 | Back office | Métricas, recetas y costos, stock con alertas, gastos y ganancia | ⬜ Antes del piloto |
+| 8 | Back office | Métricas, recetas y costos, stock con alertas, gastos y ganancia | 🔨 En curso (antes del piloto) |
 
 **Orden de trabajo acordado:** 5 → 8 → 6 → 7 → 4. El back office va antes del piloto para que el stock se pruebe con ventas reales.
 
@@ -67,12 +67,12 @@ Decisiones del dueño:
 - Alertas en el sistema, y más adelante por WhatsApp.
 - Por ahora una sola sucursal, pero la base de datos se diseña para poder sumar otra.
 
-- [ ] **M1 Métricas de ventas:**
+- [x] **M1 Métricas de ventas:**
   - ventas, ticket promedio, horarios y productos más vendidos;
   - tiempos de cocina y de entrega;
   - clientes que vuelven;
   - exportar a Excel.
-- [ ] Guardar la hora de cada cambio de estado del pedido y el motivo de cancelación.
+- [x] Guardar la hora de cada cambio de estado del pedido y el motivo de cancelación (`0005_metricas.sql`).
 - [ ] **M2 Insumos y recetas:**
   - unidades de compra y de uso, y mermas;
   - preparaciones intermedias;

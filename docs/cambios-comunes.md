@@ -44,6 +44,15 @@ La foto se achica y se convierte sola (no hace falta prepararla).
 `/admin` → **➕ Extras** → **+ Nuevo extra**: nombre, precio y en qué categorías se ofrece (ej.: las tres fases).
 El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda sin borrarlos.
 
+## Ver las métricas de ventas
+
+`/admin` → **📊 Métricas** (es la primera pestaña). Elegí el período: **Hoy**, **Ayer**, **7 días**, **30 días**, **Este mes**, **Mes pasado** o **Elegir fechas**.
+
+- La "noche" termina a las 6 a. m.: un pedido de las 00:30 cuenta para la noche anterior.
+- Cada número se compara con el período anterior (▲ subió, ▼ bajó).
+- **⬇ Excel** descarga los pedidos del período en un archivo que abre Excel.
+- Al cancelar un pedido en la cocina se elige el **motivo**. Así las métricas muestran por qué se cancela.
+
 ## Repartidores: agregar, cambiar PIN o dar de baja
 
 `/cocina` (usuario **admin**) → botón **🛵 Repartidores**:
