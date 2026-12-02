@@ -2,7 +2,7 @@
 // y avisa a los componentes cuando cambia.
 // Se usa a través del hook useCarrito (src/components/carrito/useCarrito.ts).
 
-import { esLineaValida, type Carrito } from "@/lib/carrito";
+import { leerLinea, type Carrito, type LineaCarrito } from "@/lib/carrito";
 
 // La "v1" permite cambiar el formato en el futuro sin romper carritos viejos.
 const CLAVE_ALMACENAMIENTO = "smashingbuu:carrito:v1";
@@ -18,7 +18,9 @@ function leerDelNavegador(): Carrito {
     const texto = window.localStorage.getItem(CLAVE_ALMACENAMIENTO);
     if (!texto) return CARRITO_VACIO;
     const datos: unknown = JSON.parse(texto);
-    return Array.isArray(datos) ? datos.filter(esLineaValida) : CARRITO_VACIO;
+    return Array.isArray(datos)
+      ? datos.map(leerLinea).filter((linea): linea is LineaCarrito => linea !== null)
+      : CARRITO_VACIO;
   } catch {
     // Si el dato está corrupto o el navegador bloquea el acceso, arrancamos vacío.
     return CARRITO_VACIO;

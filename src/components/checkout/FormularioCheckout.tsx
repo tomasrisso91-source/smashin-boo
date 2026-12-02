@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { useCarrito } from "@/components/carrito/useCarrito";
-import { LOCAL } from "@/data/local";
+import { textoExtras } from "@/lib/carrito";
 import {
   calcularEnvio,
   DATOS_INICIALES,
@@ -15,6 +15,7 @@ import {
   type DatosPedido,
   type ErroresPedido,
 } from "@/lib/checkout";
+import type { ConfigLocal } from "@/lib/configuracion";
 import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
 import { CampoTexto } from "./CampoTexto";
@@ -25,7 +26,7 @@ import { useMinutosAhora } from "./useMinutosAhora";
  * Checkout completo: resumen del pedido + formulario.
  * Al confirmar, abre WhatsApp con el pedido ya escrito para el local.
  */
-export function FormularioCheckout() {
+export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const { lineas, total: subtotal, vaciar } = useCarrito();
   const minutosAhora = useMinutosAhora();
   const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
@@ -37,7 +38,9 @@ export function FormularioCheckout() {
 
   // ----- Pantalla final: pedido guardado -----
   if (pedidoCreado) {
-    return <PedidoEnviado numero={pedidoCreado.numero} mensaje={pedidoCreado.mensaje} />;
+    return (
+      <PedidoEnviado numero={pedidoCreado.numero} mensaje={pedidoCreado.mensaje} whatsapp={config.whatsapp} />
+    );
   }
 
   if (lineas.length === 0) {
@@ -56,11 +59,12 @@ export function FormularioCheckout() {
   }
 
   // ----- Valores calculados -----
-  const abierto = estaAbierto(minutosAhora);
-  const horariosDisponibles = horariosProgramables(minutosAhora);
+  const abierto = estaAbierto(minutosAhora, config);
+  const horariosDisponibles = horariosProgramables(minutosAhora, config);
+  const cerradoAMano = config.estado === "cerrado";
   // Si el local está cerrado, el pedido solo puede ser programado.
   const cuando = abierto ? datos.cuando : "programado";
-  const envio = calcularEnvio(datos.entrega);
+  const envio = calcularEnvio(datos.entrega, config.costoEnvio);
   const total = subtotal + envio;
   const montoPagaCon = leerMonto(datos.pagaCon);
   const vuelto = montoPagaCon !== null && montoPagaCon > total ? montoPagaCon - total : null;
@@ -92,7 +96,12 @@ export function FormularioCheckout() {
     }
 
     // 2) El servidor recalcula precios, vuelve a validar y guarda el pedido
-    const items = lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad, comentario: l.comentario }));
+    const items = lineas.map((l) => ({
+      productoId: l.productoId,
+      cantidad: l.cantidad,
+      comentario: l.comentario,
+      extraIds: l.extras.map((e) => e.id),
+    }));
     iniciarEnvio(async () => {
       try {
         const resultado = await crearPedido(datosFinales, items);
@@ -123,6 +132,7 @@ export function FormularioCheckout() {
                 <p className="font-semibold">
                   {linea.cantidad} × {linea.nombre}
                 </p>
+                {linea.extras.length > 0 && <p className="text-sm text-texto-suave">+ {textoExtras(linea.extras)}</p>}
                 {linea.comentario && <p className="text-sm text-texto-suave italic">“{linea.comentario}”</p>}
               </div>
               <span className="font-titulos">{formatearPrecio(linea.precioUnitario * linea.cantidad)}</span>
@@ -181,7 +191,7 @@ export function FormularioCheckout() {
             valor="delivery"
             icono="🛵"
             titulo="Delivery"
-            descripcion={LOCAL.costoEnvio === 0 ? "Envío gratis" : `Envío ${formatearPrecio(LOCAL.costoEnvio)}`}
+            descripcion={config.costoEnvio === 0 ? "Envío gratis" : `Envío ${formatearPrecio(config.costoEnvio)}`}
             elegida={datos.entrega === "delivery"}
             alElegir={() => cambiar("entrega", "delivery")}
           />
@@ -190,7 +200,7 @@ export function FormularioCheckout() {
             valor="take-away"
             icono="🏃"
             titulo="Take away"
-            descripcion={`Retirás en ${LOCAL.direccion}`}
+            descripcion={`Retirás en ${config.direccion}`}
             elegida={datos.entrega === "take-away"}
             alElegir={() => cambiar("entrega", "take-away")}
           />
@@ -223,11 +233,18 @@ export function FormularioCheckout() {
       {/* ===== Cuándo ===== */}
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-titulos text-lg font-bold">¿Cuándo?</legend>
-        {!abierto && (
+        {cerradoAMano ? (
           <p className="rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
-            En este momento el local está cerrado (abrimos de {formatearHora(LOCAL.apertura)} a{" "}
-            {formatearHora(LOCAL.cierre)}). Podés programar tu pedido para más tarde.
+            🔒 En este momento no estamos tomando pedidos.
+            {config.mensajeCerrado && <> {config.mensajeCerrado}</>}
           </p>
+        ) : (
+          !abierto && (
+            <p className="rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
+              En este momento el local está cerrado (abrimos de {formatearHora(config.apertura)} a{" "}
+              {formatearHora(config.cierre)}). Podés programar tu pedido para más tarde.
+            </p>
+          )
         )}
         <div className="grid gap-3 sm:grid-cols-2" id="campo-cuando" tabIndex={-1}>
           <OpcionTarjeta
@@ -298,7 +315,7 @@ export function FormularioCheckout() {
             valor="transferencia"
             icono="🏦"
             titulo="Transferencia"
-            descripcion={LOCAL.aliasTransferencia ? `Alias: ${LOCAL.aliasTransferencia}` : "Te pasamos el alias"}
+            descripcion={config.aliasTransferencia ? `Alias: ${config.aliasTransferencia}` : "Te pasamos el alias"}
             elegida={datos.pago === "transferencia"}
             alElegir={() => cambiar("pago", "transferencia")}
           />
@@ -332,8 +349,8 @@ export function FormularioCheckout() {
         )}
         {datos.pago === "transferencia" && (
           <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-texto-suave">
-            {LOCAL.aliasTransferencia
-              ? `Transferí ${formatearPrecio(total)} al alias ${LOCAL.aliasTransferencia} y mandanos el comprobante por WhatsApp.`
+            {config.aliasTransferencia
+              ? `Transferí ${formatearPrecio(total)} al alias ${config.aliasTransferencia} y mandanos el comprobante por WhatsApp.`
               : "Cuando recibamos tu pedido te pasamos el alias por WhatsApp. Después mandanos el comprobante."}
           </p>
         )}
@@ -361,15 +378,19 @@ export function FormularioCheckout() {
         </p>
       )}
 
-      <button type="submit" className="producto__boton" disabled={enviando} aria-busy={enviando}>
-        {enviando ? "Enviando pedido…" : `Confirmar pedido · ${formatearPrecio(total)}`}
+      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano} aria-busy={enviando}>
+        {cerradoAMano
+          ? "No estamos tomando pedidos"
+          : enviando
+            ? "Enviando pedido…"
+            : `Confirmar pedido · ${formatearPrecio(total)}`}
       </button>
     </form>
   );
 }
 
 /** Pantalla que se muestra cuando el pedido quedó guardado. */
-function PedidoEnviado({ numero, mensaje }: { numero: number; mensaje: string }) {
+function PedidoEnviado({ numero, mensaje, whatsapp }: { numero: number; mensaje: string; whatsapp: string }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
       <span className="text-5xl" aria-hidden="true">
@@ -381,7 +402,7 @@ function PedidoEnviado({ numero, mensaje }: { numero: number; mensaje: string })
         Ya está en nuestra cocina. Para que lo confirmemos más rápido,{" "}
         <strong className="text-texto">avisanos por WhatsApp</strong> (el mensaje ya está escrito).
       </p>
-      <a href={linkWhatsApp(mensaje)} target="_blank" rel="noopener" className="producto__boton block w-full">
+      <a href={linkWhatsApp(mensaje, whatsapp)} target="_blank" rel="noopener" className="producto__boton block w-full">
         Avisar por WhatsApp
       </a>
       <Link href="/" className="text-ki hover:underline">

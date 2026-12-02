@@ -40,7 +40,7 @@ Para probar funciones puras sin pantalla: un script en el scratchpad corrido con
 ```
 src/app/          (tienda)/ = menú y checkout (con el carrito en su layout); cocina/ = panel de cocina
 src/components/   pantalla: menu/, carrito/, checkout/, cocina/
-src/data/         local.ts (horario, WhatsApp, envío, alias). menu.ts SOLO genera la carga inicial: el menú real está en Supabase
+src/data/         local.ts (solo datos fijos: nombre, zona horaria, localidad; horario/envío/alias están en la tabla `configuracion`). menu.ts SOLO genera la carga inicial: el menú real está en Supabase
 src/lib/          lógica pura: carrito.ts, checkout.ts, horarios.ts, dragon/; supabase/servidor.ts y menu-db.ts (solo servidor)
 supabase/         migrations/ (tablas y RLS) y seed/ (carga del menú); se corren en el SQL Editor de Supabase
 docs/             plan.md, arquitectura.md, cambios-comunes.md
@@ -89,5 +89,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 Etapa 1 lista: menú desde Supabase con el diseño original, carrito, dragón, checkout que guarda el pedido con número y ofrece avisar por WhatsApp.
 Etapa 2 lista: panel de cocina en `/cocina` (login de Supabase Auth en el navegador, tabla `personal` + función `es_personal()` en RLS, Realtime sobre `pedidos`, comanda para impresora térmica de rollo; formatos de papel en `lib/formatos-impresion.ts`). 
 Etapa 3 lista: `/reparto` para repartidores (PIN validado en la base con `ingresar_reparto()`, sesión propia en cookie httpOnly + tabla `sesiones_reparto`, datos leídos con la llave secreta SIEMPRE filtrando por el repartidor de la sesión). La cocina asigna `repartidor_id`; el admin gestiona repartidores con funciones RPC (`crear_repartidor`, `nuevo_pin_repartidor`, `cambiar_activo_repartidor`). Ver `docs/plan.md`.
+
+Etapa 4 (cobros) se deja para el final. Etapa 5 en curso: `/admin` (solo rol admin, `PuertaPersonal soloAdmin`): configuración del local en la tabla `configuracion` (lib/configuracion.ts; `leerConfiguracion()` sin caché en el checkout, `obtenerConfiguracion()` con caché para mostrar), productos con fotos en Supabase Storage (bucket `productos`, `images.remotePatterns` en next.config.ts) y extras (tabla `extras`; el carrito guarda `extras` por línea y el servidor recalcula su precio; `pedido_items.extras` guarda la foto).
 
 Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.

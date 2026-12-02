@@ -8,24 +8,38 @@
 
 export const CANTIDAD_MAXIMA_POR_LINEA = 20;
 
+/** Extra elegido para un producto (ej.: Bacon $1.500). */
+export interface ExtraElegido {
+  id: number;
+  nombre: string;
+  precio: number;
+}
+
 export interface LineaCarrito {
-  /** Identificador de la línea: mismo producto + mismo comentario = misma línea. */
+  /** Identificador de la línea: mismo producto + mismos extras + mismo comentario = misma línea. */
   id: string;
   productoId: string;
   nombre: string;
+  /** Precio de UNA unidad, con los extras incluidos. */
   precioUnitario: number;
   imagen: string;
   cantidad: number;
   /** Aclaraciones del cliente, ej.: "sin cebolla". */
   comentario: string;
+  /** Extras elegidos (puede estar vacío). */
+  extras: ExtraElegido[];
 }
 
 export type Carrito = LineaCarrito[];
 
 export type NuevaLinea = Omit<LineaCarrito, "id">;
 
-function crearIdLinea(productoId: string, comentario: string): string {
-  return `${productoId}::${comentario}`;
+export function crearIdLinea(productoId: string, extras: { id: number }[], comentario: string): string {
+  const idsExtras = extras
+    .map((e) => e.id)
+    .sort((a, b) => a - b)
+    .join(",");
+  return `${productoId}::${idsExtras}::${comentario}`;
 }
 
 function limitarCantidad(cantidad: number): number {
@@ -34,12 +48,12 @@ function limitarCantidad(cantidad: number): number {
 
 /**
  * Agrega un producto al carrito.
- * Si ya hay una línea con el mismo producto y el mismo comentario, suma la cantidad.
- * Si el comentario es distinto (ej.: una "sin cebolla" y otra normal), crea otra línea.
+ * Si ya hay una línea con el mismo producto, los mismos extras y el mismo comentario, suma la cantidad.
+ * Si algo es distinto (ej.: una "sin cebolla" y otra normal, o una con bacon), crea otra línea.
  */
 export function agregarLinea(carrito: Carrito, nueva: NuevaLinea): Carrito {
   const comentario = nueva.comentario.trim();
-  const id = crearIdLinea(nueva.productoId, comentario);
+  const id = crearIdLinea(nueva.productoId, nueva.extras, comentario);
   const existente = carrito.find((linea) => linea.id === id);
 
   if (existente) {
@@ -73,11 +87,25 @@ export function contarUnidades(carrito: Carrito): number {
   return carrito.reduce((total, linea) => total + linea.cantidad, 0);
 }
 
-/** Revisa que un dato leído del navegador tenga la forma correcta de una línea. */
-export function esLineaValida(dato: unknown): dato is LineaCarrito {
+/** Texto de los extras de una línea: "Bacon, Cheddar". Vacío si no tiene. */
+export function textoExtras(extras: { nombre: string }[]): string {
+  return extras.map((e) => e.nombre).join(", ");
+}
+
+function esExtraValido(dato: unknown): dato is ExtraElegido {
   if (typeof dato !== "object" || dato === null) return false;
+  const e = dato as Record<string, unknown>;
+  return typeof e.id === "number" && typeof e.nombre === "string" && typeof e.precio === "number";
+}
+
+/**
+ * Revisa un dato leído del navegador y lo devuelve como línea válida (o null).
+ * Los carritos guardados antes de que existieran los extras se aceptan sin extras.
+ */
+export function leerLinea(dato: unknown): LineaCarrito | null {
+  if (typeof dato !== "object" || dato === null) return null;
   const linea = dato as Record<string, unknown>;
-  return (
+  const valida =
     typeof linea.id === "string" &&
     typeof linea.productoId === "string" &&
     typeof linea.nombre === "string" &&
@@ -85,6 +113,8 @@ export function esLineaValida(dato: unknown): dato is LineaCarrito {
     typeof linea.imagen === "string" &&
     typeof linea.cantidad === "number" &&
     linea.cantidad > 0 &&
-    typeof linea.comentario === "string"
-  );
+    typeof linea.comentario === "string";
+  if (!valida) return null;
+  const extras = Array.isArray(linea.extras) ? linea.extras.filter(esExtraValido) : [];
+  return { ...(linea as unknown as LineaCarrito), extras };
 }

@@ -114,6 +114,26 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - La cocina asigna el repartidor desde la tarjeta del pedido. El admin da de alta repartidores en "🛵 Repartidores": la base genera un PIN al azar, lo devuelve **una sola vez** y guarda solo su versión cifrada.
 - Al **reactivar** un repartidor se le da un PIN nuevo (los PIN cifrados no se pueden comparar entre sí, y así dos activos nunca comparten PIN).
 
+## La administración (`/admin`)
+
+- Mismo ingreso que la cocina (`components/personal/PuertaPersonal.tsx`), pero solo para el rol **admin**. Los permisos los controla la base (función `es_admin()` en las políticas RLS de `0004_administracion.sql`).
+- **Local**: la tabla `configuracion` (una sola fila) guarda horario, abierto/cerrado, alias, envío, WhatsApp y dirección. La tienda la lee con caché de 1 minuto para mostrar (`obtenerConfiguracion()`), pero el checkout la lee **al momento** al guardar (`leerConfiguracion()`): si se cierra el local, no entran más pedidos.
+- **Productos**: se editan directo desde el navegador (RLS). Las fotos se achican a 800 px y se pasan a WebP en el navegador (`lib/fotos.ts`) y se suben a Supabase Storage (carpeta `productos`).
+- **Extras**: tabla `extras` con las categorías donde se ofrecen.
+
+### Cómo viajan los extras
+
+```
+ ModalProducto: el cliente marca "Bacon" → línea del carrito con extras [{id, nombre, precio}]
+ (mismo producto + mismos extras + mismo comentario = misma línea)
+        ↓ al confirmar se mandan solo los ids
+ crearPedido (servidor): busca cada extra en la base → ¿disponible? ¿se ofrece en esa categoría?
+        → precio_unitario = producto + extras (precios de la base)
+        → pedido_items.extras guarda la "foto" [{nombre, precio}]
+        ↓
+ Cocina y comanda muestran "+ BACON" debajo del producto
+```
+
 ## Estilos
 
 - **`app/estilos-marca.css`**: el estilo Saiyajin del sitio original (fondo holograma, llamas de ki, tarjetas, dragón). Usa clases con nombres como `producto__titulo`.

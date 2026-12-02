@@ -6,25 +6,35 @@ import { ControlCantidad } from "@/components/carrito/ControlCantidad";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
-import type { Producto } from "@/lib/tipos";
+import type { Extra, Producto } from "@/lib/tipos";
 
 const LARGO_MAXIMO_COMENTARIO = 140;
 
 interface Props {
   producto: Producto;
+  /** Extras que se ofrecen para este producto. */
+  extras: Extra[];
   alCerrar: () => void;
 }
 
 /**
- * Ventana que se abre al tocar un producto: cantidad + comentarios + "Agregar a mi pedido".
+ * Ventana que se abre al tocar un producto: cantidad + extras + comentarios + "Agregar a mi pedido".
  * Usa el elemento <dialog> del navegador, que ya resuelve solo:
  * cerrar con Escape, oscurecer el fondo y no dejar tocar lo de atrás.
  */
-export function ModalProducto({ producto, alCerrar }: Props) {
+export function ModalProducto({ producto, extras, alCerrar }: Props) {
   const refDialogo = useRef<HTMLDialogElement>(null);
   const [cantidad, setCantidad] = useState(1);
   const [comentario, setComentario] = useState("");
+  const [elegidos, setElegidos] = useState<number[]>([]);
   const { agregar } = useCarrito();
+
+  const extrasElegidos = extras.filter((e) => elegidos.includes(e.id));
+  const precioUnitario = producto.precio + extrasElegidos.reduce((suma, e) => suma + e.precio, 0);
+
+  function alternarExtra(id: number) {
+    setElegidos((actuales) => (actuales.includes(id) ? actuales.filter((x) => x !== id) : [...actuales, id]));
+  }
 
   // Al aparecer, abrimos el diálogo en modo "modal".
   useEffect(() => {
@@ -41,10 +51,11 @@ export function ModalProducto({ producto, alCerrar }: Props) {
     agregar({
       productoId: producto.id,
       nombre: producto.nombre,
-      precioUnitario: producto.precio,
+      precioUnitario,
       imagen: producto.imagen,
       cantidad,
       comentario,
+      extras: extrasElegidos.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio })),
     });
     cerrar();
     lanzarDragon(origen, producto.imagen);
@@ -86,6 +97,29 @@ export function ModalProducto({ producto, alCerrar }: Props) {
           <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
         </div>
 
+        {extras.length > 0 && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 font-semibold">Extras</legend>
+            {extras.map((extra) => (
+              <label
+                key={extra.id}
+                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${
+                  elegidos.includes(extra.id) ? "border-ki bg-ki/10" : "border-white/10 bg-black/20"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={elegidos.includes(extra.id)}
+                  onChange={() => alternarExtra(extra.id)}
+                  className="size-5 accent-[#ffc531]"
+                />
+                <span className="flex-1">{extra.nombre}</span>
+                <span className="font-titulos text-sm text-ki">+{formatearPrecio(extra.precio)}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Comentarios</span>
           <textarea
@@ -104,7 +138,7 @@ export function ModalProducto({ producto, alCerrar }: Props) {
           className="producto__boton flex items-center justify-between"
         >
           <span>Agregar a mi pedido</span>
-          <span>{formatearPrecio(producto.precio * cantidad)}</span>
+          <span>{formatearPrecio(precioUnitario * cantidad)}</span>
         </button>
       </div>
     </dialog>

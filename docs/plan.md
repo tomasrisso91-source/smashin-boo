@@ -49,7 +49,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 2 | Cocina | Pantalla en tiempo real + comanda en impresora térmica | ✅ Listo |
 | 3 | Delivery | Repartidores con PIN, vista celular, envío gratis | ✅ Listo |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⏸ Se deja para el final (decisión del dueño) |
-| 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
+| 5 | Administración | Productos, extras, horarios, abrir/cerrar | 🔨 En curso |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
 | 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
 
@@ -67,6 +67,14 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [ ] Extras con precio (bacon, cheddar, medallón extra) — falta definir cuáles
 - [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
 - [x] Página de checkout con el resumen del pedido
+
+### Etapa 5 — detalle
+
+- [x] Pantalla `/admin` (solo usuarios admin), con el mismo ingreso que la cocina
+- [x] Local: horario, cerrar/abrir en el momento (con mensaje), alias, envío, WhatsApp y dirección (tabla `configuracion`)
+- [x] Productos: agotado con un toque, editar, crear, borrar y subir fotos (Supabase Storage)
+- [x] Extras con precio por categoría, elegidos en la ventana del producto; el servidor recalcula su precio
+- [ ] Probarlo y cargar los extras reales
 
 ### Etapa 3 — detalle
 

@@ -24,3 +24,12 @@ export interface Producto {
   /** false = pausado (agotado o fuera de carta). Se maneja desde el panel. */
   disponible: boolean;
 }
+
+/** Extra con precio que se puede sumar a un producto (ej.: Bacon). */
+export interface Extra {
+  id: number;
+  nombre: string;
+  precio: number;
+  /** Categorías donde se ofrece (ej.: las tres fases). */
+  categorias: IdCategoria[];
+}

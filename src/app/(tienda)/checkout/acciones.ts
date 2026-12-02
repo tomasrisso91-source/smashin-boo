@@ -6,8 +6,8 @@
 // revisamos la forma de los datos, recalculamos los precios con la base de datos
 // y validamos todo antes de guardar.
 
-import type { Carrito } from "@/lib/carrito";
-import { CANTIDAD_MAXIMA_POR_LINEA } from "@/lib/carrito";
+import type { Carrito, ExtraElegido } from "@/lib/carrito";
+import { CANTIDAD_MAXIMA_POR_LINEA, crearIdLinea } from "@/lib/carrito";
 import {
   armarMensajeWhatsApp,
   calcularEnvio,
@@ -18,6 +18,7 @@ import {
   type DatosPedido,
   type ErroresPedido,
 } from "@/lib/checkout";
+import { leerConfiguracion } from "@/lib/configuracion-db";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 
@@ -26,6 +27,8 @@ export interface ItemPedido {
   productoId: string;
   cantidad: number;
   comentario: string;
+  /** Ids de los extras elegidos (sus precios también los ponemos nosotros). */
+  extraIds: number[];
 }
 
 export type ResultadoPedido =
@@ -34,6 +37,7 @@ export type ResultadoPedido =
 
 const MAXIMO_LINEAS = 50;
 const LARGO_MAXIMO_COMENTARIO = 140;
+const MAXIMO_EXTRAS_POR_LINEA = 10;
 
 // ---------- revisión de la forma de los datos ----------
 
@@ -69,7 +73,17 @@ function normalizarItems(entrada: unknown): ItemPedido[] {
     const cantidad = Number(i.cantidad);
     if (typeof i.productoId !== "string" || !Number.isInteger(cantidad)) return [];
     if (cantidad < 1 || cantidad > CANTIDAD_MAXIMA_POR_LINEA) return [];
-    return [{ productoId: i.productoId, cantidad, comentario: texto(i.comentario, LARGO_MAXIMO_COMENTARIO).trim() }];
+    const extraIds = Array.isArray(i.extraIds)
+      ? [...new Set(i.extraIds.filter((id): id is number => Number.isInteger(id)))].slice(0, MAXIMO_EXTRAS_POR_LINEA)
+      : [];
+    return [
+      {
+        productoId: i.productoId,
+        cantidad,
+        comentario: texto(i.comentario, LARGO_MAXIMO_COMENTARIO).trim(),
+        extraIds,
+      },
+    ];
   });
 }
 
@@ -84,7 +98,7 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
   const ids = [...new Set(items.map((i) => i.productoId))];
   const { data: productos, error: errorProductos } = await supabase
     .from("productos")
-    .select("id, nombre, precio, imagen, disponible")
+    .select("id, nombre, precio, imagen, disponible, categoria_id")
     .in("id", ids.length > 0 ? ids : ["-"]);
 
   if (errorProductos) {
@@ -102,31 +116,66 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
     };
   }
 
+  // Extras: precios reales, que estén disponibles y que se ofrezcan para ese producto.
+  const idsExtras = [...new Set(items.flatMap((i) => i.extraIds))];
+  const { data: extras, error: errorExtras } = idsExtras.length
+    ? await supabase.from("extras").select("id, nombre, precio, disponible, categorias").in("id", idsExtras)
+    : { data: [], error: null };
+
+  if (errorExtras) {
+    console.error("crearPedido: error leyendo extras", errorExtras);
+    return { ok: false, errores: {}, mensaje: "No pudimos tomar tu pedido. Probá de nuevo en un momento." };
+  }
+
+  const extraPorId = new Map(extras.map((e) => [e.id as number, e]));
+  const extrasDe = (item: ItemPedido): ExtraElegido[] | null => {
+    const categoria = porId.get(item.productoId)?.categoria_id as string;
+    const elegidos: ExtraElegido[] = [];
+    for (const id of item.extraIds) {
+      const extra = extraPorId.get(id);
+      if (!extra?.disponible || !(extra.categorias as string[]).includes(categoria)) return null;
+      elegidos.push({ id, nombre: extra.nombre as string, precio: extra.precio as number });
+    }
+    return elegidos;
+  };
+
+  if (items.some((item) => extrasDe(item) === null)) {
+    return {
+      ok: false,
+      errores: { carrito: "Algún extra ya no está disponible." },
+      mensaje: "Algún extra de tu pedido ya no está disponible. Quitá ese producto y agregalo de nuevo.",
+    };
+  }
+
   const carrito: Carrito = items.map((item) => {
     const producto = porId.get(item.productoId)!; // existe: lo revisamos arriba
+    const extrasLinea = extrasDe(item) ?? [];
     return {
-      id: `${item.productoId}::${item.comentario}`,
+      id: crearIdLinea(item.productoId, extrasLinea, item.comentario),
       productoId: item.productoId,
       nombre: producto.nombre,
-      precioUnitario: producto.precio,
+      precioUnitario: producto.precio + extrasLinea.reduce((suma, e) => suma + e.precio, 0),
       imagen: producto.imagen,
       cantidad: item.cantidad,
       comentario: item.comentario,
+      extras: extrasLinea,
     };
   });
 
   // 2) Validación con la hora del servidor (hora argentina).
+  // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
+  const config = await leerConfiguracion();
   const minutosAhora = minutosDelDiaEnElLocal(new Date());
-  const abierto = estaAbierto(minutosAhora);
+  const abierto = estaAbierto(minutosAhora, config);
   const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);
-  const envio = calcularEnvio(datos.entrega);
+  const envio = calcularEnvio(datos.entrega, config.costoEnvio);
   const total = subtotal + envio;
 
   const errores = validarPedido(datos, {
     carrito,
     total,
     abierto,
-    horariosDisponibles: horariosProgramables(minutosAhora),
+    horariosDisponibles: horariosProgramables(minutosAhora, config),
   });
   if (Object.keys(errores).length > 0) {
     return { ok: false, errores, mensaje: "Revisá los datos marcados en rosa." };
@@ -166,6 +215,7 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
       precio_unitario: linea.precioUnitario,
       cantidad: linea.cantidad,
       comentario: linea.comentario || null,
+      extras: linea.extras.map((e) => ({ nombre: e.nombre, precio: e.precio })),
     })),
   );
 
@@ -176,5 +226,5 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
     return { ok: false, errores: {}, mensaje: "No pudimos guardar tu pedido. Probá de nuevo en un momento." };
   }
 
-  return { ok: true, numero: pedido.id, mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, pedido.id) };
+  return { ok: true, numero: pedido.id, mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, pedido.id) };
 }

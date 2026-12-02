@@ -2,11 +2,13 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { supabasePublico } from "@/lib/supabase/servidor";
-import type { Categoria, IdCategoria, Producto } from "@/lib/tipos";
+import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 
 export interface Menu {
   categorias: Categoria[];
   productos: Producto[];
+  /** Extras disponibles (los agotados no se muestran). */
+  extras: Extra[];
 }
 
 /**
@@ -19,12 +21,13 @@ export async function obtenerMenu(): Promise<Menu> {
   cacheLife("minutes");
 
   const supabase = supabasePublico();
-  const [respuestaCategorias, respuestaProductos] = await Promise.all([
+  const [respuestaCategorias, respuestaProductos, respuestaExtras] = await Promise.all([
     supabase.from("categorias").select("id, nombre, orden, nivel_ki").order("orden"),
     supabase
       .from("productos")
       .select("id, nombre, descripcion, precio, categoria_id, imagen, disponible")
       .order("orden"),
+    supabase.from("extras").select("id, nombre, precio, categorias").eq("disponible", true).order("orden"),
   ]);
 
   if (respuestaCategorias.error) throw new Error("No se pudo leer el menú: " + respuestaCategorias.error.message);
@@ -46,6 +49,13 @@ export async function obtenerMenu(): Promise<Menu> {
       categoriaId: fila.categoria_id as IdCategoria,
       imagen: fila.imagen,
       disponible: fila.disponible,
+    })),
+    // Si la tabla de extras todavía no existe (falta correr el SQL), el menú funciona igual.
+    extras: (respuestaExtras.data ?? []).map((fila) => ({
+      id: fila.id as number,
+      nombre: fila.nombre as string,
+      precio: fila.precio as number,
+      categorias: fila.categorias as IdCategoria[],
     })),
   };
 }

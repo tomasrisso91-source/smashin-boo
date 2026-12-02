@@ -3,6 +3,7 @@
 // la misma validación se va a usar del lado del servidor antes de guardar el pedido.
 
 import { LOCAL } from "@/data/local";
+import type { ConfigLocal } from "@/lib/configuracion";
 import type { Carrito } from "@/lib/carrito";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
@@ -60,8 +61,8 @@ export function leerMonto(texto: string): number | null {
   return numeros === "" ? null : Number(numeros);
 }
 
-export function calcularEnvio(entrega: TipoEntrega): number {
-  return entrega === "delivery" ? LOCAL.costoEnvio : 0;
+export function calcularEnvio(entrega: TipoEntrega, costoEnvio: number): number {
+  return entrega === "delivery" ? costoEnvio : 0;
 }
 
 interface Contexto {
@@ -126,9 +127,14 @@ const NOMBRES_PAGO: Record<FormaPago, string> = {
 };
 
 /** Arma el texto del pedido para mandar por WhatsApp (con *negritas* de WhatsApp). */
-export function armarMensajeWhatsApp(datos: DatosPedido, carrito: Carrito, numeroPedido?: number): string {
+export function armarMensajeWhatsApp(
+  datos: DatosPedido,
+  carrito: Carrito,
+  config: Pick<ConfigLocal, "costoEnvio" | "direccion">,
+  numeroPedido?: number,
+): string {
   const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);
-  const envio = calcularEnvio(datos.entrega);
+  const envio = calcularEnvio(datos.entrega, config.costoEnvio);
   const total = subtotal + envio;
 
   const lineas: string[] = [];
@@ -144,7 +150,7 @@ export function armarMensajeWhatsApp(datos: DatosPedido, carrito: Carrito, numer
     lineas.push(`*Dirección:* ${datos.direccion.trim()}`);
     if (datos.referencia.trim()) lineas.push(`*Referencia:* ${datos.referencia.trim()}`);
   } else {
-    lineas.push(`*Entrega:* 🏃 Take away (retiro en ${LOCAL.direccion})`);
+    lineas.push(`*Entrega:* 🏃 Take away (retiro en ${config.direccion})`);
   }
 
   lineas.push(
@@ -156,6 +162,7 @@ export function armarMensajeWhatsApp(datos: DatosPedido, carrito: Carrito, numer
   lineas.push("", "*Pedido:*");
   for (const linea of carrito) {
     lineas.push(`• ${linea.cantidad} × ${linea.nombre} — ${formatearPrecio(linea.precioUnitario * linea.cantidad)}`);
+    if (linea.extras.length > 0) lineas.push(`   + ${linea.extras.map((e) => e.nombre).join(", ")}`);
     if (linea.comentario) lineas.push(`   ↳ _${linea.comentario}_`);
   }
 
@@ -183,6 +190,6 @@ export function armarMensajeWhatsApp(datos: DatosPedido, carrito: Carrito, numer
 }
 
 /** Link que abre WhatsApp con el mensaje ya escrito, dirigido al local. */
-export function linkWhatsApp(mensaje: string): string {
-  return `https://wa.me/${LOCAL.whatsapp}?text=${encodeURIComponent(mensaje)}`;
+export function linkWhatsApp(mensaje: string, whatsapp: string): string {
+  return `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}`;
 }

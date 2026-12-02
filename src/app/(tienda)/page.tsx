@@ -1,16 +1,18 @@
 import Image from "next/image";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
+import { obtenerConfiguracion } from "@/lib/configuracion-db";
+import { formatearHora } from "@/lib/horarios";
 import { obtenerMenu } from "@/lib/menu-db";
 
 // Página principal (mismo diseño y animaciones que el sitio original, en legacy/).
 // El menú viene de la base de datos (Supabase). El hero y el pie se arman en el servidor;
 // el menú con filtros, el carrito y el dragón son componentes "use client".
 export default async function PaginaMenu() {
-  const { categorias, productos } = await obtenerMenu();
+  const [{ categorias, productos, extras }, config] = await Promise.all([obtenerMenu(), obtenerConfiguracion()]);
 
   return (
     <>
-      <TiendaMenu categorias={categorias} productos={productos}>
+      <TiendaMenu categorias={categorias} productos={productos} extras={extras}>
         <section className="hero">
           <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
           <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>
@@ -19,20 +21,28 @@ export default async function PaginaMenu() {
           <div className="hero__datos">
             <span>
               <IconoCohete />
-              Delivery gratis &amp; Take Away
+              {config.costoEnvio === 0 ? "Delivery gratis" : "Delivery"} &amp; Take Away
             </span>
             <span>📍 Carmen de Areco</span>
-            <span>🕗 20 a 00 hs</span>
+            {config.estado === "cerrado" ? (
+              <span>🔒 Hoy no tomamos pedidos</span>
+            ) : (
+              <span>
+                🕗 {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+              </span>
+            )}
           </div>
         </section>
       </TiendaMenu>
 
       <footer className="footer">
         <div className="footer__datos">
-          <span>📍 Larrea 959, Carmen de Areco</span>
-          <span>🕗 Todos los días de 20 a 00 hs</span>
-          <a href="https://wa.me/542273421475" target="_blank" rel="noopener">
-            💬 WhatsApp 2273421475
+          <span>📍 {config.direccion}</span>
+          <span>
+            🕗 Todos los días de {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+          </span>
+          <a href={`https://wa.me/${config.whatsapp}`} target="_blank" rel="noopener">
+            💬 WhatsApp {config.whatsapp.replace(/^54/, "")}
           </a>
           <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener">
             📸 @smashingbuu_
@@ -42,6 +52,12 @@ export default async function PaginaMenu() {
       </footer>
     </>
   );
+}
+
+/** 1200 → "20", 1440 → "00", 1170 → "19:30" (como se escribe en los carteles). */
+function horaCorta(minutos: number): string {
+  const hora = formatearHora(minutos);
+  return hora.endsWith(":00") ? hora.slice(0, 2) : hora;
 }
 
 /** Cohete de reparto (dibujo propio), con la llama animada. */

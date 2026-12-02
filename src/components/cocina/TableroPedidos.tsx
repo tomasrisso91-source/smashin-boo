@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
@@ -250,6 +251,11 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
             ))}
           </select>
         </label>
+        {esAdmin && (
+          <Link href="/admin" className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10">
+            ⚙ Admin
+          </Link>
+        )}
         {esAdmin && (
           <button
             type="button"

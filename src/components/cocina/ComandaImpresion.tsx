@@ -46,6 +46,11 @@ export function ComandaImpresion({ pedido, formato }: { pedido: PedidoCocina; fo
             <span className="comanda__cantidad">{item.cantidad}x</span>
             <span className="comanda__producto">
               {item.nombre.toUpperCase()}
+              {item.extras.map((extra) => (
+                <span key={extra.nombre} className="comanda__extra">
+                  + {extra.nombre.toUpperCase()}
+                </span>
+              ))}
               {item.comentario && <span className="comanda__comentario">&gt; {item.comentario}</span>}
             </span>
           </li>

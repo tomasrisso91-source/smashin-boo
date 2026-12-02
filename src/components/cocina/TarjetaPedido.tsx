@@ -78,6 +78,11 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
             <span className="text-lg font-bold">
               {item.cantidad} × {item.nombre}
             </span>
+            {item.extras.map((extra) => (
+              <span key={extra.nombre} className="block pl-4 font-semibold">
+                + {extra.nombre}
+              </span>
+            ))}
             {item.comentario && <span className="block pl-4 text-ki">↳ {item.comentario}</span>}
           </li>
         ))}

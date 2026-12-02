@@ -5,13 +5,14 @@ import { useState, type CSSProperties, type MouseEvent } from "react";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
-import type { Categoria, Producto } from "@/lib/tipos";
+import type { Categoria, Extra, Producto } from "@/lib/tipos";
 import { LlamasKi } from "./LlamasKi";
 import { ModalProducto } from "./ModalProducto";
 
 interface Props {
   productos: Producto[];
   categorias: Categoria[];
+  extras: Extra[];
 }
 
 /**
@@ -19,7 +20,7 @@ interface Props {
  * - "Agregar al pedido": suma 1 y el dragón lleva la foto hasta "Mi pedido".
  * - Tocar la foto o "Agregar con comentarios": abre la ventana con cantidad y aclaraciones.
  */
-export function GrillaProductos({ productos, categorias }: Props) {
+export function GrillaProductos({ productos, categorias, extras }: Props) {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
   const { agregar } = useCarrito();
 
@@ -33,6 +34,7 @@ export function GrillaProductos({ productos, categorias }: Props) {
       imagen: producto.imagen,
       cantidad: 1,
       comentario: "",
+      extras: [],
     });
     lanzarDragon(origen, producto.imagen);
   }
@@ -93,7 +95,12 @@ export function GrillaProductos({ productos, categorias }: Props) {
 
       {seleccionado && (
         // key: si se abre otro producto, la ventana arranca de cero (cantidad 1, sin comentario).
-        <ModalProducto key={seleccionado.id} producto={seleccionado} alCerrar={() => setSeleccionado(null)} />
+        <ModalProducto
+          key={seleccionado.id}
+          producto={seleccionado}
+          extras={extras.filter((e) => e.categorias.includes(seleccionado.categoriaId))}
+          alCerrar={() => setSeleccionado(null)}
+        />
       )}
     </>
   );

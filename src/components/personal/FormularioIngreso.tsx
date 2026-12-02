@@ -5,7 +5,7 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 // Ingreso del personal con email y contraseña.
 // Los usuarios se crean en Supabase (Authentication → Users), no desde acá.
-export function FormularioIngreso() {
+export function FormularioIngreso({ titulo }: { titulo: string }) {
   const [email, setEmail] = useState("");
   const [clave, setClave] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -24,12 +24,12 @@ export function FormularioIngreso() {
           : "No se pudo ingresar. Revisá la conexión e intentá de nuevo.",
       );
     }
-    // Si salió bien, PanelCocina se entera solo y muestra el tablero.
+    // Si salió bien, PuertaPersonal se entera sola y muestra la pantalla.
   }
 
   return (
     <main className="mx-auto w-full max-w-sm px-5 py-16">
-      <h1 className="text-center font-titulos text-2xl font-black text-ki">Cocina</h1>
+      <h1 className="text-center font-titulos text-2xl font-black text-ki">{titulo}</h1>
       <p className="mt-2 text-center text-texto-suave">Smashing Buu — ingreso del personal</p>
 
       <form onSubmit={ingresar} className="mt-8 flex flex-col gap-4">

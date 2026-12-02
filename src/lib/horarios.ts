@@ -3,6 +3,9 @@
 // que es más fácil de comparar y sumar que las fechas.
 
 import { LOCAL } from "@/data/local";
+import type { ConfigLocal } from "@/lib/configuracion";
+
+type Horario = Pick<ConfigLocal, "apertura" | "cierre" | "demoraMinima" | "estado">;
 
 /** Minutos desde la medianoche, en hora argentina, para un instante dado. */
 export function minutosDelDiaEnElLocal(instante: Date): number {
@@ -25,20 +28,23 @@ export function formatearHora(minutos: number): string {
   return `${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`;
 }
 
-export function estaAbierto(minutosAhora: number): boolean {
-  return minutosAhora >= LOCAL.apertura && minutosAhora < LOCAL.cierre;
+/** Abierto = dentro del horario y sin cerrar a mano desde /admin. */
+export function estaAbierto(minutosAhora: number, config: Horario): boolean {
+  if (config.estado === "cerrado") return false;
+  return minutosAhora >= config.apertura && minutosAhora < config.cierre;
 }
 
 /**
  * Horarios que se pueden elegir para un pedido programado (solo de hoy).
  * Empiezan media hora después de la apertura (o de ahora, si ya abrió)
- * y terminan un intervalo antes del cierre.
+ * y terminan un intervalo antes del cierre. Si se cerró a mano, no hay ninguno.
  */
-export function horariosProgramables(minutosAhora: number): number[] {
+export function horariosProgramables(minutosAhora: number, config: Horario): number[] {
+  if (config.estado === "cerrado") return [];
   const paso = LOCAL.intervaloProgramados;
-  const desdeAhora = Math.ceil((minutosAhora + LOCAL.demoraMinima) / paso) * paso;
-  const primero = Math.max(LOCAL.apertura + LOCAL.demoraMinima, desdeAhora);
-  const ultimo = LOCAL.cierre - paso;
+  const desdeAhora = Math.ceil((minutosAhora + config.demoraMinima) / paso) * paso;
+  const primero = Math.max(config.apertura + config.demoraMinima, desdeAhora);
+  const ultimo = config.cierre - paso;
 
   const horarios: number[] = [];
   for (let minuto = primero; minuto <= ultimo; minuto += paso) {

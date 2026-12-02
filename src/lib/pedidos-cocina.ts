@@ -8,6 +8,8 @@ export interface ItemCocina {
   cantidad: number;
   precioUnitario: number;
   comentario: string | null;
+  /** Extras elegidos (foto del momento de la compra). */
+  extras: { nombre: string; precio: number }[];
 }
 
 export interface PedidoCocina {
@@ -153,6 +155,7 @@ interface FilaItem {
   cantidad: number;
   precio_unitario: number;
   comentario: string | null;
+  extras?: { nombre: string; precio: number }[] | null;
 }
 
 export interface FilaPedido {
@@ -205,6 +208,7 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
         cantidad: item.cantidad,
         precioUnitario: item.precio_unitario,
         comentario: item.comentario,
+        extras: Array.isArray(item.extras) ? item.extras : [],
       })),
   };
 }

@@ -1,37 +1,52 @@
 # Cambios comunes (paso a paso)
 
-Mientras no exista el panel de administración, el menú se edita en Supabase y el resto en archivos.
-Después de cambiar un archivo, probá con `npm run dev` y revisá con `npm run build` que no haya errores.
+Casi todo se maneja desde las pantallas del sitio, sin tocar código:
+
+| Pantalla | Quién | Para qué |
+|---|---|---|
+| `/admin` | usuario **admin** | local (horario, abrir/cerrar, alias, envío), productos, fotos y extras |
+| `/cocina` | personal | pedidos en tiempo real, comandas, repartidores (admin) |
+| `/reparto` | repartidores (PIN) | sus pedidos desde el celular |
+
+Los cambios del menú y del local se ven en la tienda en **1 o 2 minutos**.
+**Cerrar el local** frena los pedidos **al instante** (la tienda tarda 1 o 2 minutos en mostrar el cartel).
+
+## Cerrar el local en el momento (o volver a abrir)
+
+`/admin` → **🏪 Local** → **🔒 Cerrar ahora**. Podés escribir un mensaje para los clientes (ej.: "Hoy cerramos por inventario").
+Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
+
+## Cambiar el horario, el alias, el envío, el WhatsApp o la dirección
+
+`/admin` → **🏪 Local** → cambiá los datos → **Guardar cambios**.
+
+- **Horario**: "Cierra a las 00:00" = medianoche.
+- **Costo de envío**: `0` = gratis.
+- **Alias**: si lo dejás vacío, la tienda dice "te pasamos el alias por WhatsApp".
+- **WhatsApp**: con `54` adelante, sin el 0 ni el 15 (ej.: `542273421475`).
 
 ## Cambiar un precio, una descripción o marcar algo agotado
 
-El menú está en **Supabase** (ya no en el código):
+`/admin` → **🍔 Productos**:
 
-1. Entrá a supabase.com → tu proyecto **smashing-buu** → **Table Editor** (editor de tablas) → tabla **productos**.
-2. Hacé doble clic en la celda que quieras cambiar:
-   - **precio**: número sin puntos ni `$` (ej.: `13000` = $13.000).
-   - **disponible**: `false` = agotado (la tarjeta dice "Agotado"); `true` = a la venta.
-   - **descripcion**, **nombre**: el texto que ve el cliente.
-3. Guardá (botón **Save**). La tienda lo muestra en **1 o 2 minutos**.
+- **Agotado / A la venta**: tocá el botón de la derecha del producto.
+- **Precio, nombre, descripción, categoría, orden**: **✎ Editar** → **Guardar**.
 
-> Los precios que se cobran siempre salen de esta tabla: aunque alguien modifique la página, el servidor recalcula el total.
+> Los precios que se cobran siempre salen de la base de datos: aunque alguien modifique la página, el servidor recalcula el total.
 
-## Agregar un producto nuevo
+## Agregar un producto nuevo (con foto)
 
-1. Subí la foto a `public/img/` (mejor `.webp`, unos 800 px de ancho) y publicá el sitio.
-2. En Supabase → **Table Editor** → **productos** → **Insert row** (insertar fila):
-   - **id**: único, en minúsculas, sin espacios (ej.: `cell-fase-1`).
-   - **categoria_id**: `fase-1`, `fase-2`, `fase-3`, `papas` o `bebidas`.
-   - **imagen**: `/img/nombre-de-la-foto.webp`.
-   - **orden**: número para ubicarlo en el menú (menor = más arriba).
+`/admin` → **🍔 Productos** → **+ Nuevo producto** → completá los datos → **Subir foto** → **Guardar**.
+La foto se achica y se convierte sola (no hace falta prepararla).
 
-## Ver los pedidos (hasta que exista el panel de cocina)
+## Extras con precio (bacon, cheddar…)
 
-Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
+`/admin` → **➕ Extras** → **+ Nuevo extra**: nombre, precio y en qué categorías se ofrece (ej.: las tres fases).
+El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda sin borrarlos.
 
 ## Repartidores: agregar, cambiar PIN o dar de baja
 
-Desde el panel de cocina (usuario **admin**) → botón **🛵 Repartidores**:
+`/cocina` (usuario **admin**) → botón **🛵 Repartidores**:
 
 - **Agregar**: nombre (y teléfono si querés) → **+ Agregar repartidor**. Aparece su PIN: **anotalo o pasáselo en ese momento**, no se vuelve a mostrar.
 - **Se olvidó el PIN**: **PIN nuevo** (el anterior deja de funcionar y se le cierra la sesión).
@@ -39,14 +54,15 @@ Desde el panel de cocina (usuario **admin**) → botón **🛵 Repartidores**:
 
 El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN.
 
-## Dar acceso al panel de cocina a una persona nueva
+## Dar acceso a la cocina o a la administración a una persona nueva
 
 1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: email y contraseña (la elige la persona o el dueño), marcá **Auto Confirm User**.
-2. Supabase → **SQL Editor**, pegá esto cambiando el email y el nombre, y tocá **Run**:
+2. Supabase → **SQL Editor**, pegá esto cambiando el nombre y el email, y tocá **Run**.
+   El rol es `'cocina'` (solo el panel de cocina) o `'admin'` (todo):
 
 ```sql
 insert into public.personal (user_id, nombre, rol)
-select id, Nombre, cocina from auth.users where email = email@ejemplo.com;
+select id, 'Nombre', 'cocina' from auth.users where email = 'email@ejemplo.com';
 ```
 
 Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
@@ -57,41 +73,15 @@ En el panel de cocina, arriba: **Papel** → elegí *Rollo térmico 80 mm*, *Rol
 
 Si la impresora nueva tiene otra medida, agregá una línea en [`src/lib/formatos-impresion.ts`](../src/lib/formatos-impresion.ts) copiando una de las existentes (`anchoMm` = ancho que imprime, normalmente 8 mm menos que el papel).
 
-## Cambiar el horario de atención
+## Ver los pedidos en la base de datos
 
-Archivo: [`src/data/local.ts`](../src/data/local.ts)
+Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
-Los horarios van en minutos desde la medianoche:
+## Guardar cambios de código en Git
 
-```ts
-apertura: 20 * 60,   // 20:00
-cierre: 24 * 60,     // 00:00 (medianoche)
-```
-
-Ejemplo, de 19:30 a 23:30: `apertura: 19 * 60 + 30` y `cierre: 23 * 60 + 30`.
-
-## Cargar el alias de transferencia
-
-En el mismo archivo:
-
-```ts
-aliasTransferencia: "smashing.buu.mp",
-```
-
-Con `null`, la tienda dice "te pasamos el alias por WhatsApp".
-
-## Cambiar el costo de envío
-
-En el mismo archivo: `costoEnvio: 0` es gratis. Por ejemplo `costoEnvio: 1500` cobra $1.500 en los pedidos con delivery.
-
-## Cambiar el número de WhatsApp que recibe los pedidos
-
-En el mismo archivo, `whatsapp`: formato internacional sin `+`, espacios ni guiones.
-`54` (Argentina) + característica sin el 0 + número sin el 15. Ej.: `"542273421475"`.
-
-## Guardar los cambios en Git
+Después de cambiar un archivo, probá con `npm run dev` y revisá con `npm run build` que no haya errores.
 
 ```bash
 git add src public docs
-git commit -m "Actualizo precios de la Fase 2"
+git commit -m "Describo el cambio"
 ```
