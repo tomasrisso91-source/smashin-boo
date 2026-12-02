@@ -1,0 +1,372 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { useCarrito } from "@/components/carrito/useCarrito";
+import { LOCAL } from "@/data/local";
+import {
+  armarMensajeWhatsApp,
+  calcularEnvio,
+  DATOS_INICIALES,
+  LARGOS_MAXIMOS,
+  leerMonto,
+  linkWhatsApp,
+  validarPedido,
+  type DatosPedido,
+  type ErroresPedido,
+} from "@/lib/checkout";
+import { formatearPrecio } from "@/lib/formato";
+import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
+import { CampoTexto } from "./CampoTexto";
+import { OpcionTarjeta } from "./OpcionTarjeta";
+import { useMinutosAhora } from "./useMinutosAhora";
+
+/**
+ * Checkout completo: resumen del pedido + formulario.
+ * Al confirmar, abre WhatsApp con el pedido ya escrito para el local.
+ */
+export function FormularioCheckout() {
+  const { lineas, total: subtotal, vaciar } = useCarrito();
+  const minutosAhora = useMinutosAhora();
+  const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
+  const [errores, setErrores] = useState<ErroresPedido>({});
+  const [mensajeEnviado, setMensajeEnviado] = useState<string | null>(null);
+
+  // ----- Pantalla final: pedido enviado -----
+  if (mensajeEnviado) {
+    return <PedidoEnviado mensaje={mensajeEnviado} />;
+  }
+
+  if (lineas.length === 0) {
+    return (
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
+        <p className="text-texto-suave">Tu pedido está vacío.</p>
+        <Link href="/" className="mt-3 inline-block font-semibold text-ki hover:underline">
+          Ver el menú
+        </Link>
+      </div>
+    );
+  }
+
+  if (minutosAhora === null) {
+    return <p className="text-texto-suave">Cargando…</p>;
+  }
+
+  // ----- Valores calculados -----
+  const abierto = estaAbierto(minutosAhora);
+  const horariosDisponibles = horariosProgramables(minutosAhora);
+  // Si el local está cerrado, el pedido solo puede ser programado.
+  const cuando = abierto ? datos.cuando : "programado";
+  const envio = calcularEnvio(datos.entrega);
+  const total = subtotal + envio;
+  const montoPagaCon = leerMonto(datos.pagaCon);
+  const vuelto = montoPagaCon !== null && montoPagaCon > total ? montoPagaCon - total : null;
+
+  /** Cambia un dato del formulario y borra el error de ese campo. */
+  function cambiar<Campo extends keyof DatosPedido>(campo: Campo, valor: DatosPedido[Campo]) {
+    setDatos((anteriores) => ({ ...anteriores, [campo]: valor }));
+    setErrores((anteriores) => ({ ...anteriores, [campo]: undefined }));
+  }
+
+  function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const datosFinales: DatosPedido = { ...datos, cuando };
+    const nuevosErrores = validarPedido(datosFinales, { carrito: lineas, total, abierto, horariosDisponibles });
+
+    if (Object.keys(nuevosErrores).length > 0) {
+      setErrores(nuevosErrores);
+      // Llevamos al cliente al primer campo con error
+      const primero = Object.keys(nuevosErrores)[0];
+      document.getElementById(`campo-${primero}`)?.focus();
+      return;
+    }
+
+    const mensaje = armarMensajeWhatsApp(datosFinales, lineas);
+    window.open(linkWhatsApp(mensaje), "_blank", "noopener");
+    setMensajeEnviado(mensaje);
+    vaciar();
+  }
+
+  return (
+    <form onSubmit={enviar} noValidate className="flex flex-col gap-8">
+      {/* ===== Resumen ===== */}
+      <section aria-labelledby="titulo-resumen" className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <h2 id="titulo-resumen" className="mb-3 font-titulos text-lg font-bold">
+          Resumen
+        </h2>
+        <ul className="divide-y divide-white/10">
+          {lineas.map((linea) => (
+            <li key={linea.id} className="flex justify-between gap-4 py-2">
+              <div>
+                <p className="font-semibold">
+                  {linea.cantidad} × {linea.nombre}
+                </p>
+                {linea.comentario && <p className="text-sm text-texto-suave italic">“{linea.comentario}”</p>}
+              </div>
+              <span className="font-titulos">{formatearPrecio(linea.precioUnitario * linea.cantidad)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 flex flex-col gap-1 border-t border-white/10 pt-3">
+          {datos.entrega === "delivery" && (
+            <div className="flex justify-between text-texto-suave">
+              <span>Envío</span>
+              <span>{envio === 0 ? "Gratis" : formatearPrecio(envio)}</span>
+            </div>
+          )}
+          <div className="flex justify-between text-lg">
+            <span>Total</span>
+            <strong className="font-titulos text-2xl text-rosa">{formatearPrecio(total)}</strong>
+          </div>
+        </div>
+        <Link href="/" className="mt-3 inline-block text-sm text-ki hover:underline">
+          ← Agregar algo más
+        </Link>
+      </section>
+
+      {/* ===== Datos ===== */}
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-3 font-titulos text-lg font-bold">Tus datos</legend>
+        <CampoTexto
+          id="campo-nombre"
+          etiqueta="Nombre"
+          autoComplete="name"
+          maxLength={LARGOS_MAXIMOS.nombre}
+          value={datos.nombre}
+          onChange={(e) => cambiar("nombre", e.target.value)}
+          error={errores.nombre}
+        />
+        <CampoTexto
+          id="campo-telefono"
+          etiqueta="Teléfono (WhatsApp)"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="Ej.: 2273 421475"
+          maxLength={LARGOS_MAXIMOS.telefono}
+          value={datos.telefono}
+          onChange={(e) => cambiar("telefono", e.target.value)}
+          error={errores.telefono}
+        />
+      </fieldset>
+
+      {/* ===== Entrega ===== */}
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 font-titulos text-lg font-bold">¿Cómo lo querés?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <OpcionTarjeta
+            nombre="entrega"
+            valor="delivery"
+            icono="🛵"
+            titulo="Delivery"
+            descripcion={LOCAL.costoEnvio === 0 ? "Envío gratis" : `Envío ${formatearPrecio(LOCAL.costoEnvio)}`}
+            elegida={datos.entrega === "delivery"}
+            alElegir={() => cambiar("entrega", "delivery")}
+          />
+          <OpcionTarjeta
+            nombre="entrega"
+            valor="take-away"
+            icono="🏃"
+            titulo="Take away"
+            descripcion={`Retirás en ${LOCAL.direccion}`}
+            elegida={datos.entrega === "take-away"}
+            alElegir={() => cambiar("entrega", "take-away")}
+          />
+        </div>
+
+        {datos.entrega === "delivery" && (
+          <div className="mt-2 flex flex-col gap-4">
+            <CampoTexto
+              id="campo-direccion"
+              etiqueta="Dirección"
+              autoComplete="street-address"
+              placeholder="Calle y número"
+              maxLength={LARGOS_MAXIMOS.direccion}
+              value={datos.direccion}
+              onChange={(e) => cambiar("direccion", e.target.value)}
+              error={errores.direccion}
+            />
+            <CampoTexto
+              id="campo-referencia"
+              etiqueta="Entre calles / referencia (opcional)"
+              placeholder="Ej.: casa con portón negro"
+              maxLength={LARGOS_MAXIMOS.referencia}
+              value={datos.referencia}
+              onChange={(e) => cambiar("referencia", e.target.value)}
+            />
+          </div>
+        )}
+      </fieldset>
+
+      {/* ===== Cuándo ===== */}
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 font-titulos text-lg font-bold">¿Cuándo?</legend>
+        {!abierto && (
+          <p className="rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
+            En este momento el local está cerrado (abrimos de {formatearHora(LOCAL.apertura)} a{" "}
+            {formatearHora(LOCAL.cierre)}). Podés programar tu pedido para más tarde.
+          </p>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2" id="campo-cuando" tabIndex={-1}>
+          <OpcionTarjeta
+            nombre="cuando"
+            valor="ya"
+            icono="⚡"
+            titulo="Lo antes posible"
+            descripcion={abierto ? "Lo preparamos ya" : "Disponible cuando abrimos"}
+            elegida={cuando === "ya"}
+            alElegir={() => cambiar("cuando", "ya")}
+            deshabilitada={!abierto}
+          />
+          <OpcionTarjeta
+            nombre="cuando"
+            valor="programado"
+            icono="🕗"
+            titulo="Programar"
+            descripcion="Elegí la hora"
+            elegida={cuando === "programado"}
+            alElegir={() => cambiar("cuando", "programado")}
+            deshabilitada={horariosDisponibles.length === 0}
+          />
+        </div>
+
+        {cuando === "programado" &&
+          (horariosDisponibles.length === 0 ? (
+            <p className="text-rosa">Por hoy ya no tomamos más pedidos. ¡Te esperamos mañana!</p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="campo-horario" className="font-semibold">
+                Hora
+              </label>
+              <select
+                id="campo-horario"
+                value={datos.horario ?? ""}
+                onChange={(e) => cambiar("horario", e.target.value === "" ? null : Number(e.target.value))}
+                aria-invalid={errores.horario ? true : undefined}
+                className={`rounded-xl border bg-fondo-2 px-3 py-2.5 ${errores.horario ? "border-rosa" : "border-white/15"}`}
+              >
+                <option value="">Elegí un horario</option>
+                {horariosDisponibles.map((minutos) => (
+                  <option key={minutos} value={minutos}>
+                    {formatearHora(minutos)} hs
+                  </option>
+                ))}
+              </select>
+              {errores.horario && <p className="text-sm text-rosa">{errores.horario}</p>}
+            </div>
+          ))}
+        {errores.cuando && <p className="text-sm text-rosa">{errores.cuando}</p>}
+      </fieldset>
+
+      {/* ===== Pago ===== */}
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 font-titulos text-lg font-bold">¿Cómo pagás?</legend>
+        <div className="grid gap-3 sm:grid-cols-3" id="campo-pago" tabIndex={-1}>
+          <OpcionTarjeta
+            nombre="pago"
+            valor="efectivo"
+            icono="💵"
+            titulo="Efectivo"
+            descripcion="Al recibir"
+            elegida={datos.pago === "efectivo"}
+            alElegir={() => cambiar("pago", "efectivo")}
+          />
+          <OpcionTarjeta
+            nombre="pago"
+            valor="transferencia"
+            icono="🏦"
+            titulo="Transferencia"
+            descripcion={LOCAL.aliasTransferencia ? `Alias: ${LOCAL.aliasTransferencia}` : "Te pasamos el alias"}
+            elegida={datos.pago === "transferencia"}
+            alElegir={() => cambiar("pago", "transferencia")}
+          />
+          <OpcionTarjeta
+            nombre="pago"
+            valor="mercadopago"
+            icono="💳"
+            titulo="MercadoPago"
+            descripcion="Próximamente"
+            elegida={datos.pago === "mercadopago"}
+            alElegir={() => cambiar("pago", "mercadopago")}
+            deshabilitada
+          />
+        </div>
+
+        {datos.pago === "efectivo" && (
+          <CampoTexto
+            id="campo-pagaCon"
+            etiqueta="¿Con cuánto pagás? (opcional)"
+            inputMode="numeric"
+            placeholder={`Ej.: ${formatearPrecio(Math.ceil(total / 10000) * 10000)}`}
+            ayuda={
+              vuelto !== null
+                ? `Te llevamos ${formatearPrecio(vuelto)} de vuelto.`
+                : "Si lo dejás vacío, entendemos que pagás justo."
+            }
+            value={datos.pagaCon}
+            onChange={(e) => cambiar("pagaCon", e.target.value)}
+            error={errores.pagaCon}
+          />
+        )}
+        {datos.pago === "transferencia" && (
+          <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-texto-suave">
+            {LOCAL.aliasTransferencia
+              ? `Transferí ${formatearPrecio(total)} al alias ${LOCAL.aliasTransferencia} y mandanos el comprobante por WhatsApp.`
+              : "Cuando recibamos tu pedido te pasamos el alias por WhatsApp. Después mandanos el comprobante."}
+          </p>
+        )}
+      </fieldset>
+
+      {/* ===== Aclaraciones ===== */}
+      <div className="flex flex-col gap-1">
+        <label htmlFor="campo-aclaraciones" className="font-semibold">
+          Aclaraciones del pedido (opcional)
+        </label>
+        <textarea
+          id="campo-aclaraciones"
+          rows={2}
+          maxLength={LARGOS_MAXIMOS.aclaraciones}
+          placeholder="Ej.: tocar timbre, no funciona el portero…"
+          value={datos.aclaraciones}
+          onChange={(e) => cambiar("aclaraciones", e.target.value)}
+          className="resize-none rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
+        />
+      </div>
+
+      {Object.values(errores).some(Boolean) && (
+        <p role="alert" className="rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
+          Revisá los datos marcados en rosa.
+        </p>
+      )}
+
+      <button type="submit" className="producto__boton">
+        Enviar pedido por WhatsApp · {formatearPrecio(total)}
+      </button>
+      <p className="-mt-5 text-center text-sm text-texto-suave">
+        Se abre WhatsApp con tu pedido escrito. Solo tenés que tocar “Enviar”.
+      </p>
+    </form>
+  );
+}
+
+/** Pantalla que se muestra después de abrir WhatsApp. */
+function PedidoEnviado({ mensaje }: { mensaje: string }) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
+      <span className="text-5xl" aria-hidden="true">
+        🐉
+      </span>
+      <h2 className="font-titulos text-xl font-bold">¡Ya casi!</h2>
+      <p className="text-texto-suave">
+        Se abrió WhatsApp con tu pedido. <strong className="text-texto">Tocá “Enviar”</strong> para que nos llegue.
+        Te confirmamos por ahí.
+      </p>
+      <a href={linkWhatsApp(mensaje)} target="_blank" rel="noopener" className="producto__boton w-full">
+        Abrir WhatsApp de nuevo
+      </a>
+      <Link href="/" className="text-ki hover:underline">
+        Volver al menú
+      </Link>
+    </div>
+  );
+}

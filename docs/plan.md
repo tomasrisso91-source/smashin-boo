@@ -57,7 +57,8 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Crear el proyecto Next.js + TypeScript + Tailwind
 - [x] Mover el sitio anterior a `legacy/`
 - [x] Menú temporal en código con tipos de datos
-- [ ] Migrar el diseño completo (llamas de ki, dragón, filtros)
+- [x] Migrar el diseño completo (llamas de ki, dragón, filtros)
+- [x] Checkout: datos, delivery/take away, horario (ya o programado), pago (efectivo con vuelto, transferencia) → se envía por WhatsApp
 - [ ] Crear cuenta y proyecto en Supabase
 - [ ] Tablas: categorías, productos, extras
 - [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
