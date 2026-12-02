@@ -46,7 +46,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | # | Etapa | Qué queda funcionando | Estado |
 |---|---|---|---|
 | 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | ✅ Listo (faltan los extras) |
-| 2 | Cocina | Pantalla en tiempo real + comanda en impresora térmica | 🔨 En curso |
+| 2 | Cocina | Pantalla en tiempo real + comanda en impresora térmica | ✅ Listo |
 | 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | ⬜ |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
@@ -76,7 +76,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Aviso sonoro de pedido nuevo (se repite hasta aceptarlo) y pantalla siempre encendida
 - [x] Cambiar estado, deshacer, cancelar y marcar pagado
 - [x] Comanda para impresora térmica de rollo (80 o 58 mm), con largo justo; también A4
-- [ ] Probarlo en el local con la impresora térmica
+- [x] Probado con la impresora térmica de 80 mm
 
 ## Pendientes de definir
 

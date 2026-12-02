@@ -87,6 +87,6 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 ## Estado actual
 
 Etapa 1 lista: menú desde Supabase con el diseño original, carrito, dragón, checkout que guarda el pedido con número y ofrece avisar por WhatsApp.
-Etapa 2 en curso: panel de cocina en `/cocina` (login de Supabase Auth en el navegador, tabla `personal` + función `es_personal()` en RLS, Realtime sobre `pedidos`, comanda para impresora térmica de rollo; formatos de papel en `lib/formatos-impresion.ts`). Ver `docs/plan.md`.
+Etapa 2 lista: panel de cocina en `/cocina` (login de Supabase Auth en el navegador, tabla `personal` + función `es_personal()` en RLS, Realtime sobre `pedidos`, comanda para impresora térmica de rollo; formatos de papel en `lib/formatos-impresion.ts`). Siguiente: etapa 3 (delivery con PIN). Ver `docs/plan.md`.
 
 Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.
