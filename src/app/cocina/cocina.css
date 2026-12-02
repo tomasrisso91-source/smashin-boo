@@ -1,16 +1,162 @@
 /* =========================================================
-   Comanda impresa (media hoja A4). En pantalla no se ve.
-   Al imprimir, si la página tiene una comanda, se oculta todo lo demás.
+   Comanda impresa. Diseño para impresora térmica de rollo:
+   solo negro (la térmica no imprime grises), una columna, letra grande.
+   El ancho (--comanda-ancho) y el tamaño de letra (--comanda-escala)
+   los pone ComandaImpresion según el formato elegido.
+   El tamaño de página (@page) lo calcula TableroPedidos al imprimir,
+   así en rollo el ticket mide justo lo que ocupa el pedido.
    ========================================================= */
 
+/* En pantalla: fuera de la vista, pero medible (para calcular el largo del ticket). */
 .comanda-impresion {
-  display: none;
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  box-sizing: border-box;
+  width: var(--comanda-ancho, 72mm);
+  margin: 0 auto;
+  padding: 2mm 0 4mm;
+  color: #000;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: calc(11pt * var(--comanda-escala, 1));
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.comanda-impresion p,
+.comanda-impresion ul,
+.comanda-impresion dl,
+.comanda-impresion dd {
+  margin: 0;
+  padding: 0;
+}
+
+.comanda__local {
+  text-align: center;
+  font-size: 0.85em;
+  letter-spacing: 0.15em;
+}
+
+.comanda__numero {
+  margin-top: 1.5mm !important;
+  padding: 1mm 0;
+  text-align: center;
+  font-size: 2.6em;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #fff;
+  background: #000; /* número en negativo: se ve de lejos */
+}
+
+.comanda__tipo {
+  margin-top: 1.5mm !important;
+  padding: 0.8mm 0;
+  text-align: center;
+  font-size: 1.35em;
+  font-weight: 900;
+  border: 0.6mm solid #000;
+}
+
+.comanda__programado {
+  margin-top: 1.5mm !important;
+  padding: 0.8mm 0;
+  text-align: center;
+  font-size: 1.3em;
+  font-weight: 900;
+  color: #fff;
+  background: #000;
+}
+
+.comanda__fecha {
+  margin-top: 1.5mm !important;
+  text-align: center;
+  font-size: 0.9em;
+}
+
+.comanda__linea {
+  margin: 2.5mm 0;
+  border: 0;
+  border-top: 0.5mm dashed #000;
+}
+
+.comanda__productos {
+  list-style: none;
+}
+
+.comanda__productos li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2mm;
+  margin-bottom: 1.8mm;
+  font-size: 1.3em;
+  line-height: 1.2;
+}
+
+.comanda__cantidad,
+.comanda__producto {
+  font-weight: 900;
+}
+
+.comanda__comentario {
+  display: block;
+  margin-top: 0.5mm;
+  font-size: 0.8em;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.comanda__unidades {
+  font-size: 0.85em;
+}
+
+.comanda__nota {
+  margin-top: 2mm !important;
+  padding: 1mm 1.5mm !important;
+  border: 0.6mm solid #000;
+}
+
+.comanda__cliente {
+  font-size: 1.15em;
+  font-weight: 900;
+}
+
+.comanda__direccion {
+  margin-top: 1mm !important;
+  font-size: 1.25em;
+  font-weight: 900;
+}
+
+.comanda__cuentas {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 0.6mm;
+}
+
+.comanda__cuentas dd {
+  text-align: right;
+}
+
+.comanda__total {
+  font-size: 1.3em;
+  font-weight: 900;
+}
+
+.comanda__pagado {
+  margin-top: 2.5mm !important;
+  padding: 1mm 0;
+  text-align: center;
+  font-size: 1.3em;
+  font-weight: 900;
+  border: 0.8mm solid #000;
 }
 
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 0;
+  /* Que la impresora no "aclare" el negro ni saltee los fondos negros. */
+  .comanda-impresion,
+  .comanda-impresion * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   body:has(> .comanda-impresion) {
@@ -24,99 +170,6 @@
   }
 
   .comanda-impresion {
-    display: block;
-    box-sizing: border-box;
-    width: 210mm;
-    min-height: 148.5mm; /* mitad de una A4 */
-    padding: 10mm 12mm;
-    border-bottom: 1px dashed #000; /* línea para cortar */
-    color: #000;
-    background: #fff;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 12pt;
-    line-height: 1.35;
-  }
-
-  .comanda__encabezado {
-    display: flex;
-    align-items: baseline;
-    gap: 6mm;
-    padding-bottom: 3mm;
-    margin-bottom: 4mm;
-    border-bottom: 2px solid #000;
-  }
-
-  .comanda__numero {
-    font-size: 30pt;
-    font-weight: 900;
-  }
-
-  .comanda__tipo {
-    font-size: 16pt;
-    font-weight: 700;
-    padding: 1mm 3mm;
-    border: 2px solid #000;
-  }
-
-  .comanda__programado {
-    font-size: 13pt;
-  }
-
-  .comanda__cuerpo {
-    display: grid;
-    grid-template-columns: 3fr 2fr;
-    gap: 8mm;
-  }
-
-  .comanda__productos li {
-    margin-bottom: 2.5mm;
-    font-size: 15pt;
-  }
-
-  .comanda__comentario {
-    display: block;
-    padding-left: 6mm;
-    font-size: 12pt;
-    font-style: italic;
-  }
-
-  .comanda__unidades {
-    margin-top: 3mm;
-    font-size: 10pt;
-  }
-
-  .comanda__aclaraciones {
-    margin-top: 3mm;
-    padding: 2mm 3mm;
-    border: 2px solid #000;
-    font-weight: 700;
-  }
-
-  .comanda__datos p {
-    margin-bottom: 1mm;
-  }
-
-  .comanda__datos hr {
-    margin: 3mm 0;
-    border: 0;
-    border-top: 1px solid #000;
-  }
-
-  .comanda__direccion {
-    font-size: 14pt;
-    font-weight: 700;
-  }
-
-  .comanda__total {
-    font-size: 15pt;
-    font-weight: 900;
-  }
-
-  .comanda__pagado {
-    display: inline-block;
-    margin-top: 2mm;
-    padding: 1mm 3mm;
-    border: 2px solid #000;
-    font-weight: 900;
+    position: static;
   }
 }

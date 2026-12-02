@@ -94,7 +94,8 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - Todo corre en el navegador con `lib/supabase/navegador.ts` (llave pública). **La seguridad está en la base**: la función `es_personal()` y las políticas RLS de `supabase/migrations/0002_panel_cocina.sql` hacen que solo el personal vea pedidos, y que solo pueda cambiar `estado` y `pagado`.
 - `lib/pedidos-cocina.ts`: el recorrido de estados. Delivery: nuevo → en preparación → listo → en camino → entregado. Retira: nuevo → en preparación → listo → entregado.
 - Sonido: `lib/aviso-sonoro.ts` genera el "ding" (hay que tocar "Activar sonido" una vez, por reglas del navegador). Mientras haya pedidos sin aceptar, suena cada 20 s.
-- Comanda: "Aceptar e imprimir" abre la impresión de `ComandaImpresion`. `app/cocina/cocina.css` oculta todo lo demás y la ubica en la mitad de arriba de la A4.
+- Comanda: "Aceptar e imprimir" abre la impresión de `ComandaImpresion`, pensada para **impresora térmica de rollo** (solo negro, una columna, letra grande). Antes de imprimir se mide el ticket y se arma el tamaño de página, así el rollo sale con el largo justo. `app/cocina/cocina.css` oculta todo lo demás.
+- Formatos de papel: `lib/formatos-impresion.ts` (rollo 80 mm, rollo 58 mm, A4). Se elige en el panel ("Papel") y queda guardado en esa computadora.
 
 ## Estilos
 

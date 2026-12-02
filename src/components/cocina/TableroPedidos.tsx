@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import { formatearPrecio } from "@/lib/formato";
+import { FORMATOS_IMPRESION, tamanoPagina } from "@/lib/formatos-impresion";
 import {
   COLUMNAS,
   desdeFila,
@@ -17,6 +18,7 @@ import {
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ComandaImpresion } from "./ComandaImpresion";
 import { TarjetaPedido } from "./TarjetaPedido";
+import { useFormatoImpresion } from "./useFormatoImpresion";
 import { useMinutoActual } from "./useMinutoActual";
 
 // Tablero de la cocina: pedidos en columnas, actualizados en tiempo real.
@@ -41,6 +43,7 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
   const [sonidoActivo, setSonidoActivo] = useState(false);
   const [aImprimir, setAImprimir] = useState<PedidoCocina | null>(null);
   const minutoActual = useMinutoActual();
+  const [formato, elegirFormato] = useFormatoImpresion();
 
   /** Ids de los pedidos ya vistos: para saber cuáles son nuevos y hacer sonar el aviso. */
   const conocidos = useRef<Set<number> | null>(null);
@@ -149,16 +152,28 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
   }, [sonidoActivo]);
 
   // ---------- impresión de la comanda ----------
+  // Medimos cuánto ocupa la comanda y armamos el tamaño de página:
+  // en rollo térmico el ticket sale con el largo justo, sin papel en blanco.
   useEffect(() => {
     if (!aImprimir) return;
+    const estiloPagina = document.createElement("style");
     const terminar = () => setAImprimir(null);
     window.addEventListener("afterprint", terminar, { once: true });
-    const espera = window.setTimeout(() => window.print(), 50);
+
+    const espera = window.setTimeout(() => {
+      const comanda = document.querySelector<HTMLElement>(".comanda-impresion");
+      const altoMm = comanda ? (comanda.offsetHeight * 25.4) / 96 : 150; // 96 px = 1 pulgada = 25,4 mm
+      estiloPagina.textContent = `@page { size: ${tamanoPagina(formato, altoMm)}; margin: 0; }`;
+      document.head.appendChild(estiloPagina);
+      window.print();
+    }, 50);
+
     return () => {
       window.clearTimeout(espera);
       window.removeEventListener("afterprint", terminar);
+      estiloPagina.remove();
     };
-  }, [aImprimir]);
+  }, [aImprimir, formato]);
 
   // ---------- acciones ----------
   async function cambiar(pedido: PedidoCocina, cambios: Cambios) {
@@ -189,7 +204,21 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-ki/25 bg-fondo/90 px-4 py-3 backdrop-blur">
         <h1 className="font-titulos text-lg font-black text-ki">Cocina</h1>
         <IndicadorConexion conexion={conexion} />
-        <span className="ml-auto text-texto-suave">{nombre}</span>
+        <label className="ml-auto flex items-center gap-2 text-sm text-texto-suave">
+          Papel:
+          <select
+            value={formato.id}
+            onChange={(e) => elegirFormato(e.target.value)}
+            className="rounded-lg border border-ki/30 bg-fondo-2 px-2 py-1 text-texto"
+          >
+            {FORMATOS_IMPRESION.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="text-texto-suave">{nombre}</span>
         <button type="button" onClick={onSalir} className="rounded-lg border border-ki/30 px-3 py-1 hover:bg-ki/10">
           Salir
         </button>
@@ -271,7 +300,7 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
         </details>
       )}
 
-      {aImprimir && createPortal(<ComandaImpresion pedido={aImprimir} />, document.body)}
+      {aImprimir && createPortal(<ComandaImpresion pedido={aImprimir} formato={formato} />, document.body)}
     </div>
   );
 }

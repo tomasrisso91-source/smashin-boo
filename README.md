@@ -68,6 +68,7 @@ src/
     checkout.ts         validar el pedido y armar el mensaje de WhatsApp
     horarios.ts         abierto/cerrado y horarios para programar
     pedidos-cocina.ts   estados del pedido y datos para el panel de cocina
+    formatos-impresion.ts  formatos de papel de la comanda (rollo 80/58 mm, A4)
     supabase/           conexiones a la base (servidor.ts y navegador.ts)
     dragon/             la animación del dragón
 supabase/               migraciones (tablas y permisos) y carga inicial del menú

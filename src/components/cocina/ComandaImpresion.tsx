@@ -1,65 +1,99 @@
+import type { CSSProperties } from "react";
+import { LOCAL } from "@/data/local";
+import type { FormatoImpresion } from "@/lib/formatos-impresion";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { NOMBRE_PAGO, unidadesTotales, vuelto, type PedidoCocina } from "@/lib/pedidos-cocina";
 
-// Comanda para imprimir: ocupa la mitad de arriba de una hoja A4.
-// Solo se ve al imprimir (ver app/cocina/cocina.css). Blanco y negro, letra grande.
-export function ComandaImpresion({ pedido }: { pedido: PedidoCocina }) {
-  const horaPedido = formatearHora(minutosDelDiaEnElLocal(new Date(pedido.creadoEn)));
+// Comanda para imprimir, pensada para impresora térmica de rollo:
+// una sola columna, solo negro, sin emojis, letra grande y en negrita.
+// El ancho y el tamaño de letra salen del formato elegido (lib/formatos-impresion.ts).
+// En pantalla no se ve: los estilos están en app/cocina/cocina.css.
+
+const formatoFecha = new Intl.DateTimeFormat("es-AR", {
+  timeZone: LOCAL.zonaHoraria,
+  day: "2-digit",
+  month: "2-digit",
+});
+
+export function ComandaImpresion({ pedido, formato }: { pedido: PedidoCocina; formato: FormatoImpresion }) {
+  const creado = new Date(pedido.creadoEn);
   const cambio = vuelto(pedido);
+  const horaProgramada = pedido.cuando === "programado" ? pedido.horarioProgramado : null;
+
+  const variables = {
+    "--comanda-ancho": `${formato.anchoMm}mm`,
+    "--comanda-escala": formato.escala,
+  } as CSSProperties;
 
   return (
-    <div className="comanda-impresion">
-      <div className="comanda__encabezado">
-        <span className="comanda__numero">#{pedido.id}</span>
-        <span className="comanda__tipo">{pedido.entrega === "delivery" ? "DELIVERY" : "RETIRA EN LOCAL"}</span>
-        <span>
-          Pedido {horaPedido}
-          {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
-            <strong className="comanda__programado"> · PARA LAS {formatearHora(pedido.horarioProgramado)}</strong>
-          )}
-        </span>
-      </div>
+    <div className="comanda-impresion" style={variables}>
+      <p className="comanda__local">{LOCAL.nombre.toUpperCase()}</p>
 
-      <div className="comanda__cuerpo">
-        <div className="comanda__productos">
-          <ul>
-            {pedido.items.map((item) => (
-              <li key={item.id}>
-                <strong>
-                  {item.cantidad} × {item.nombre}
-                </strong>
-                {item.comentario && <span className="comanda__comentario">→ {item.comentario}</span>}
-              </li>
-            ))}
-          </ul>
-          <p className="comanda__unidades">{unidadesTotales(pedido)} unidades</p>
-          {pedido.aclaraciones && <p className="comanda__aclaraciones">NOTA: {pedido.aclaraciones}</p>}
-        </div>
+      <p className="comanda__numero">#{pedido.id}</p>
+      <p className="comanda__tipo">{pedido.entrega === "delivery" ? "DELIVERY" : "RETIRA EN EL LOCAL"}</p>
+      {horaProgramada !== null && <p className="comanda__programado">PARA LAS {formatearHora(horaProgramada)}</p>}
+      <p className="comanda__fecha">
+        Pedido {formatoFecha.format(creado)} {formatearHora(minutosDelDiaEnElLocal(creado))}
+        {horaProgramada === null && " · LO ANTES POSIBLE"}
+      </p>
 
-        <div className="comanda__datos">
-          <p>
-            <strong>{pedido.clienteNombre}</strong>
-          </p>
-          <p>Tel: {pedido.clienteTelefono}</p>
-          {pedido.entrega === "delivery" && (
-            <>
-              <p className="comanda__direccion">{pedido.direccion}</p>
-              {pedido.referencia && <p>({pedido.referencia})</p>}
-            </>
-          )}
-          <hr />
-          <p>Pago: {NOMBRE_PAGO[pedido.pago]}</p>
-          {pedido.envio > 0 && <p>Envío: {formatearPrecio(pedido.envio)}</p>}
-          <p className="comanda__total">Total: {formatearPrecio(pedido.total)}</p>
-          {cambio !== null && cambio > 0 && (
-            <p>
-              Paga con {formatearPrecio(pedido.pagaCon ?? 0)} — vuelto {formatearPrecio(cambio)}
-            </p>
-          )}
-          <p className="comanda__pagado">{pedido.pagado ? "PAGADO" : "A COBRAR"}</p>
-        </div>
-      </div>
+      <hr className="comanda__linea" />
+
+      <ul className="comanda__productos">
+        {pedido.items.map((item) => (
+          <li key={item.id}>
+            <span className="comanda__cantidad">{item.cantidad}x</span>
+            <span className="comanda__producto">
+              {item.nombre.toUpperCase()}
+              {item.comentario && <span className="comanda__comentario">&gt; {item.comentario}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="comanda__unidades">{unidadesTotales(pedido)} unidades</p>
+
+      {pedido.aclaraciones && (
+        <p className="comanda__nota">
+          <strong>NOTA:</strong> {pedido.aclaraciones}
+        </p>
+      )}
+
+      <hr className="comanda__linea" />
+
+      <p className="comanda__cliente">{pedido.clienteNombre}</p>
+      <p>Tel: {pedido.clienteTelefono}</p>
+      {pedido.entrega === "delivery" && (
+        <>
+          <p className="comanda__direccion">{pedido.direccion}</p>
+          {pedido.referencia && <p>({pedido.referencia})</p>}
+        </>
+      )}
+
+      <hr className="comanda__linea" />
+
+      <dl className="comanda__cuentas">
+        <dt>Pago</dt>
+        <dd>{NOMBRE_PAGO[pedido.pago]}</dd>
+        {pedido.envio > 0 && (
+          <>
+            <dt>Envío</dt>
+            <dd>{formatearPrecio(pedido.envio)}</dd>
+          </>
+        )}
+        <dt className="comanda__total">TOTAL</dt>
+        <dd className="comanda__total">{formatearPrecio(pedido.total)}</dd>
+        {cambio !== null && cambio > 0 && (
+          <>
+            <dt>Paga con</dt>
+            <dd>{formatearPrecio(pedido.pagaCon ?? 0)}</dd>
+            <dt>Vuelto</dt>
+            <dd>{formatearPrecio(cambio)}</dd>
+          </>
+        )}
+      </dl>
+
+      <p className="comanda__pagado">{pedido.pagado ? "PAGADO" : "A COBRAR"}</p>
     </div>
   );
 }

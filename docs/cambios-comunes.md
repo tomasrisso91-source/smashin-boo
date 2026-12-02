@@ -41,6 +41,12 @@ select id, Nombre, cocina from auth.users where email = email@ejemplo.com;
 
 Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
 
+## Cambiar de impresora (ancho del papel)
+
+En el panel de cocina, arriba: **Papel** → elegí *Rollo térmico 80 mm*, *Rollo térmico 58 mm* o *Hoja A4*. Queda guardado en esa computadora.
+
+Si la impresora nueva tiene otra medida, agregá una línea en [`src/lib/formatos-impresion.ts`](../src/lib/formatos-impresion.ts) copiando una de las existentes (`anchoMm` = ancho que imprime, normalmente 8 mm menos que el papel).
+
 ## Cambiar el horario de atención
 
 Archivo: [`src/data/local.ts`](../src/data/local.ts)
