@@ -83,7 +83,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Asignar repartidor a cada pedido delivery desde la cocina
 - [x] Vista celular `/reparto`: sus pedidos, mapa, llamar, "Salgo" y "Entregado", efectivo a rendir
 - [x] Probado el recorrido completo (cocina → repartidor → entregado)
-- [x] Envío: gratis en todo el pueblo (si cambia, se ajusta `costoEnvio` en `src/data/local.ts`)
+- [x] Envío: gratis en todo el pueblo (si cambia, se ajusta en `/admin` → Local → Costo de envío)
 
 ### Etapa 2 — detalle
 

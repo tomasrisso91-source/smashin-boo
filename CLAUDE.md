@@ -54,7 +54,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 - **Nombres en español** (`producto`, `formatearPrecio`, `alCerrar`), salvo convenciones de librerías.
 - **Lógica en `src/lib/` como funciones puras** (reciben datos, devuelven uno nuevo, no tocan la pantalla). Los componentes solo las usan.
 - Componentes interactivos con `"use client"`; el resto se arma en el servidor.
-- Datos del local (horario, número, envío, alias) **solo** en `src/data/local.ts`; nunca repetirlos sueltos en el código.
+- Datos del local: los fijos en `src/data/local.ts`; horario, número, envío y alias en la tabla `configuracion` (leer con `obtenerConfiguracion()` / `leerConfiguracion()`). Nunca repetirlos sueltos en el código.
 - Precios en pesos enteros (`12000`), mostrados con `formatearPrecio()`.
 - Horarios en "minutos desde la medianoche" y **siempre en hora argentina** (`America/Argentina/Buenos_Aires`).
 

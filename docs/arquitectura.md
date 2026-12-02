@@ -15,7 +15,7 @@ Para saber dónde está cada archivo, mirá la estructura de carpetas en el [REA
                 dragon/
 ```
 
-- **`data/`**: datos del local (`local.ts`: horario, WhatsApp, envío). El menú real está en Supabase; `menu.ts` solo genera la carga inicial.
+- **`data/`**: datos fijos del local (`local.ts`: nombre, zona horaria, localidad). Horario, envío y alias están en la tabla `configuracion` (se editan en `/admin`); `menu.ts` solo genera la carga inicial del menú.
 - **`lib/`**: la lógica, en funciones "puras": reciben datos y devuelven un resultado, sin tocar la pantalla. Son fáciles de entender y de probar.
 - **`components/`**: lo que se ve en la pantalla. Usan las funciones de `lib/`.
 - **`app/`**: las páginas. Cada carpeta es una dirección del sitio (`app/cocina/` = `/cocina`). Una carpeta entre paréntesis, como `(tienda)`, agrupa páginas sin cambiar la dirección.
@@ -142,4 +142,3 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 ## Lo que viene
 
 - **Delivery**: repartidores con PIN y vista en el celular.
-- **Back office**: productos, precios, horarios y el local abierto/cerrado desde una pantalla (hoy se edita en Supabase o en `data/local.ts`).
