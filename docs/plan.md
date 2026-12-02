@@ -14,7 +14,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | Formas de pago | Efectivo, transferencia y MercadoPago |
 | Aviso de pedidos | Panel de cocina en tiempo real + WhatsApp |
 | Costos | Planes gratuitos al principio; solo se paga el dominio |
-| Impresora | Láser → comanda en media hoja A4, impresa desde el navegador |
+| Impresora | Térmica de rollo (80 o 58 mm), impresa desde el navegador; el formato se cambia desde el panel |
 | Bot de WhatsApp | Responde con el link de la tienda y avisa el estado del pedido. Tomar pedidos escritos por chat queda para el futuro |
 | Repartidores | Varios y rotativos → entran con un PIN de 4 números |
 | Número de WhatsApp | El mismo de WhatsApp Business (2273421475) |

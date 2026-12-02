@@ -8,7 +8,7 @@ Reemplaza a Fudo para la venta online y la gestión del delivery.
 | Módulo | Qué hace |
 |---|---|
 | 🛒 Tienda online | Menú, carrito, extras, comentarios, delivery/take away, pedido programado |
-| 🧾 Cocina | Pantalla de pedidos en tiempo real y comandas impresas (impresora láser, media hoja A4) |
+| 🧾 Cocina | Pantalla de pedidos en tiempo real y comandas impresas (impresora térmica de rollo, formato configurable) |
 | 🛵 Delivery | Repartidores con PIN, vista para celular, zonas y costo de envío |
 | 💳 Cobros | Efectivo (con vuelto), transferencia y MercadoPago; cierre del día |
 | 🤖 WhatsApp | Bot que responde con el link de la tienda y avisa el estado del pedido |
