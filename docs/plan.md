@@ -29,6 +29,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - Pantalla de cocina (KDS)
 - Bot de WhatsApp (pedidos y estados)
 - Programa de puntos con cuenta de cliente *(versión 2)*
+- Back Ofice con gestion de pedidos y productos ofrecidos precios y toda la gestion administrativa
 
 ## Mejoras sobre Fudo
 
@@ -44,7 +45,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 
 | # | Etapa | Qué queda funcionando | Estado |
 |---|---|---|---|
-| 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | 🟡 En curso (falta Supabase) |
+| 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | ✅ Listo (faltan los extras) |
 | 2 | Cocina | Pantalla en tiempo real + comanda impresa | ⬜ |
 | 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | ⬜ |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
@@ -59,8 +60,11 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Menú temporal en código con tipos de datos
 - [x] Migrar el diseño completo (llamas de ki, dragón, filtros)
 - [x] Checkout: datos, delivery/take away, horario (ya o programado), pago (efectivo con vuelto, transferencia) → se envía por WhatsApp
-- [ ] Crear cuenta y proyecto en Supabase
-- [ ] Tablas: categorías, productos, extras
+- [x] Crear cuenta y proyecto en Supabase
+- [x] Tablas: categorías, productos, pedidos y sus productos (con seguridad RLS)
+- [x] El menú se lee desde Supabase
+- [x] Los pedidos se guardan en Supabase con número (y se avisa por WhatsApp)
+- [ ] Extras con precio (bacon, cheddar, medallón extra) — falta definir cuáles
 - [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
 - [x] Página de checkout con el resumen del pedido
 

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type SubmitEvent } from "react";
+import { crearPedido } from "@/app/checkout/acciones";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { LOCAL } from "@/data/local";
 import {
-  armarMensajeWhatsApp,
   calcularEnvio,
   DATOS_INICIALES,
   LARGOS_MAXIMOS,
@@ -30,11 +30,14 @@ export function FormularioCheckout() {
   const minutosAhora = useMinutosAhora();
   const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
   const [errores, setErrores] = useState<ErroresPedido>({});
-  const [mensajeEnviado, setMensajeEnviado] = useState<string | null>(null);
+  const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string } | null>(null);
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  // useTransition: mientras el servidor guarda el pedido, "enviando" es true.
+  const [enviando, iniciarEnvio] = useTransition();
 
-  // ----- Pantalla final: pedido enviado -----
-  if (mensajeEnviado) {
-    return <PedidoEnviado mensaje={mensajeEnviado} />;
+  // ----- Pantalla final: pedido guardado -----
+  if (pedidoCreado) {
+    return <PedidoEnviado numero={pedidoCreado.numero} mensaje={pedidoCreado.mensaje} />;
   }
 
   if (lineas.length === 0) {
@@ -68,23 +71,42 @@ export function FormularioCheckout() {
     setErrores((anteriores) => ({ ...anteriores, [campo]: undefined }));
   }
 
-  function enviar(evento: FormEvent<HTMLFormElement>) {
+  function mostrarErrores(nuevosErrores: ErroresPedido) {
+    setErrores(nuevosErrores);
+    // Llevamos al cliente al primer campo con error
+    const primero = Object.keys(nuevosErrores)[0];
+    document.getElementById(`campo-${primero}`)?.focus();
+  }
+
+  function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
+    if (enviando) return; // evita pedidos duplicados por doble toque
+    setErrorGeneral(null);
+
+    // 1) Revisión rápida en el navegador (para no esperar al servidor)
     const datosFinales: DatosPedido = { ...datos, cuando };
     const nuevosErrores = validarPedido(datosFinales, { carrito: lineas, total, abierto, horariosDisponibles });
-
     if (Object.keys(nuevosErrores).length > 0) {
-      setErrores(nuevosErrores);
-      // Llevamos al cliente al primer campo con error
-      const primero = Object.keys(nuevosErrores)[0];
-      document.getElementById(`campo-${primero}`)?.focus();
+      mostrarErrores(nuevosErrores);
       return;
     }
 
-    const mensaje = armarMensajeWhatsApp(datosFinales, lineas);
-    window.open(linkWhatsApp(mensaje), "_blank", "noopener");
-    setMensajeEnviado(mensaje);
-    vaciar();
+    // 2) El servidor recalcula precios, vuelve a validar y guarda el pedido
+    const items = lineas.map((l) => ({ productoId: l.productoId, cantidad: l.cantidad, comentario: l.comentario }));
+    iniciarEnvio(async () => {
+      try {
+        const resultado = await crearPedido(datosFinales, items);
+        if (resultado.ok) {
+          setPedidoCreado({ numero: resultado.numero, mensaje: resultado.mensajeWhatsApp });
+          vaciar();
+        } else {
+          setErrorGeneral(resultado.mensaje);
+          if (Object.keys(resultado.errores).length > 0) mostrarErrores(resultado.errores);
+        }
+      } catch {
+        setErrorGeneral("No pudimos conectarnos. Revisá tu internet y probá de nuevo.");
+      }
+    });
   }
 
   return (
@@ -333,36 +355,34 @@ export function FormularioCheckout() {
         />
       </div>
 
-      {Object.values(errores).some(Boolean) && (
+      {(errorGeneral || Object.values(errores).some(Boolean)) && (
         <p role="alert" className="rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
-          Revisá los datos marcados en rosa.
+          {errorGeneral ?? "Revisá los datos marcados en rosa."}
         </p>
       )}
 
-      <button type="submit" className="producto__boton">
-        Enviar pedido por WhatsApp · {formatearPrecio(total)}
+      <button type="submit" className="producto__boton" disabled={enviando} aria-busy={enviando}>
+        {enviando ? "Enviando pedido…" : `Confirmar pedido · ${formatearPrecio(total)}`}
       </button>
-      <p className="-mt-5 text-center text-sm text-texto-suave">
-        Se abre WhatsApp con tu pedido escrito. Solo tenés que tocar “Enviar”.
-      </p>
     </form>
   );
 }
 
-/** Pantalla que se muestra después de abrir WhatsApp. */
-function PedidoEnviado({ mensaje }: { mensaje: string }) {
+/** Pantalla que se muestra cuando el pedido quedó guardado. */
+function PedidoEnviado({ numero, mensaje }: { numero: number; mensaje: string }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
       <span className="text-5xl" aria-hidden="true">
         🐉
       </span>
-      <h2 className="font-titulos text-xl font-bold">¡Ya casi!</h2>
+      <h2 className="font-titulos text-xl font-bold">¡Recibimos tu pedido!</h2>
+      <p className="font-titulos text-3xl font-black text-ki">#{numero}</p>
       <p className="text-texto-suave">
-        Se abrió WhatsApp con tu pedido. <strong className="text-texto">Tocá “Enviar”</strong> para que nos llegue.
-        Te confirmamos por ahí.
+        Ya está en nuestra cocina. Para que lo confirmemos más rápido,{" "}
+        <strong className="text-texto">avisanos por WhatsApp</strong> (el mensaje ya está escrito).
       </p>
-      <a href={linkWhatsApp(mensaje)} target="_blank" rel="noopener" className="producto__boton w-full">
-        Abrir WhatsApp de nuevo
+      <a href={linkWhatsApp(mensaje)} target="_blank" rel="noopener" className="producto__boton block w-full">
+        Avisar por WhatsApp
       </a>
       <Link href="/" className="text-ki hover:underline">
         Volver al menú

@@ -1,16 +1,16 @@
 import Image from "next/image";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
-import { categorias, productos } from "@/data/menu";
+import { obtenerMenu } from "@/lib/menu-db";
 
 // Página principal (mismo diseño y animaciones que el sitio original, en legacy/).
-// El hero y el pie se arman en el servidor; el menú con filtros, el carrito
-// y el dragón son componentes "use client".
-export default function PaginaMenu() {
-  const categoriasOrdenadas = [...categorias].sort((a, b) => a.orden - b.orden);
+// El menú viene de la base de datos (Supabase). El hero y el pie se arman en el servidor;
+// el menú con filtros, el carrito y el dragón son componentes "use client".
+export default async function PaginaMenu() {
+  const { categorias, productos } = await obtenerMenu();
 
   return (
     <>
-      <TiendaMenu categorias={categoriasOrdenadas} productos={productos}>
+      <TiendaMenu categorias={categorias} productos={productos}>
         <section className="hero">
           <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
           <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>

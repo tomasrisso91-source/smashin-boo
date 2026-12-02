@@ -15,7 +15,7 @@ Para saber dónde está cada archivo, mirá la estructura de carpetas en el [REA
                 dragon/
 ```
 
-- **`data/`**: los datos (productos, precios, horario). Hoy se editan a mano; más adelante van a venir de Supabase.
+- **`data/`**: datos del local (`local.ts`: horario, WhatsApp, envío). El menú real está en Supabase; `menu.ts` solo genera la carga inicial.
 - **`lib/`**: la lógica, en funciones "puras": reciben datos y devuelven un resultado, sin tocar la pantalla. Son fáciles de entender y de probar.
 - **`components/`**: lo que se ve en la pantalla. Usan las funciones de `lib/`.
 - **`app/`**: las páginas. Cada carpeta es una dirección del sitio (`app/checkout/` = `/checkout`).
@@ -39,7 +39,7 @@ El resto (por ejemplo `app/page.tsx`) se arma en el servidor.
 - **`lib/almacen-carrito.ts`**: guarda el carrito en el navegador, así no se pierde al recargar, y lo sincroniza entre pestañas.
 - **`components/carrito/useCarrito.ts`**: el "hook" que usan los componentes para leer y cambiar el carrito.
 
-> ⚠️ Los precios del carrito son solo para mostrar. Cuando tengamos servidor, el total se va a recalcular con los precios de la base de datos, porque el navegador del cliente se puede manipular.
+> ⚠️ Los precios del carrito son solo para mostrar. Al confirmar, el servidor recalcula el total con los precios de la base de datos, porque el navegador del cliente se puede manipular.
 
 ## El dragón
 
@@ -51,18 +51,31 @@ El resto (por ejemplo `app/page.tsx`) se arma en el servidor.
 
 Los estilos están en `app/estilos-marca.css` (clases `dragon-…`). Si el cliente tiene activado "reducir movimiento", no hay dragón.
 
+## La base de datos (Supabase)
+
+- Tablas: `categorias`, `productos`, `pedidos`, `pedido_items`. Definidas en `supabase/migrations/0001_inicial.sql`.
+- **Seguridad (RLS)**: cualquiera puede leer el menú; nadie de afuera puede leer ni crear pedidos.
+- `lib/supabase/servidor.ts`: dos conexiones, solo para el servidor. `supabasePublico()` (llave pública, para el menú) y `supabaseAdmin()` (llave secreta, para guardar pedidos).
+- `lib/menu-db.ts`: `obtenerMenu()` lee el menú y lo guarda en caché 1 minuto (`"use cache"`).
+
 ## El checkout
 
 ```
- FormularioCheckout  →  validarPedido()  →  ¿errores?  ─sí→  se marcan en rosa
-                                               │
-                                               no
-                                               ↓
-                        armarMensajeWhatsApp()  →  linkWhatsApp()  →  se abre WhatsApp  →  se vacía el carrito
+ NAVEGADOR                                   SERVIDOR (app/checkout/acciones.ts)
+ FormularioCheckout
+   validarPedido()  ─errores→ rosa
+   crearPedido(datos, items) ───────────────→  1. revisa la forma de los datos
+                                               2. trae los PRECIOS REALES de Supabase
+                                               3. validarPedido() con la hora del servidor
+                                               4. guarda pedido + productos
+   pantalla "Pedido #N"     ←────────────────  5. devuelve el número y el mensaje
+   botón "Avisar por WhatsApp"
 ```
 
+El navegador solo manda **qué productos y cuántos**; los precios los pone el servidor.
+
 - **`lib/horarios.ts`**: todo en "minutos desde la medianoche" y en hora argentina. Si el local está cerrado, solo se puede programar.
-- **`lib/checkout.ts`**: la validación y el armado del mensaje. Cuando haya servidor, la misma validación se va a usar del lado del servidor.
+- **`lib/checkout.ts`**: la validación y el armado del mensaje. La misma validación corre en el navegador y en el servidor.
 
 ## Estilos
 
@@ -71,6 +84,5 @@ Los estilos están en `app/estilos-marca.css` (clases `dragon-…`). Si el clien
 
 ## Lo que viene
 
-Cuando conectemos **Supabase**:
-- `data/menu.ts` y `data/local.ts` pasan a ser tablas en la base de datos, editables desde un panel.
-- El checkout va a **guardar el pedido** y el panel de cocina lo va a ver en tiempo real; WhatsApp queda como aviso.
+- **Panel de cocina** que ve los pedidos en tiempo real y cambia su estado.
+- **Back office**: productos, precios, horarios y el local abierto/cerrado desde una pantalla (hoy se edita en Supabase o en `data/local.ts`).

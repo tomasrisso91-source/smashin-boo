@@ -126,13 +126,16 @@ const NOMBRES_PAGO: Record<FormaPago, string> = {
 };
 
 /** Arma el texto del pedido para mandar por WhatsApp (con *negritas* de WhatsApp). */
-export function armarMensajeWhatsApp(datos: DatosPedido, carrito: Carrito): string {
+export function armarMensajeWhatsApp(datos: DatosPedido, carrito: Carrito, numeroPedido?: number): string {
   const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);
   const envio = calcularEnvio(datos.entrega);
   const total = subtotal + envio;
 
   const lineas: string[] = [];
-  lineas.push(`🍔 *Nuevo pedido — ${LOCAL.nombre}*`, "");
+  lineas.push(
+    numeroPedido ? `🍔 *Pedido #${numeroPedido} — ${LOCAL.nombre}*` : `🍔 *Nuevo pedido — ${LOCAL.nombre}*`,
+    "",
+  );
   lineas.push(`*Nombre:* ${datos.nombre.trim()}`);
   lineas.push(`*Teléfono:* ${soloNumeros(datos.telefono)}`);
 

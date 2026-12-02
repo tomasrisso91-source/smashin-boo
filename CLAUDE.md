@@ -31,7 +31,8 @@ Para probar funciones puras sin pantalla: un script en el scratchpad corrido con
 - **Next.js 16** (App Router, Turbopack, `cacheComponents` activado) + **React 19** + **TypeScript**.
   Next 16 cambia APIs: leer `node_modules/next/dist/docs/` antes de usar algo que no conozcas (ver AGENTS.md).
 - **Tailwind CSS 4** (configuración en CSS con `@theme`, no hay `tailwind.config`).
-- Próximamente: **Supabase** (base de datos, login, tiempo real), **MercadoPago Checkout Pro**, **Vercel**, **API de WhatsApp (Meta)**.
+- **Supabase** (proyecto `smashing-buu`, región São Paulo): base de datos con RLS. Llaves en `.env` (ignorado por Git): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`. Nunca leer ni mostrar sus valores.
+- Próximamente: **MercadoPago Checkout Pro**, **Vercel**, **API de WhatsApp (Meta)**.
 - Planes gratuitos: no agregar servicios pagos sin consultar.
 
 ## Estructura
@@ -39,8 +40,9 @@ Para probar funciones puras sin pantalla: un script en el scratchpad corrido con
 ```
 src/app/          páginas (page.tsx = tienda, checkout/ = confirmar pedido)
 src/components/   pantalla: menu/, carrito/, checkout/
-src/data/         datos editados a mano por ahora: menu.ts (productos), local.ts (horario, WhatsApp, envío, alias)
-src/lib/          lógica pura: carrito.ts, checkout.ts, horarios.ts, dragon/
+src/data/         local.ts (horario, WhatsApp, envío, alias). menu.ts SOLO genera la carga inicial: el menú real está en Supabase
+src/lib/          lógica pura: carrito.ts, checkout.ts, horarios.ts, dragon/; supabase/servidor.ts y menu-db.ts (solo servidor)
+supabase/         migrations/ (tablas y RLS) y seed/ (carga del menú); se corren en el SQL Editor de Supabase
 docs/             plan.md, arquitectura.md, cambios-comunes.md
 legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no se modifica
 ```
@@ -67,7 +69,10 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 
 - `estilos-marca.css` **no está en una capa** de CSS, así que le gana a cualquier clase de Tailwind sobre la misma propiedad. Por eso se quitó el reset `* { margin:0; padding:0 }` del original (anulaba todos los espaciados de Tailwind). No volver a agregar selectores globales ahí.
 - Para valores que dependen del navegador (hora actual, carrito guardado) usar `useSyncExternalStore` con un valor fijo para el servidor (ver `useMinutosAhora.ts`, `useCarrito.ts`). Así se evitan errores de "hydration".
-- Los precios del carrito son solo para mostrar: cuando haya servidor, **recalcular el total con los precios de la base de datos**.
+- Los precios del carrito son solo para mostrar: `crearPedido` (app/checkout/acciones.ts) **recalcula el total con los precios de Supabase**. Toda Server Action debe tratar la entrada como no confiable.
+- La llave secreta se usa solo vía `supabaseAdmin()` (archivo con `import "server-only"`). Nunca en componentes `"use client"`.
+- Para probar código de servidor fuera de Next: archivo `.mts` temporal en la raíz + `npx -y tsx --env-file=.env --conditions=react-server --tsconfig tsconfig.json <archivo>`; borrar los datos de prueba al terminar.
+- El número de pedido es el `id` (identity): un insert fallido igual consume un número.
 - Hoy el `innerHTML` solo se usa en el dragón con contenido fijo. Si algún día se muestran textos que cargan los usuarios, no meterlos con `innerHTML` (riesgo de inyección).
 - En Windows hay un `package-lock.json` suelto en `C:\Users\tomas` que causa un aviso al compilar: es inofensivo.
 
@@ -80,7 +85,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 
 ## Estado actual
 
-Etapa 1 casi completa: menú con el diseño original, carrito, dragón y checkout que envía el pedido por WhatsApp.
-Siguiente: conectar Supabase (pedidos guardados y panel de cocina en tiempo real). Ver `docs/plan.md`.
+Etapa 1 lista: menú desde Supabase con el diseño original, carrito, dragón, checkout que guarda el pedido con número y ofrece avisar por WhatsApp.
+Siguiente: panel de cocina en tiempo real (etapa 2). Ver `docs/plan.md`.
 
-Pendientes del dueño: crear la cuenta de Supabase, pasar el alias de transferencia, definir extras y costo de envío, y elegir el dominio.
+Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.

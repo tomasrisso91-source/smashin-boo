@@ -1,6 +1,6 @@
-// Menú TEMPORAL escrito en código.
-// En la etapa 1 (parte 2) estos datos pasan a la base de datos de Supabase
-// y se van a poder editar desde el panel de administración.
+// ⚠️ El menú REAL ahora está en Supabase (tablas "categorias" y "productos").
+// Este archivo solo sirve para generar la carga inicial (supabase/seed/0001_menu.sql).
+// Para cambiar precios o marcar algo agotado, editá la base de datos (ver docs/cambios-comunes.md).
 
 import type { Categoria, Producto } from "@/lib/tipos";
 

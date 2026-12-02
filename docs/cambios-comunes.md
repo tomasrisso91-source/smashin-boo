@@ -1,29 +1,33 @@
 # Cambios comunes (paso a paso)
 
-Mientras no exista el panel de administración, estos cambios se hacen editando archivos.
-Después de cada cambio, probá con `npm run dev` y revisá con `npm run build` que no haya errores.
+Mientras no exista el panel de administración, el menú se edita en Supabase y el resto en archivos.
+Después de cambiar un archivo, probá con `npm run dev` y revisá con `npm run build` que no haya errores.
 
-## Cambiar un precio o una descripción
+## Cambiar un precio, una descripción o marcar algo agotado
 
-Archivo: [`src/data/menu.ts`](../src/data/menu.ts)
+El menú está en **Supabase** (ya no en el código):
 
-Buscá el producto y cambiá el número de `precio` (sin puntos ni signo `$`):
+1. Entrá a supabase.com → tu proyecto **smashing-buu** → **Table Editor** (editor de tablas) → tabla **productos**.
+2. Hacé doble clic en la celda que quieras cambiar:
+   - **precio**: número sin puntos ni `$` (ej.: `13000` = $13.000).
+   - **disponible**: `false` = agotado (la tarjeta dice "Agotado"); `true` = a la venta.
+   - **descripcion**, **nombre**: el texto que ve el cliente.
+3. Guardá (botón **Save**). La tienda lo muestra en **1 o 2 minutos**.
 
-```ts
-{ id: "gohan", nombre: "Gohan", ..., precio: 12000, ... }
-//                                       ^^^^^ acá: 13000 = $13.000
-```
-
-## Marcar un producto como agotado
-
-En el mismo archivo, cambiá `disponible: true` por `disponible: false`.
-La tarjeta se ve apagada y dice "Agotado". Para volver a venderlo, ponelo en `true`.
+> Los precios que se cobran siempre salen de esta tabla: aunque alguien modifique la página, el servidor recalcula el total.
 
 ## Agregar un producto nuevo
 
-1. Subí la foto a `public/img/` (mejor en formato `.webp`, unos 800 px de ancho).
-2. En `src/data/menu.ts`, copiá un producto de la misma categoría y cambiale los datos.
-   El `id` tiene que ser único, en minúsculas y sin espacios (ej.: `"cell-fase-1"`).
+1. Subí la foto a `public/img/` (mejor `.webp`, unos 800 px de ancho) y publicá el sitio.
+2. En Supabase → **Table Editor** → **productos** → **Insert row** (insertar fila):
+   - **id**: único, en minúsculas, sin espacios (ej.: `cell-fase-1`).
+   - **categoria_id**: `fase-1`, `fase-2`, `fase-3`, `papas` o `bebidas`.
+   - **imagen**: `/img/nombre-de-la-foto.webp`.
+   - **orden**: número para ubicarlo en el menú (menor = más arriba).
+
+## Ver los pedidos (hasta que exista el panel de cocina)
+
+Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
 ## Cambiar el horario de atención
 
