@@ -18,7 +18,10 @@ interface Props {
 }
 
 /**
- * Ventana que se abre al tocar un producto: cantidad + extras + comentarios + "Agregar a mi pedido".
+ * Ventana que se abre al tocar un producto (estilo apps de delivery):
+ *   - En el celular sube desde abajo como una "hoja"; en la compu aparece centrada.
+ *   - Arriba la foto, en el medio extras y comentario (se desliza si no entra),
+ *     y abajo, siempre visible, la cantidad + "Agregar" con el precio total.
  * Usa el elemento <dialog> del navegador, que ya resuelve solo:
  * cerrar con Escape, oscurecer el fondo y no dejar tocar lo de atrás.
  */
@@ -26,6 +29,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
   const refDialogo = useRef<HTMLDialogElement>(null);
   const [cantidad, setCantidad] = useState(1);
   const [comentario, setComentario] = useState("");
+  const [verComentario, setVerComentario] = useState(false);
   const [elegidos, setElegidos] = useState<number[]>([]);
   const { agregar } = useCarrito();
 
@@ -54,7 +58,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
       precioUnitario,
       imagen: producto.imagen,
       cantidad,
-      comentario,
+      comentario: verComentario ? comentario : "",
       extras: extrasElegidos.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio })),
     });
     cerrar();
@@ -70,79 +74,122 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
         if (evento.target === refDialogo.current) cerrar();
       }}
       aria-labelledby="titulo-modal-producto"
-      // Nunca más alta que la pantalla: la foto se achica, el medio se desliza
-      // y el botón "Agregar" queda siempre visible abajo.
-      // ("open:flex": solo se muestra como columna cuando está abierta.)
-      className="m-auto max-h-[92dvh] w-[min(92vw,26rem)] flex-col overflow-hidden rounded-2xl border border-ki/30 bg-fondo-2 p-0 text-texto backdrop:bg-black/75 backdrop:backdrop-blur-sm open:flex"
+      className={[
+        // Celular: hoja que sube desde abajo, de lado a lado.
+        "mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-full rounded-t-3xl",
+        "animate-[subir-hoja_0.28s_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none",
+        // Compu/tablet: ventana centrada.
+        "sm:m-auto sm:w-[min(92vw,28rem)] sm:rounded-3xl sm:animate-none",
+        // Comunes. "open:flex": solo se muestra (como columna) cuando está abierta.
+        "flex-col overflow-hidden border border-ki/30 bg-fondo-2 p-0 text-texto open:flex",
+        "backdrop:bg-black/75 backdrop:backdrop-blur-sm",
+      ].join(" ")}
     >
-      <div className="relative aspect-[4/3] max-h-[32dvh] w-full shrink-0">
-        <Image src={producto.imagen} alt={producto.nombre} fill sizes="26rem" className="object-cover" />
+      {/* ---------- Foto ---------- */}
+      <div className="relative aspect-[16/10] max-h-[30dvh] w-full shrink-0">
+        <Image src={producto.imagen} alt={producto.nombre} fill sizes="(min-width: 640px) 28rem, 100vw" className="object-cover" />
+        {/* Degradado para que el título se lea sobre la foto */}
+        <div className="absolute inset-0 bg-gradient-to-t from-fondo-2 via-transparent to-transparent" aria-hidden="true" />
         <button
           type="button"
           onClick={cerrar}
           aria-label="Cerrar"
-          className="absolute top-3 right-3 size-10 rounded-full bg-black/60 text-xl text-white hover:bg-black/80"
+          className="absolute top-3 right-3 size-10 rounded-full bg-black/60 text-xl text-white backdrop-blur hover:bg-black/80"
         >
           ✕
         </button>
+        {/* Rayita de "arrastrar" típica de las hojas del celular (decorativa) */}
+        <span className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/60 sm:hidden" aria-hidden="true" />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+      {/* ---------- Contenido (se desliza si no entra) ---------- */}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-5 [scrollbar-color:rgba(255,197,49,0.35)_transparent] [scrollbar-width:thin]">
         <div>
-          <h2 id="titulo-modal-producto" className="font-titulos text-xl font-bold">
+          <h2 id="titulo-modal-producto" className="font-titulos text-2xl font-bold">
             {producto.nombre}
           </h2>
-          <p className="mt-1 text-texto-suave">{producto.descripcion}</p>
+          <p className="mt-1 leading-snug text-texto-suave">{producto.descripcion}</p>
           <p className="mt-2 font-titulos text-lg font-bold text-ki">{formatearPrecio(producto.precio)}</p>
-        </div>
-
-        <div className="flex justify-center">
-          <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
         </div>
 
         {extras.length > 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 font-semibold">Extras</legend>
-            {extras.map((extra) => (
-              <label
-                key={extra.id}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${
-                  elegidos.includes(extra.id) ? "border-ki bg-ki/10" : "border-white/10 bg-black/20"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={elegidos.includes(extra.id)}
-                  onChange={() => alternarExtra(extra.id)}
-                  className="size-5 accent-[#ffc531]"
-                />
-                <span className="flex-1">{extra.nombre}</span>
-                <span className="font-titulos text-sm text-ki">+{formatearPrecio(extra.precio)}</span>
-              </label>
-            ))}
+            <legend className="mb-2 flex w-full items-baseline justify-between">
+              <span className="font-titulos font-bold">Sumale extras</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-texto-suave">Opcional</span>
+            </legend>
+            {extras.map((extra) => {
+              const marcado = elegidos.includes(extra.id);
+              return (
+                <label
+                  key={extra.id}
+                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 transition active:scale-[0.98] ${
+                    marcado ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={marcado}
+                    onChange={() => alternarExtra(extra.id)}
+                    className="sr-only"
+                  />
+                  {/* Tilde visible (el checkbox real está oculto pero sigue funcionando con teclado) */}
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-black transition ${
+                      marcado ? "border-ki bg-ki text-fondo" : "border-white/30"
+                    }`}
+                  >
+                    {marcado && "✓"}
+                  </span>
+                  <span className="flex-1 font-semibold">{extra.nombre}</span>
+                  <span className={`font-titulos text-sm ${marcado ? "text-ki" : "text-texto-suave"}`}>
+                    +{formatearPrecio(extra.precio)}
+                  </span>
+                </label>
+              );
+            })}
           </fieldset>
         )}
 
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">Comentarios</span>
-          <textarea
-            value={comentario}
-            onChange={(evento) => setComentario(evento.target.value)}
-            maxLength={LARGO_MAXIMO_COMENTARIO}
-            rows={2}
-            placeholder="Ej.: sin cebolla, bien cocida…"
-            className="resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
-          />
-        </label>
+        {verComentario ? (
+          <label className="flex flex-col gap-2">
+            <span className="flex items-baseline justify-between">
+              <span className="font-titulos font-bold">Comentario</span>
+              <span className="text-xs text-texto-suave">
+                {comentario.length}/{LARGO_MAXIMO_COMENTARIO}
+              </span>
+            </span>
+            <textarea
+              autoFocus
+              value={comentario}
+              onChange={(evento) => setComentario(evento.target.value)}
+              maxLength={LARGO_MAXIMO_COMENTARIO}
+              rows={2}
+              placeholder="Ej.: sin cebolla, bien cocida…"
+              className="resize-none rounded-2xl border border-white/10 bg-black/30 px-4 py-3 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
+            />
+          </label>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setVerComentario(true)}
+            className="flex items-center gap-2 self-start rounded-full border border-dashed border-white/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
+          >
+            ✎ Agregar un comentario <span className="text-xs">(ej.: sin cebolla)</span>
+          </button>
+        )}
       </div>
 
-      <div className="shrink-0 border-t border-white/10 p-4">
+      {/* ---------- Barra de abajo: cantidad + agregar (siempre visible) ---------- */}
+      <div className="flex shrink-0 items-center gap-3 border-t border-white/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
         <button
           type="button"
           onClick={agregarAlPedido}
-          className="producto__boton flex w-full items-center justify-between"
+          className="producto__boton flex flex-1 items-center justify-between gap-2 mt-0!"
         >
-          <span>Agregar a mi pedido</span>
+          <span>Agregar</span>
           <span>{formatearPrecio(precioUnitario * cantidad)}</span>
         </button>
       </div>

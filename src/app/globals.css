@@ -21,3 +21,13 @@
   --shadow-brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
   --shadow-brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
 }
+
+/* Ventana del producto en el celular: sube desde abajo como una "hoja". */
+@keyframes subir-hoja {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
