@@ -200,6 +200,11 @@ function textoPeriodo(rango: Rango): string {
   return `Del ${fechaCorta(rango.desde)} al ${fechaCorta(rango.hasta)} · ${dias} noches`;
 }
 
+/** plural(1, "pedido", "pedidos") → "1 pedido"; plural(3, …) → "3 pedidos". */
+function plural(n: number, uno: string, varios: string): string {
+  return `${n} ${n === 1 ? uno : varios}`;
+}
+
 function textoTiempo(tiempo: Tiempo | null): string {
   return tiempo === null ? "—" : `${tiempo.mediana} min`;
 }
@@ -263,6 +268,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
             barras={m.porJornada.map((j) => ({
               clave: j.jornada,
               etiqueta: `${DIA_CORTO[diaSemana(j.jornada)]} ${fechaCorta(j.jornada)}`,
+              etiquetaEje: fechaCorta(j.jornada),
               valor: j.ventas,
               detalle: `${formatearPrecio(j.ventas)} · ${j.pedidos} ${j.pedidos === 1 ? "pedido" : "pedidos"}`,
             }))}
@@ -271,7 +277,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
         {horas.length > 0 && (
           <BarrasVerticales
             titulo="Pedidos por horario"
-            textoMaximo={(n) => `${n} pedidos`}
+            textoMaximo={(n) => plural(n, "pedido", "pedidos")}
             barras={horas.map((h) => ({
               clave: String(h.hora),
               etiqueta: `${h.hora} h`,
@@ -382,7 +388,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
       <div className="grid gap-4 md:grid-cols-2">
         <Seccion
           titulo="Clientes"
-          ayuda={`${m.clientes.unicos} clientes distintos: ${m.clientes.nuevos} pidieron por primera vez y ${m.clientes.vuelven} ya habían pedido antes.`}
+          ayuda={`${plural(m.clientes.unicos, "cliente", "clientes distintos")}: ${m.clientes.nuevos} ${m.clientes.nuevos === 1 ? "pidió" : "pidieron"} por primera vez y ${m.clientes.vuelven} ya ${m.clientes.vuelven === 1 ? "había" : "habían"} pedido antes.`}
         >
           <BarrasHorizontales
             vacio="Sin clientes."

@@ -6,8 +6,10 @@ import type { ReactNode } from "react";
 
 export interface Barra {
   clave: string;
-  /** Texto corto debajo de la barra (ej.: "21 h", "Lun"). */
+  /** Nombre de la barra en el detalle (ej.: "Mar 01/12", "21 h"). */
   etiqueta: string;
+  /** Texto debajo de la barra, si tiene que ser más corto (ej.: "01/12"). */
+  etiquetaEje?: string;
   valor: number;
   /** Lo que se muestra al pasar el mouse (ej.: "$ 45.000 · 4 pedidos"). */
   detalle: string;
@@ -26,7 +28,7 @@ export function BarrasVerticales({
 }) {
   const maximo = Math.max(0, ...barras.map((b) => b.valor));
   // Si hay muchas barras, se escribe una etiqueta cada tanto para que no se pisen.
-  const cadaCuantas = Math.ceil(barras.length / 12);
+  const cadaCuantas = Math.ceil(barras.length / 8);
 
   return (
     <figure className="flex flex-col gap-2">
@@ -39,7 +41,7 @@ export function BarrasVerticales({
           {barras.map((barra) => (
             <div key={barra.clave} className="group relative flex h-full min-w-0 flex-1 items-end">
               <div
-                className="w-full rounded-t-[4px] bg-ki transition group-hover:brightness-125"
+                className="mx-auto w-full max-w-14 rounded-t-[4px] bg-ki transition group-hover:brightness-125"
                 style={{
                   height: maximo === 0 ? 0 : `${(barra.valor / maximo) * 100}%`,
                   minHeight: barra.valor > 0 ? 2 : 0,
@@ -52,10 +54,15 @@ export function BarrasVerticales({
             </div>
           ))}
         </div>
-        <div className="mt-1 flex gap-0.5" aria-hidden="true">
+        {/* Etiquetas centradas debajo de su barra (pueden ser más anchas que la barra). */}
+        <div className="mt-1 flex h-4 gap-0.5" aria-hidden="true">
           {barras.map((barra, i) => (
-            <span key={barra.clave} className="min-w-0 flex-1 truncate text-center text-[11px] text-texto-suave">
-              {i % cadaCuantas === 0 ? barra.etiqueta : ""}
+            <span key={barra.clave} className="relative min-w-0 flex-1">
+              {i % cadaCuantas === 0 && (
+                <span className="absolute left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap text-texto-suave">
+                  {barra.etiquetaEje ?? barra.etiqueta}
+                </span>
+              )}
             </span>
           ))}
         </div>
@@ -85,7 +92,7 @@ export function BarrasHorizontales({ filas, vacio }: { filas: FilaHorizontal[]; 
           <span className="h-2.5 rounded-full bg-white/5" aria-hidden="true">
             <span
               className="block h-full rounded-full bg-ki"
-              style={{ width: maximo === 0 ? 0 : `${Math.max(2, (fila.valor / maximo) * 100)}%` }}
+              style={{ width: maximo === 0 || fila.valor === 0 ? 0 : `${Math.max(2, (fila.valor / maximo) * 100)}%` }}
             />
           </span>
           <span className="text-right whitespace-nowrap tabular-nums text-texto-suave">{fila.texto}</span>
