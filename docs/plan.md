@@ -74,7 +74,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Bloqueo contra los que prueban PIN al azar (5 fallidos en 15 min, o 20 en total por hora)
 - [x] Asignar repartidor a cada pedido delivery desde la cocina
 - [x] Vista celular `/reparto`: sus pedidos, mapa, llamar, "Salgo" y "Entregado", efectivo a rendir
-- [ ] Probarlo con un repartidor real
+- [x] Probado el recorrido completo (cocina → repartidor → entregado)
 - [ ] Zonas de envío con costo — falta definir si hay costo
 
 ### Etapa 2 — detalle
