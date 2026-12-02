@@ -48,7 +48,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | ✅ Listo (faltan los extras) |
 | 2 | Cocina | Pantalla en tiempo real + comanda en impresora térmica | ✅ Listo |
 | 3 | Delivery | Repartidores con PIN, vista celular, envío gratis | ✅ Listo |
-| 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
+| 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⏸ Se deja para el final (decisión del dueño) |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
 | 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
