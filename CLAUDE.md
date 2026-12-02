@@ -1,12 +1,86 @@
 @AGENTS.md
 
-# Smashing Buu — reglas del proyecto
+# Smashing Buu — tienda online propia
 
-- Idioma: todo en español rioplatense (respuestas, comentarios en el código, documentación, mensajes de commit). El dueño no entiende inglés.
-- El dueño está aprendiendo: preferí código claro y explicado antes que código "ingenioso". Explicá el porqué de cada decisión.
-- Nombres en el código: en español (`producto`, `precio`, `formatearPrecio`), salvo convenciones de las librerías.
-- Plan y decisiones: ver `docs/plan.md`. Actualizar el estado de las etapas al terminar algo.
-- `legacy/` es el sitio anterior: solo de referencia para el diseño, no se modifica.
-- Mantener la identidad visual: colores en `src/app/globals.css` (`ki`, `rosa`, `violeta`, `fondo`), fuentes Orbitron (títulos) y Rajdhani (texto).
-- Antes de dar algo por terminado: `npm run lint` y `npm run build` sin errores.
-- Trabajo en ramas (`etapa-N/descripcion`); nunca directo en `main`.
+Tienda de pedidos online de **Smashing Buu** (smash burgers, Carmen de Areco, Argentina).
+Reemplaza a **Fudo** (app.fu.do / menu.fu.do/smashingbuu) para la venta online y la gestión del delivery.
+Fudo NO se usa como caja del local: caja, gastos y proveedores quedan fuera del alcance.
+
+## Reglas de comunicación (OBLIGATORIAS)
+
+- **Todo en español rioplatense**: respuestas, preguntas, opciones, comentarios en el código, documentación y mensajes de commit. El dueño **no entiende inglés**.
+- **Antes de cualquier acción que muestre un cartel de permiso** (Chrome, comandos, instalaciones), explicá en español qué vas a hacer y que **"Yes" = "Sí, permitir"**. VS Code muestra esos carteles en inglés; ya se rechazaron acciones por no avisar.
+- El dueño mantiene el código y **está aprendiendo**: explicá el porqué de las decisiones y preferí código claro antes que "ingenioso". Los términos técnicos (commit, hook, Supabase…) se explican la primera vez.
+- Nunca pedir ni escribir contraseñas en el chat: las cuentas (Supabase, MercadoPago, Meta) las crea y abre el dueño.
+
+## Comandos
+
+```bash
+npm run dev      # sitio en http://localhost:3000 (si ya hay uno corriendo, usar ese)
+npm run lint     # revisor de código
+npx tsc --noEmit # chequeo de tipos
+npm run build    # versión final; tiene que pasar sin errores
+```
+
+Antes de dar algo por terminado: `lint`, `tsc` y `build` sin errores. Probar en el navegador lo que cambie en pantalla.
+
+Para probar funciones puras sin pantalla: un script en el scratchpad corrido con `npx -y tsx --tsconfig tsconfig.json <archivo>` (respeta el alias `@/`).
+
+## Tecnología
+
+- **Next.js 16** (App Router, Turbopack, `cacheComponents` activado) + **React 19** + **TypeScript**.
+  Next 16 cambia APIs: leer `node_modules/next/dist/docs/` antes de usar algo que no conozcas (ver AGENTS.md).
+- **Tailwind CSS 4** (configuración en CSS con `@theme`, no hay `tailwind.config`).
+- Próximamente: **Supabase** (base de datos, login, tiempo real), **MercadoPago Checkout Pro**, **Vercel**, **API de WhatsApp (Meta)**.
+- Planes gratuitos: no agregar servicios pagos sin consultar.
+
+## Estructura
+
+```
+src/app/          páginas (page.tsx = tienda, checkout/ = confirmar pedido)
+src/components/   pantalla: menu/, carrito/, checkout/
+src/data/         datos editados a mano por ahora: menu.ts (productos), local.ts (horario, WhatsApp, envío, alias)
+src/lib/          lógica pura: carrito.ts, checkout.ts, horarios.ts, dragon/
+docs/             plan.md, arquitectura.md, cambios-comunes.md
+legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no se modifica
+```
+
+`Smashing Boo/` (raíz) es una copia de `legacy/` que dejó el dueño: no se sube a Git, no se revisa con lint.
+
+## Convenciones
+
+- **Nombres en español** (`producto`, `formatearPrecio`, `alCerrar`), salvo convenciones de librerías.
+- **Lógica en `src/lib/` como funciones puras** (reciben datos, devuelven uno nuevo, no tocan la pantalla). Los componentes solo las usan.
+- Componentes interactivos con `"use client"`; el resto se arma en el servidor.
+- Datos del local (horario, número, envío, alias) **solo** en `src/data/local.ts`; nunca repetirlos sueltos en el código.
+- Precios en pesos enteros (`12000`), mostrados con `formatearPrecio()`.
+- Horarios en "minutos desde la medianoche" y **siempre en hora argentina** (`America/Argentina/Buenos_Aires`).
+
+## Identidad visual (no perderla)
+
+- `src/app/estilos-marca.css` es el CSS del sitio original portado: fondo holograma, llamas de ki (Fase 1/2/3), dragón, entrada escalonada de tarjetas, etc. **Reutilizar sus clases** (`producto`, `producto__boton`, `ki ki--2`, `nav__enlace`…) antes de inventar estilos nuevos.
+- `src/app/globals.css`: Tailwind + colores como clases (`text-ki`, `bg-fondo`, `border-rosa`, `text-texto-suave`) para pantallas nuevas.
+- Fuentes: Orbitron (títulos) y Rajdhani (texto), vía `next/font` en `layout.tsx`.
+- **El dragón** (`src/lib/dragon/dragon.ts`): `lanzarDragon(rect, imagen)` vuela hasta el elemento con id `abrir-carrito` (`ID_BOTON_CARRITO`). Llamarlo en todo lugar donde se agregue algo al pedido. No cambiar el dibujo de `cabeza-svg.ts` (diseño del dueño).
+
+## Trampas conocidas
+
+- `estilos-marca.css` **no está en una capa** de CSS, así que le gana a cualquier clase de Tailwind sobre la misma propiedad. Por eso se quitó el reset `* { margin:0; padding:0 }` del original (anulaba todos los espaciados de Tailwind). No volver a agregar selectores globales ahí.
+- Para valores que dependen del navegador (hora actual, carrito guardado) usar `useSyncExternalStore` con un valor fijo para el servidor (ver `useMinutosAhora.ts`, `useCarrito.ts`). Así se evitan errores de "hydration".
+- Los precios del carrito son solo para mostrar: cuando haya servidor, **recalcular el total con los precios de la base de datos**.
+- Hoy el `innerHTML` solo se usa en el dragón con contenido fijo. Si algún día se muestran textos que cargan los usuarios, no meterlos con `innerHTML` (riesgo de inyección).
+- En Windows hay un `package-lock.json` suelto en `C:\Users\tomas` que causa un aviso al compilar: es inofensivo.
+
+## Flujo de trabajo
+
+- Ramas `etapa-N/descripcion`; nunca trabajar directo en `main`.
+- Commits en español, describiendo qué cambió y para qué. Agregar solo las carpetas del proyecto (`src docs public …`), nunca `Smashing Boo/`.
+- Al terminar algo, marcar el avance en `docs/plan.md`; si cambia cómo se hace algo, actualizar `docs/`.
+- Chrome (extensión Claude in Chrome): avisar antes, en español; en Fudo **solo mirar, nunca modificar**.
+
+## Estado actual
+
+Etapa 1 casi completa: menú con el diseño original, carrito, dragón y checkout que envía el pedido por WhatsApp.
+Siguiente: conectar Supabase (pedidos guardados y panel de cocina en tiempo real). Ver `docs/plan.md`.
+
+Pendientes del dueño: crear la cuenta de Supabase, pasar el alias de transferencia, definir extras y costo de envío, y elegir el dominio.

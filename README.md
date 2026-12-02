@@ -46,10 +46,31 @@ npm run lint     # revisa el código en busca de errores comunes
 
 ```
 src/
-  app/          páginas del sitio (cada carpeta es una ruta/URL)
-  data/         datos temporales (el menú, hasta que pase a Supabase)
-  lib/          funciones y tipos compartidos
-public/img/     fotos de los productos y el logo
-docs/           documentación del proyecto (plan, decisiones)
-legacy/         el sitio anterior (HTML/CSS/JS), como referencia del diseño
+  app/                  páginas del sitio (cada carpeta es una ruta/URL)
+    page.tsx            la tienda (menú)
+    checkout/page.tsx   confirmar pedido
+    layout.tsx          lo que comparten todas las páginas (fuentes, panel "Mi pedido")
+    estilos-marca.css   estilo Saiyajin: llamas de ki, dragón, animaciones (del sitio original)
+    globals.css         Tailwind + colores de la marca
+  components/           piezas de la pantalla
+    menu/               filtros, tarjetas, ventana del producto, llamas de ki
+    carrito/            botón y panel "Mi pedido", controles de cantidad
+    checkout/           formulario del pedido
+  data/                 datos que se editan a mano (por ahora)
+    menu.ts             productos, precios y categorías
+    local.ts            horario, WhatsApp, envío, alias de transferencia
+  lib/                  lógica sin pantalla (funciones "puras")
+    carrito.ts          agregar, quitar, calcular total
+    checkout.ts         validar el pedido y armar el mensaje de WhatsApp
+    horarios.ts         abierto/cerrado y horarios para programar
+    dragon/             la animación del dragón
+public/img/             fotos de los productos y el logo
+docs/                   documentación del proyecto
+legacy/                 el sitio anterior (HTML/CSS/JS), como referencia del diseño
 ```
+
+## Documentación
+
+- [docs/plan.md](docs/plan.md) — decisiones y etapas del proyecto
+- [docs/arquitectura.md](docs/arquitectura.md) — cómo funciona por dentro
+- [docs/cambios-comunes.md](docs/cambios-comunes.md) — cómo cambiar precios, horarios, alias, etc.

@@ -44,7 +44,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 
 | # | Etapa | Qué queda funcionando | Estado |
 |---|---|---|---|
-| 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | 🟡 En curso |
+| 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | 🟡 En curso (falta Supabase) |
 | 2 | Cocina | Pantalla en tiempo real + comanda impresa | ⬜ |
 | 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | ⬜ |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
@@ -63,7 +63,6 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [ ] Tablas: categorías, productos, extras
 - [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
 - [x] Página de checkout con el resumen del pedido
-- [ ] Checkout: datos del cliente, delivery/take away, horario, forma de pago
 
 ## Pendientes de definir
 
