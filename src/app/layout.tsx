@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import { Orbitron, Rajdhani } from "next/font/google";
-import { BarraPedidoMovil } from "@/components/carrito/BarraPedidoMovil";
-import { PanelCarrito } from "@/components/carrito/PanelCarrito";
-import { ProveedorPanelCarrito } from "@/components/carrito/PanelCarritoContexto";
 import "./globals.css";
 import "./estilos-marca.css";
 
@@ -40,12 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${orbitron.variable} ${rajdhani.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        {/* El panel "Mi pedido" está disponible en todas las páginas */}
-        <ProveedorPanelCarrito>
-          {children}
-          <PanelCarrito />
-          <BarraPedidoMovil />
-        </ProveedorPanelCarrito>
+        {children}
       </body>
     </html>
   );

@@ -1,0 +1,292 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
+import { formatearPrecio } from "@/lib/formato";
+import {
+  COLUMNAS,
+  desdeFila,
+  ESTADOS_ACTIVOS,
+  estadoAnterior,
+  NOMBRE_ESTADO,
+  type EstadoPedido,
+  type FilaPedido,
+  type PedidoCocina,
+} from "@/lib/pedidos-cocina";
+import { supabaseNavegador } from "@/lib/supabase/navegador";
+import { ComandaImpresion } from "./ComandaImpresion";
+import { TarjetaPedido } from "./TarjetaPedido";
+import { useMinutoActual } from "./useMinutoActual";
+
+// Tablero de la cocina: pedidos en columnas, actualizados en tiempo real.
+//
+// Cómo se mantiene al día:
+//   1. Al abrir, carga los pedidos activos y los terminados de las últimas 12 h.
+//   2. Supabase Realtime avisa cada vez que se crea o cambia un pedido → recargamos.
+//   3. Por las dudas (wifi que se corta), también recarga cada 30 segundos
+//      y cada vez que se vuelve a la pestaña.
+
+type Conexion = "conectando" | "en-vivo" | "sin-conexion";
+type Cambios = { estado?: EstadoPedido; pagado?: boolean };
+
+const HORAS_TERMINADOS = 12;
+const SEGUNDOS_RECORDATORIO = 20;
+
+export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: () => void }) {
+  const [pedidos, setPedidos] = useState<PedidoCocina[]>([]);
+  const [cargado, setCargado] = useState(false);
+  const [conexion, setConexion] = useState<Conexion>("conectando");
+  const [error, setError] = useState<string | null>(null);
+  const [sonidoActivo, setSonidoActivo] = useState(false);
+  const [aImprimir, setAImprimir] = useState<PedidoCocina | null>(null);
+  const minutoActual = useMinutoActual();
+
+  /** Ids de los pedidos ya vistos: para saber cuáles son nuevos y hacer sonar el aviso. */
+  const conocidos = useRef<Set<number> | null>(null);
+  const recargarRef = useRef<() => void>(() => {});
+
+  // ---------- carga + tiempo real ----------
+  useEffect(() => {
+    const supabase = supabaseNavegador();
+    let activo = true;
+    let temporizador: number | undefined;
+
+    const programarRecarga = (ms: number) => {
+      window.clearTimeout(temporizador);
+      temporizador = window.setTimeout(() => void recargar(), ms);
+    };
+
+    async function recargar() {
+      const desde = new Date(Date.now() - HORAS_TERMINADOS * 3_600_000).toISOString();
+      const { data, error } = await supabase
+        .from("pedidos")
+        .select("*, pedido_items(*)")
+        .or(`estado.in.(${ESTADOS_ACTIVOS.join(",")}),creado_en.gte.${desde}`)
+        .order("creado_en", { ascending: true })
+        .limit(300);
+      if (!activo) return;
+
+      if (error) {
+        setError("No se pudieron cargar los pedidos. Reintentando…");
+        programarRecarga(5_000);
+        return;
+      }
+
+      const lista = (data as FilaPedido[]).map(desdeFila);
+      const previos = conocidos.current;
+      if (previos && lista.some((p) => p.estado === "nuevo" && !previos.has(p.id))) {
+        sonarAviso();
+      }
+      conocidos.current = new Set(lista.map((p) => p.id));
+      setError(null);
+      setPedidos(lista);
+      setCargado(true);
+
+      // Un pedido recién creado puede llegar un instante antes que sus productos.
+      if (lista.some((p) => p.items.length === 0)) programarRecarga(2_000);
+    }
+
+    recargarRef.current = () => programarRecarga(0);
+
+    const canal = supabase
+      .channel("cocina-pedidos")
+      .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, () => programarRecarga(800))
+      .subscribe((estado) => {
+        if (!activo) return;
+        if (estado === "SUBSCRIBED") {
+          setConexion("en-vivo");
+          programarRecarga(0);
+        } else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") {
+          setConexion("sin-conexion");
+        }
+      });
+
+    const respaldo = window.setInterval(() => programarRecarga(0), 30_000);
+    const alVolver = () => {
+      if (document.visibilityState === "visible") programarRecarga(0);
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    programarRecarga(0);
+
+    return () => {
+      activo = false;
+      window.clearTimeout(temporizador);
+      window.clearInterval(respaldo);
+      document.removeEventListener("visibilitychange", alVolver);
+      void supabase.removeChannel(canal);
+    };
+  }, []);
+
+  // ---------- recordatorio: suena cada 20 s mientras haya pedidos sin aceptar ----------
+  const hayNuevos = pedidos.some((p) => p.estado === "nuevo");
+  useEffect(() => {
+    if (!sonidoActivo || !hayNuevos) return;
+    const intervalo = window.setInterval(sonarAviso, SEGUNDOS_RECORDATORIO * 1000);
+    return () => window.clearInterval(intervalo);
+  }, [sonidoActivo, hayNuevos]);
+
+  // ---------- pantalla siempre encendida (si el navegador lo permite) ----------
+  useEffect(() => {
+    if (!sonidoActivo || !("wakeLock" in navigator)) return;
+    let bloqueo: WakeLockSentinel | null = null;
+    const pedir = async () => {
+      try {
+        bloqueo = await navigator.wakeLock.request("screen");
+      } catch {
+        // Sin permiso o sin batería suficiente: no es grave.
+      }
+    };
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void pedir();
+    };
+    void pedir();
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      void bloqueo?.release();
+    };
+  }, [sonidoActivo]);
+
+  // ---------- impresión de la comanda ----------
+  useEffect(() => {
+    if (!aImprimir) return;
+    const terminar = () => setAImprimir(null);
+    window.addEventListener("afterprint", terminar, { once: true });
+    const espera = window.setTimeout(() => window.print(), 50);
+    return () => {
+      window.clearTimeout(espera);
+      window.removeEventListener("afterprint", terminar);
+    };
+  }, [aImprimir]);
+
+  // ---------- acciones ----------
+  async function cambiar(pedido: PedidoCocina, cambios: Cambios) {
+    // Lo mostramos al instante; si falla, recargamos y vuelve a como estaba.
+    setPedidos((lista) => lista.map((p) => (p.id === pedido.id ? { ...p, ...cambios } : p)));
+    const { data, error } = await supabaseNavegador()
+      .from("pedidos")
+      .update(cambios)
+      .eq("id", pedido.id)
+      .select("id");
+    if (error || !data || data.length === 0) {
+      setError(`No se pudo guardar el cambio del pedido #${pedido.id}. Revisá la conexión.`);
+    }
+    recargarRef.current();
+  }
+
+  function activar() {
+    activarSonido();
+    sonarAviso();
+    setSonidoActivo(true);
+  }
+
+  const activos = pedidos.filter((p) => ESTADOS_ACTIVOS.includes(p.estado));
+  const terminados = pedidos.filter((p) => !ESTADOS_ACTIVOS.includes(p.estado)).reverse();
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-ki/25 bg-fondo/90 px-4 py-3 backdrop-blur">
+        <h1 className="font-titulos text-lg font-black text-ki">Cocina</h1>
+        <IndicadorConexion conexion={conexion} />
+        <span className="ml-auto text-texto-suave">{nombre}</span>
+        <button type="button" onClick={onSalir} className="rounded-lg border border-ki/30 px-3 py-1 hover:bg-ki/10">
+          Salir
+        </button>
+      </header>
+
+      {!sonidoActivo && (
+        <button
+          type="button"
+          onClick={activar}
+          className="mx-4 mt-4 rounded-xl border-2 border-dashed border-ki bg-ki/10 px-4 py-4 text-lg font-bold text-ki"
+        >
+          🔔 Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
+        </button>
+      )}
+
+      {error && (
+        <p role="alert" className="mx-4 mt-4 rounded-lg border border-rosa/60 bg-rosa/10 px-4 py-3 text-rosa">
+          {error}
+        </p>
+      )}
+
+      {!cargado ? (
+        <p className="p-10 text-center text-texto-suave">Cargando pedidos…</p>
+      ) : (
+        <main className="grid flex-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
+          {COLUMNAS.map((columna) => {
+            const deLaColumna = activos.filter((p) => p.estado === columna.estado);
+            return (
+              <section key={columna.estado} className="flex flex-col gap-3 rounded-xl bg-fondo-2/60 p-3">
+                <h2 className="flex items-center justify-between font-titulos font-bold">
+                  {columna.titulo}
+                  <span className="rounded-full bg-ki/15 px-2.5 py-0.5 text-sm text-ki">{deLaColumna.length}</span>
+                </h2>
+                {deLaColumna.length === 0 && <p className="py-6 text-center text-sm text-texto-suave">Nada por acá</p>}
+                {deLaColumna.map((pedido) => (
+                  <TarjetaPedido
+                    key={pedido.id}
+                    pedido={pedido}
+                    minutoActual={minutoActual}
+                    onCambiar={(cambios) => void cambiar(pedido, cambios)}
+                    onImprimir={() => setAImprimir(pedido)}
+                  />
+                ))}
+              </section>
+            );
+          })}
+        </main>
+      )}
+
+      {terminados.length > 0 && (
+        <details className="mx-4 mb-6 rounded-xl bg-fondo-2/60 p-3">
+          <summary className="cursor-pointer font-titulos font-bold">
+            Terminados (últimas {HORAS_TERMINADOS} h): {terminados.length}
+          </summary>
+          <ul className="mt-3 divide-y divide-ki/10">
+            {terminados.map((pedido) => {
+              const anterior = estadoAnterior(pedido);
+              return (
+                <li key={pedido.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                  <strong>#{pedido.id}</strong>
+                  <span>{pedido.clienteNombre}</span>
+                  <span className={pedido.estado === "cancelado" ? "text-rosa" : "text-texto-suave"}>
+                    {NOMBRE_ESTADO[pedido.estado]}
+                  </span>
+                  <span className="text-texto-suave">{formatearPrecio(pedido.total)}</span>
+                  {anterior && (
+                    <button
+                      type="button"
+                      onClick={() => void cambiar(pedido, { estado: anterior })}
+                      className="ml-auto rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                    >
+                      ↩ Reabrir
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+
+      {aImprimir && createPortal(<ComandaImpresion pedido={aImprimir} />, document.body)}
+    </div>
+  );
+}
+
+function IndicadorConexion({ conexion }: { conexion: Conexion }) {
+  const textos: Record<Conexion, { texto: string; color: string }> = {
+    conectando: { texto: "Conectando…", color: "bg-ki" },
+    "en-vivo": { texto: "En vivo", color: "bg-green-400" },
+    "sin-conexion": { texto: "Sin conexión en vivo (se actualiza cada 30 s)", color: "bg-rosa" },
+  };
+  const { texto, color } = textos[conexion];
+  return (
+    <span className="flex items-center gap-2 text-sm text-texto-suave">
+      <span className={`inline-block size-2.5 rounded-full ${color}`} aria-hidden />
+      {texto}
+    </span>
+  );
+}

@@ -18,7 +18,7 @@ Para saber dónde está cada archivo, mirá la estructura de carpetas en el [REA
 - **`data/`**: datos del local (`local.ts`: horario, WhatsApp, envío). El menú real está en Supabase; `menu.ts` solo genera la carga inicial.
 - **`lib/`**: la lógica, en funciones "puras": reciben datos y devuelven un resultado, sin tocar la pantalla. Son fáciles de entender y de probar.
 - **`components/`**: lo que se ve en la pantalla. Usan las funciones de `lib/`.
-- **`app/`**: las páginas. Cada carpeta es una dirección del sitio (`app/checkout/` = `/checkout`).
+- **`app/`**: las páginas. Cada carpeta es una dirección del sitio (`app/cocina/` = `/cocina`). Una carpeta entre paréntesis, como `(tienda)`, agrupa páginas sin cambiar la dirección.
 
 ### Servidor y navegador
 
@@ -61,7 +61,7 @@ Los estilos están en `app/estilos-marca.css` (clases `dragon-…`). Si el clien
 ## El checkout
 
 ```
- NAVEGADOR                                   SERVIDOR (app/checkout/acciones.ts)
+ NAVEGADOR                                   SERVIDOR (app/(tienda)/checkout/acciones.ts)
  FormularioCheckout
    validarPedido()  ─errores→ rosa
    crearPedido(datos, items) ───────────────→  1. revisa la forma de los datos
@@ -77,6 +77,25 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - **`lib/horarios.ts`**: todo en "minutos desde la medianoche" y en hora argentina. Si el local está cerrado, solo se puede programar.
 - **`lib/checkout.ts`**: la validación y el armado del mensaje. La misma validación corre en el navegador y en el servidor.
 
+## El panel de cocina (`/cocina`)
+
+```
+ PanelCocina ── ¿hay sesión? ──no──→ FormularioIngreso (email + contraseña de Supabase Auth)
+      │
+      sí ── ¿está en la tabla "personal"? ──no──→ aviso "Sin permiso"
+      │
+      sí
+      ↓
+ TableroPedidos ── carga pedidos ──→ columnas: Nuevos · En preparación · Listos · En camino
+      ↑
+      └── Supabase Realtime avisa cada cambio (y por las dudas recarga cada 30 s)
+```
+
+- Todo corre en el navegador con `lib/supabase/navegador.ts` (llave pública). **La seguridad está en la base**: la función `es_personal()` y las políticas RLS de `supabase/migrations/0002_panel_cocina.sql` hacen que solo el personal vea pedidos, y que solo pueda cambiar `estado` y `pagado`.
+- `lib/pedidos-cocina.ts`: el recorrido de estados. Delivery: nuevo → en preparación → listo → en camino → entregado. Retira: nuevo → en preparación → listo → entregado.
+- Sonido: `lib/aviso-sonoro.ts` genera el "ding" (hay que tocar "Activar sonido" una vez, por reglas del navegador). Mientras haya pedidos sin aceptar, suena cada 20 s.
+- Comanda: "Aceptar e imprimir" abre la impresión de `ComandaImpresion`. `app/cocina/cocina.css` oculta todo lo demás y la ubica en la mitad de arriba de la A4.
+
 ## Estilos
 
 - **`app/estilos-marca.css`**: el estilo Saiyajin del sitio original (fondo holograma, llamas de ki, tarjetas, dragón). Usa clases con nombres como `producto__titulo`.
@@ -84,5 +103,5 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 
 ## Lo que viene
 
-- **Panel de cocina** que ve los pedidos en tiempo real y cambia su estado.
+- **Delivery**: repartidores con PIN y vista en el celular.
 - **Back office**: productos, precios, horarios y el local abierto/cerrado desde una pantalla (hoy se edita en Supabase o en `data/local.ts`).

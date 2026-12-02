@@ -29,6 +29,18 @@ El menú está en **Supabase** (ya no en el código):
 
 Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
+## Dar acceso al panel de cocina a una persona nueva
+
+1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: email y contraseña (la elige la persona o el dueño), marcá **Auto Confirm User**.
+2. Supabase → **SQL Editor**, pegá esto cambiando el email y el nombre, y tocá **Run**:
+
+```sql
+insert into public.personal (user_id, nombre, rol)
+select id, Nombre, cocina from auth.users where email = email@ejemplo.com;
+```
+
+Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
+
 ## Cambiar el horario de atención
 
 Archivo: [`src/data/local.ts`](../src/data/local.ts)

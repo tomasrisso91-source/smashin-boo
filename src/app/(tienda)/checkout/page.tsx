@@ -7,8 +7,7 @@ export const metadata: Metadata = {
 };
 
 // Página de checkout: resumen + datos del cliente, entrega, horario y forma de pago.
-// Por ahora el pedido se envía por WhatsApp; cuando conectemos Supabase
-// también se va a guardar y a aparecer en el panel de cocina.
+// El pedido se guarda en Supabase y aparece en el panel de cocina (/cocina).
 export default function PaginaCheckout() {
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10">

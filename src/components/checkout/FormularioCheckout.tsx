@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition, type SubmitEvent } from "react";
-import { crearPedido } from "@/app/checkout/acciones";
+import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { LOCAL } from "@/data/local";
 import {

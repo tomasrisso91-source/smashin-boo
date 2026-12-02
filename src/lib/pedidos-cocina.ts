@@ -1,0 +1,191 @@
+// Lógica del panel de cocina, en funciones "puras" (sin pantalla ni base de datos).
+
+export type EstadoPedido = "nuevo" | "en_preparacion" | "listo" | "en_camino" | "entregado" | "cancelado";
+
+export interface ItemCocina {
+  id: number;
+  nombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  comentario: string | null;
+}
+
+export interface PedidoCocina {
+  id: number;
+  creadoEn: string;
+  estado: EstadoPedido;
+  clienteNombre: string;
+  clienteTelefono: string;
+  entrega: "delivery" | "take-away";
+  direccion: string | null;
+  referencia: string | null;
+  cuando: "ya" | "programado";
+  /** Minutos desde la medianoche (solo si es programado). */
+  horarioProgramado: number | null;
+  pago: "efectivo" | "transferencia" | "mercadopago";
+  pagaCon: number | null;
+  pagado: boolean;
+  aclaraciones: string | null;
+  subtotal: number;
+  envio: number;
+  total: number;
+  items: ItemCocina[];
+}
+
+/** Columnas del tablero, en orden. Entregados y cancelados van aparte. */
+export const COLUMNAS: { estado: EstadoPedido; titulo: string }[] = [
+  { estado: "nuevo", titulo: "Nuevos" },
+  { estado: "en_preparacion", titulo: "En preparación" },
+  { estado: "listo", titulo: "Listos" },
+  { estado: "en_camino", titulo: "En camino" },
+];
+
+export const ESTADOS_ACTIVOS: EstadoPedido[] = COLUMNAS.map((c) => c.estado);
+
+export const NOMBRE_ESTADO: Record<EstadoPedido, string> = {
+  nuevo: "Nuevo",
+  en_preparacion: "En preparación",
+  listo: "Listo",
+  en_camino: "En camino",
+  entregado: "Entregado",
+  cancelado: "Cancelado",
+};
+
+export const NOMBRE_PAGO: Record<PedidoCocina["pago"], string> = {
+  efectivo: "Efectivo",
+  transferencia: "Transferencia",
+  mercadopago: "MercadoPago",
+};
+
+// ---------- recorrido de estados ----------
+// Delivery:  nuevo → en preparación → listo → en camino → entregado
+// Retira:    nuevo → en preparación → listo → entregado
+
+export function siguienteEstado(pedido: PedidoCocina): EstadoPedido | null {
+  switch (pedido.estado) {
+    case "nuevo":
+      return "en_preparacion";
+    case "en_preparacion":
+      return "listo";
+    case "listo":
+      return pedido.entrega === "delivery" ? "en_camino" : "entregado";
+    case "en_camino":
+      return "entregado";
+    default:
+      return null;
+  }
+}
+
+/** Para deshacer un error. Un cancelado vuelve a "nuevo". */
+export function estadoAnterior(pedido: PedidoCocina): EstadoPedido | null {
+  switch (pedido.estado) {
+    case "en_preparacion":
+      return "nuevo";
+    case "listo":
+      return "en_preparacion";
+    case "en_camino":
+      return "listo";
+    case "entregado":
+      return pedido.entrega === "delivery" ? "en_camino" : "listo";
+    case "cancelado":
+      return "nuevo";
+    default:
+      return null;
+  }
+}
+
+/** Texto del botón principal de cada tarjeta. */
+export function textoAvanzar(pedido: PedidoCocina): string | null {
+  switch (pedido.estado) {
+    case "nuevo":
+      return "Aceptar e imprimir";
+    case "en_preparacion":
+      return "Está listo";
+    case "listo":
+      return pedido.entrega === "delivery" ? "Salió el delivery" : "Lo retiraron";
+    case "en_camino":
+      return "Entregado";
+    default:
+      return null;
+  }
+}
+
+// ---------- datos para mostrar ----------
+
+export function minutosDesde(fechaIso: string, minutoActual: number): number {
+  const minutoCreado = Math.floor(new Date(fechaIso).getTime() / 60_000);
+  return Math.max(0, minutoActual - minutoCreado);
+}
+
+/** Vuelto a preparar si paga en efectivo con un monto mayor al total. */
+export function vuelto(pedido: PedidoCocina): number | null {
+  if (pedido.pago !== "efectivo" || pedido.pagaCon === null) return null;
+  return Math.max(0, pedido.pagaCon - pedido.total);
+}
+
+export function unidadesTotales(pedido: PedidoCocina): number {
+  return pedido.items.reduce((suma, item) => suma + item.cantidad, 0);
+}
+
+// ---------- lectura de la base de datos ----------
+// La base usa nombres_con_guion_bajo; la app usa nombresEnCamello.
+
+interface FilaItem {
+  id: number;
+  nombre: string;
+  cantidad: number;
+  precio_unitario: number;
+  comentario: string | null;
+}
+
+export interface FilaPedido {
+  id: number;
+  creado_en: string;
+  estado: EstadoPedido;
+  cliente_nombre: string;
+  cliente_telefono: string;
+  entrega: PedidoCocina["entrega"];
+  direccion: string | null;
+  referencia: string | null;
+  cuando: PedidoCocina["cuando"];
+  horario_programado: number | null;
+  pago: PedidoCocina["pago"];
+  paga_con: number | null;
+  pagado: boolean;
+  aclaraciones: string | null;
+  subtotal: number;
+  envio: number;
+  total: number;
+  pedido_items: FilaItem[] | null;
+}
+
+export function desdeFila(fila: FilaPedido): PedidoCocina {
+  return {
+    id: fila.id,
+    creadoEn: fila.creado_en,
+    estado: fila.estado,
+    clienteNombre: fila.cliente_nombre,
+    clienteTelefono: fila.cliente_telefono,
+    entrega: fila.entrega,
+    direccion: fila.direccion,
+    referencia: fila.referencia,
+    cuando: fila.cuando,
+    horarioProgramado: fila.horario_programado,
+    pago: fila.pago,
+    pagaCon: fila.paga_con,
+    pagado: fila.pagado,
+    aclaraciones: fila.aclaraciones,
+    subtotal: fila.subtotal,
+    envio: fila.envio,
+    total: fila.total,
+    items: [...(fila.pedido_items ?? [])]
+      .sort((a, b) => a.id - b.id)
+      .map((item) => ({
+        id: item.id,
+        nombre: item.nombre,
+        cantidad: item.cantidad,
+        precioUnitario: item.precio_unitario,
+        comentario: item.comentario,
+      })),
+  };
+}

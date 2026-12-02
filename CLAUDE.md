@@ -38,8 +38,8 @@ Para probar funciones puras sin pantalla: un script en el scratchpad corrido con
 ## Estructura
 
 ```
-src/app/          páginas (page.tsx = tienda, checkout/ = confirmar pedido)
-src/components/   pantalla: menu/, carrito/, checkout/
+src/app/          (tienda)/ = menú y checkout (con el carrito en su layout); cocina/ = panel de cocina
+src/components/   pantalla: menu/, carrito/, checkout/, cocina/
 src/data/         local.ts (horario, WhatsApp, envío, alias). menu.ts SOLO genera la carga inicial: el menú real está en Supabase
 src/lib/          lógica pura: carrito.ts, checkout.ts, horarios.ts, dragon/; supabase/servidor.ts y menu-db.ts (solo servidor)
 supabase/         migrations/ (tablas y RLS) y seed/ (carga del menú); se corren en el SQL Editor de Supabase
@@ -69,9 +69,10 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 
 - `estilos-marca.css` **no está en una capa** de CSS, así que le gana a cualquier clase de Tailwind sobre la misma propiedad. Por eso se quitó el reset `* { margin:0; padding:0 }` del original (anulaba todos los espaciados de Tailwind). No volver a agregar selectores globales ahí.
 - Para valores que dependen del navegador (hora actual, carrito guardado) usar `useSyncExternalStore` con un valor fijo para el servidor (ver `useMinutosAhora.ts`, `useCarrito.ts`). Así se evitan errores de "hydration".
-- Los precios del carrito son solo para mostrar: `crearPedido` (app/checkout/acciones.ts) **recalcula el total con los precios de Supabase**. Toda Server Action debe tratar la entrada como no confiable.
+- Los precios del carrito son solo para mostrar: `crearPedido` (app/(tienda)/checkout/acciones.ts) **recalcula el total con los precios de Supabase**. Toda Server Action debe tratar la entrada como no confiable.
 - La llave secreta se usa solo vía `supabaseAdmin()` (archivo con `import "server-only"`). Nunca en componentes `"use client"`.
 - Para probar código de servidor fuera de Next: archivo `.mts` temporal en la raíz + `npx -y tsx --env-file=.env --conditions=react-server --tsconfig tsconfig.json <archivo>`; borrar los datos de prueba al terminar.
+- El panel de cocina usa `supabaseNavegador()` (llave pública + sesión del personal). Lo que puede ver o cambiar lo decide RLS: el personal solo puede actualizar `estado` y `pagado`.
 - El número de pedido es el `id` (identity): un insert fallido igual consume un número.
 - Hoy el `innerHTML` solo se usa en el dragón con contenido fijo. Si algún día se muestran textos que cargan los usuarios, no meterlos con `innerHTML` (riesgo de inyección).
 - En Windows hay un `package-lock.json` suelto en `C:\Users\tomas` que causa un aviso al compilar: es inofensivo.
@@ -86,6 +87,6 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 ## Estado actual
 
 Etapa 1 lista: menú desde Supabase con el diseño original, carrito, dragón, checkout que guarda el pedido con número y ofrece avisar por WhatsApp.
-Siguiente: panel de cocina en tiempo real (etapa 2). Ver `docs/plan.md`.
+Etapa 2 en curso: panel de cocina en `/cocina` (login de Supabase Auth en el navegador, tabla `personal` + función `es_personal()` en RLS, Realtime sobre `pedidos`, comanda en media A4). Ver `docs/plan.md`.
 
 Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.

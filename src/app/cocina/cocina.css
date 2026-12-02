@@ -1,0 +1,122 @@
+/* =========================================================
+   Comanda impresa (media hoja A4). En pantalla no se ve.
+   Al imprimir, si la página tiene una comanda, se oculta todo lo demás.
+   ========================================================= */
+
+.comanda-impresion {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body:has(> .comanda-impresion) {
+    background: #fff !important;
+    display: block;
+    min-height: 0;
+  }
+
+  body:has(> .comanda-impresion) > *:not(.comanda-impresion) {
+    display: none !important;
+  }
+
+  .comanda-impresion {
+    display: block;
+    box-sizing: border-box;
+    width: 210mm;
+    min-height: 148.5mm; /* mitad de una A4 */
+    padding: 10mm 12mm;
+    border-bottom: 1px dashed #000; /* línea para cortar */
+    color: #000;
+    background: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12pt;
+    line-height: 1.35;
+  }
+
+  .comanda__encabezado {
+    display: flex;
+    align-items: baseline;
+    gap: 6mm;
+    padding-bottom: 3mm;
+    margin-bottom: 4mm;
+    border-bottom: 2px solid #000;
+  }
+
+  .comanda__numero {
+    font-size: 30pt;
+    font-weight: 900;
+  }
+
+  .comanda__tipo {
+    font-size: 16pt;
+    font-weight: 700;
+    padding: 1mm 3mm;
+    border: 2px solid #000;
+  }
+
+  .comanda__programado {
+    font-size: 13pt;
+  }
+
+  .comanda__cuerpo {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 8mm;
+  }
+
+  .comanda__productos li {
+    margin-bottom: 2.5mm;
+    font-size: 15pt;
+  }
+
+  .comanda__comentario {
+    display: block;
+    padding-left: 6mm;
+    font-size: 12pt;
+    font-style: italic;
+  }
+
+  .comanda__unidades {
+    margin-top: 3mm;
+    font-size: 10pt;
+  }
+
+  .comanda__aclaraciones {
+    margin-top: 3mm;
+    padding: 2mm 3mm;
+    border: 2px solid #000;
+    font-weight: 700;
+  }
+
+  .comanda__datos p {
+    margin-bottom: 1mm;
+  }
+
+  .comanda__datos hr {
+    margin: 3mm 0;
+    border: 0;
+    border-top: 1px solid #000;
+  }
+
+  .comanda__direccion {
+    font-size: 14pt;
+    font-weight: 700;
+  }
+
+  .comanda__total {
+    font-size: 15pt;
+    font-weight: 900;
+  }
+
+  .comanda__pagado {
+    display: inline-block;
+    margin-top: 2mm;
+    padding: 1mm 3mm;
+    border: 2px solid #000;
+    font-weight: 900;
+  }
+}

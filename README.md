@@ -47,23 +47,30 @@ npm run lint     # revisa el código en busca de errores comunes
 ```
 src/
   app/                  páginas del sitio (cada carpeta es una ruta/URL)
-    page.tsx            la tienda (menú)
-    checkout/page.tsx   confirmar pedido
-    layout.tsx          lo que comparten todas las páginas (fuentes, panel "Mi pedido")
+    layout.tsx          lo que comparten todas las páginas (fuentes, estilos)
+    (tienda)/           páginas del cliente (el paréntesis no cambia la URL)
+      layout.tsx        panel "Mi pedido" y barra del celular
+      page.tsx          la tienda (menú)                      → /
+      checkout/         confirmar pedido + acciones.ts (guarda el pedido) → /checkout
+    cocina/             panel de cocina en tiempo real + comanda impresa → /cocina
     estilos-marca.css   estilo Saiyajin: llamas de ki, dragón, animaciones (del sitio original)
     globals.css         Tailwind + colores de la marca
   components/           piezas de la pantalla
     menu/               filtros, tarjetas, ventana del producto, llamas de ki
     carrito/            botón y panel "Mi pedido", controles de cantidad
     checkout/           formulario del pedido
-  data/                 datos que se editan a mano (por ahora)
-    menu.ts             productos, precios y categorías
+    cocina/             ingreso del personal, tablero, tarjetas y comanda
+  data/                 datos que se editan a mano
+    menu.ts             solo para la carga inicial (el menú real está en Supabase)
     local.ts            horario, WhatsApp, envío, alias de transferencia
   lib/                  lógica sin pantalla (funciones "puras")
     carrito.ts          agregar, quitar, calcular total
     checkout.ts         validar el pedido y armar el mensaje de WhatsApp
     horarios.ts         abierto/cerrado y horarios para programar
+    pedidos-cocina.ts   estados del pedido y datos para el panel de cocina
+    supabase/           conexiones a la base (servidor.ts y navegador.ts)
     dragon/             la animación del dragón
+supabase/               migraciones (tablas y permisos) y carga inicial del menú
 public/img/             fotos de los productos y el logo
 docs/                   documentación del proyecto
 legacy/                 el sitio anterior (HTML/CSS/JS), como referencia del diseño

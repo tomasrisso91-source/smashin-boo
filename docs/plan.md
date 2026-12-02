@@ -46,7 +46,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | # | Etapa | Qué queda funcionando | Estado |
 |---|---|---|---|
 | 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | ✅ Listo (faltan los extras) |
-| 2 | Cocina | Pantalla en tiempo real + comanda impresa | ⬜ |
+| 2 | Cocina | Pantalla en tiempo real + comanda impresa | 🔨 En curso |
 | 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | ⬜ |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
@@ -67,6 +67,16 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [ ] Extras con precio (bacon, cheddar, medallón extra) — falta definir cuáles
 - [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
 - [x] Página de checkout con el resumen del pedido
+
+### Etapa 2 — detalle
+
+- [x] Tabla `personal` y permisos (RLS) para que solo el personal vea y cambie pedidos
+- [x] Ingreso del personal con email y contraseña (Supabase Auth)
+- [x] Tablero en tiempo real: Nuevos · En preparación · Listos · En camino
+- [x] Aviso sonoro de pedido nuevo (se repite hasta aceptarlo) y pantalla siempre encendida
+- [x] Cambiar estado, deshacer, cancelar y marcar pagado
+- [x] Comanda imprimible en media hoja A4
+- [ ] Probarlo en el local con la impresora láser y una tablet/compu
 
 ## Pendientes de definir
 
