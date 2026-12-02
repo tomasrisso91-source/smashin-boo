@@ -47,7 +47,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 |---|---|---|---|
 | 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | ✅ Listo (faltan los extras) |
 | 2 | Cocina | Pantalla en tiempo real + comanda en impresora térmica | ✅ Listo |
-| 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | 🔨 En curso |
+| 3 | Delivery | Repartidores con PIN, vista celular, envío gratis | ✅ Listo |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
@@ -75,7 +75,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [x] Asignar repartidor a cada pedido delivery desde la cocina
 - [x] Vista celular `/reparto`: sus pedidos, mapa, llamar, "Salgo" y "Entregado", efectivo a rendir
 - [x] Probado el recorrido completo (cocina → repartidor → entregado)
-- [ ] Zonas de envío con costo — falta definir si hay costo
+- [x] Envío: gratis en todo el pueblo (si cambia, se ajusta `costoEnvio` en `src/data/local.ts`)
 
 ### Etapa 2 — detalle
 
@@ -90,5 +90,5 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 ## Pendientes de definir
 
 - Extras: cuáles y a qué precio
-- Envío: ¿gratis en todo el pueblo o zonas con costo?
+
 - Dominio (ej.: smashingbuu.com.ar)

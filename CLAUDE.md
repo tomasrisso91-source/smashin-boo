@@ -88,6 +88,6 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 
 Etapa 1 lista: menú desde Supabase con el diseño original, carrito, dragón, checkout que guarda el pedido con número y ofrece avisar por WhatsApp.
 Etapa 2 lista: panel de cocina en `/cocina` (login de Supabase Auth en el navegador, tabla `personal` + función `es_personal()` en RLS, Realtime sobre `pedidos`, comanda para impresora térmica de rollo; formatos de papel en `lib/formatos-impresion.ts`). 
-Etapa 3 en curso: `/reparto` para repartidores (PIN validado en la base con `ingresar_reparto()`, sesión propia en cookie httpOnly + tabla `sesiones_reparto`, datos leídos con la llave secreta SIEMPRE filtrando por el repartidor de la sesión). La cocina asigna `repartidor_id`; el admin gestiona repartidores con funciones RPC (`crear_repartidor`, `nuevo_pin_repartidor`, `cambiar_activo_repartidor`). Ver `docs/plan.md`.
+Etapa 3 lista: `/reparto` para repartidores (PIN validado en la base con `ingresar_reparto()`, sesión propia en cookie httpOnly + tabla `sesiones_reparto`, datos leídos con la llave secreta SIEMPRE filtrando por el repartidor de la sesión). La cocina asigna `repartidor_id`; el admin gestiona repartidores con funciones RPC (`crear_repartidor`, `nuevo_pin_repartidor`, `cambiar_activo_repartidor`). Ver `docs/plan.md`.
 
 Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.
