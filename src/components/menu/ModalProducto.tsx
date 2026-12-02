@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ControlCantidad } from "@/components/carrito/ControlCantidad";
 import { useCarrito } from "@/components/carrito/useCarrito";
+import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
 import type { Producto } from "@/lib/tipos";
 
@@ -34,7 +35,9 @@ export function ModalProducto({ producto, alCerrar }: Props) {
     refDialogo.current?.close(); // dispara onClose → alCerrar
   }
 
-  function agregarAlPedido() {
+  function agregarAlPedido(evento: MouseEvent<HTMLButtonElement>) {
+    // El dragón sale desde este botón (guardamos su posición antes de cerrar la ventana)
+    const origen = evento.currentTarget.getBoundingClientRect();
     agregar({
       productoId: producto.id,
       nombre: producto.nombre,
@@ -44,6 +47,7 @@ export function ModalProducto({ producto, alCerrar }: Props) {
       comentario,
     });
     cerrar();
+    lanzarDragon(origen, producto.imagen);
   }
 
   return (
@@ -97,7 +101,7 @@ export function ModalProducto({ producto, alCerrar }: Props) {
         <button
           type="button"
           onClick={agregarAlPedido}
-          className="flex items-center justify-between rounded-xl bg-ki px-5 py-3 font-titulos font-bold text-fondo shadow-brillo-ki transition hover:brightness-110"
+          className="producto__boton flex items-center justify-between"
         >
           <span>Agregar a mi pedido</span>
           <span>{formatearPrecio(producto.precio * cantidad)}</span>

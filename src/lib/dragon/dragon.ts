@@ -1,0 +1,264 @@
+/* =========================================================
+   Dragón de energía de Smashing Buu
+   Un dragón chino tradicional (diseño propio: verde jade con musgo,
+   cuernos ramificados y escamas) que vuela hasta "Mi pedido"
+   llevando la foto del producto.
+
+   Portado de legacy/dragon.js a TypeScript. La lógica es la misma.
+   Crea elementos sueltos en la página y los anima con requestAnimationFrame;
+   los estilos están en src/app/estilos-marca.css (clases "dragon-…").
+   ========================================================= */
+
+import { DRAGON_CABEZA_SVG } from "./cabeza-svg";
+
+const DRAGON_DURACION = 1900; // milisegundos que dura el vuelo
+const DRAGON_SEGMENTOS = 48; // cantidad de "anillos" del cuerpo
+const DRAGON_SEPARACION = 0.0075; // distancia (en tiempo) entre anillos
+
+/** id del botón "Mi pedido", que es el destino del dragón. */
+export const ID_BOTON_CARRITO = "abrir-carrito";
+
+interface Punto {
+  x: number;
+  y: number;
+}
+
+// ---------- utilidades ----------
+function centroDe(rect: DOMRect): Punto {
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
+
+function suavizar(t: number): number {
+  // arranca y frena suave
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function limitar(valor: number, minimo: number, maximo: number): number {
+  return Math.max(minimo, Math.min(maximo, valor));
+}
+
+/** Crea un elemento en la capa del dragón que se borra solo al terminar su animación. */
+function crearEfimero(capa: HTMLElement, clase: string, punto: Punto): HTMLDivElement {
+  const elemento = document.createElement("div");
+  elemento.className = clase;
+  elemento.style.left = punto.x + "px";
+  elemento.style.top = punto.y + "px";
+  elemento.addEventListener("animationend", () => elemento.remove());
+  capa.appendChild(elemento);
+  return elemento;
+}
+
+// Crea la función que da la posición del dragón en el instante t (0 a 1).
+// Es una curva Bézier con un "loop" (vuelta en el aire) en el medio.
+function crearRecorrido(inicio: Punto, fin: Punto): (t: number) => Punto {
+  const ancho = window.innerWidth;
+  const alto = window.innerHeight;
+  const lado = inicio.x < ancho / 2 ? 1 : -1;
+
+  const p1 = { x: limitar(inicio.x - lado * 220, 60, ancho - 60), y: limitar(inicio.y - 320, 80, alto) };
+  const p2 = { x: limitar(fin.x - 260, 60, ancho - 60), y: limitar(fin.y + 380, 0, alto - 40) };
+  const radioLoop = Math.min(90, ancho * 0.12);
+
+  return (t) => {
+    const u = 1 - t;
+    let x = u * u * u * inicio.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * fin.x;
+    let y = u * u * u * inicio.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * fin.y;
+
+    // loop entre t = 0.30 y t = 0.62
+    if (t > 0.3 && t < 0.62) {
+      const v = (t - 0.3) / 0.32;
+      const angulo = v * Math.PI * 2;
+      x += radioLoop * Math.sin(angulo) * lado;
+      y -= radioLoop * (1 - Math.cos(angulo));
+    }
+    return { x, y };
+  };
+}
+
+// ---------- efectos sueltos ----------
+function crearChispa(capa: HTMLElement, punto: Punto) {
+  const chispa = crearEfimero(capa, "dragon-chispa", {
+    x: punto.x + (Math.random() - 0.5) * 24,
+    y: punto.y + (Math.random() - 0.5) * 24,
+  });
+  const tamano = 4 + Math.random() * 8;
+  chispa.style.width = tamano + "px";
+  chispa.style.height = tamano + "px";
+  chispa.style.setProperty("--dx", (Math.random() - 0.5) * 60 + "px");
+  chispa.style.setProperty("--dy", (Math.random() - 0.2) * 60 + "px");
+  if (Math.random() < 0.4) chispa.classList.add("rosa");
+}
+
+// Líneas de velocidad como en el animé
+function crearLineaVelocidad(capa: HTMLElement, punto: Punto, angulo: number) {
+  const desvio = (Math.random() - 0.5) * 50;
+  const linea = crearEfimero(capa, "dragon-linea", {
+    x: punto.x + Math.cos(angulo + Math.PI / 2) * desvio,
+    y: punto.y + Math.sin(angulo + Math.PI / 2) * desvio,
+  });
+  linea.style.width = 60 + Math.random() * 90 + "px";
+  linea.style.setProperty("--angulo", angulo + Math.PI + "rad");
+}
+
+// Cuadro de impacto: rayos alrededor del carrito y un destello
+function crearImpacto(capa: HTMLElement, punto: Punto) {
+  crearEfimero(capa, "dragon-rayos", punto);
+  const destello = crearEfimero(capa, "dragon-destello", punto);
+  destello.style.setProperty("--x", punto.x + "px");
+  destello.style.setProperty("--y", punto.y + "px");
+}
+
+// Nubecitas que deja el dragón a su paso (como en las pinturas chinas)
+function crearNube(capa: HTMLElement, punto: Punto) {
+  const nube = crearEfimero(capa, "dragon-nube", punto);
+  nube.style.setProperty("--escala", String(0.6 + Math.random() * 0.6));
+}
+
+function mostrarMasUno(capa: HTMLElement, punto: Punto) {
+  crearEfimero(capa, "dragon-mas-uno", punto).textContent = "+1";
+}
+
+// ---------- animación principal ----------
+/**
+ * Lanza el dragón desde un botón hasta "Mi pedido".
+ * @param rectOrigen getBoundingClientRect() del botón presionado
+ * @param imagen ruta de la foto del producto
+ * @param alLlegar se ejecuta cuando el dragón llega al carrito (opcional)
+ */
+export function lanzarDragon(rectOrigen: DOMRect, imagen: string, alLlegar?: () => void) {
+  const botonCarrito = document.getElementById(ID_BOTON_CARRITO);
+
+  // Sin botón de destino, o si el usuario pidió "reducir movimiento": no hay dragón.
+  if (!botonCarrito || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    alLlegar?.();
+    return;
+  }
+
+  const destino: HTMLElement = botonCarrito;
+  const fin = centroDe(destino.getBoundingClientRect());
+  const inicio = centroDe(rectOrigen);
+
+  // Capa transparente encima de toda la página
+  const capa = document.createElement("div");
+  capa.className = "dragon-capa";
+  capa.setAttribute("aria-hidden", "true");
+  document.body.appendChild(capa);
+
+  // Carga de energía en el botón
+  crearEfimero(capa, "dragon-onda dragon-onda--inicio", inicio);
+
+  // Cuerpo: anillos de mayor a menor
+  const segmentos: HTMLDivElement[] = [];
+  for (let i = 0; i < DRAGON_SEGMENTOS; i++) {
+    const seg = document.createElement("div");
+    seg.className = "dragon-segmento con-aleta"; // púas en todo el lomo
+    if (i < 12) seg.classList.add("con-melena"); // melena que flamea en el cuello
+    if (i === 6 || i === 14 || i === 27 || i === 35) {
+      // cuatro patas con garras
+      seg.innerHTML = '<div class="dragon-pata"><i></i><i></i><i></i></div>';
+    }
+    const tamano = 24 - (i / DRAGON_SEGMENTOS) * 17;
+    seg.style.width = tamano + "px";
+    seg.style.height = tamano + "px";
+    capa.appendChild(seg);
+    segmentos.push(seg);
+  }
+
+  // Punta de la cola
+  const cola = document.createElement("div");
+  cola.className = "dragon-cola";
+  capa.appendChild(cola);
+
+  // Cabeza
+  const cabeza = document.createElement("div");
+  cabeza.className = "dragon-cabeza";
+  cabeza.innerHTML = DRAGON_CABEZA_SVG;
+  capa.appendChild(cabeza);
+
+  // Producto que lleva en la boca
+  const carga = document.createElement("img");
+  carga.className = "dragon-carga";
+  carga.src = imagen;
+  carga.alt = "";
+  capa.appendChild(carga);
+
+  const recorrido = crearRecorrido(inicio, fin);
+  let comienzo: number | null = null;
+
+  function posicionar(elemento: HTMLElement, punto: Punto, angulo: number, voltear: boolean) {
+    elemento.style.transform =
+      `translate(${punto.x}px, ${punto.y}px) translate(-50%, -50%) rotate(${angulo}rad)` +
+      (voltear ? " scaleY(-1)" : "");
+  }
+
+  function cuadro(ahora: number) {
+    if (comienzo === null) comienzo = ahora;
+    const progreso = Math.min((ahora - comienzo) / DRAGON_DURACION, 1);
+    const t = suavizar(progreso);
+
+    // Cabeza: posición actual y hacia dónde mira
+    const p = recorrido(t);
+    const antes = recorrido(Math.max(t - 0.01, 0));
+    const angulo = Math.atan2(p.y - antes.y, p.x - antes.x);
+    posicionar(cabeza, p, angulo, Math.abs(angulo) > Math.PI / 2);
+
+    // La hamburguesa va delante de la boca
+    const cargaX = p.x + Math.cos(angulo) * 50;
+    const cargaY = p.y + Math.sin(angulo) * 50;
+    carga.style.transform = `translate(${cargaX}px, ${cargaY}px) translate(-50%, -50%) rotate(${progreso * 720}deg)`;
+
+    // Cada anillo sigue a la cabeza con un pequeño retraso
+    // (con una ondulación para que parezca una serpiente)
+    let ultimo = p;
+    for (let i = 0; i < segmentos.length; i++) {
+      const ti = Math.max(t - (i + 1) * DRAGON_SEPARACION, 0);
+      const pi = recorrido(ti);
+      const pa = recorrido(Math.max(ti - 0.01, 0));
+      const ai = Math.atan2(pi.y - pa.y, pi.x - pa.x);
+      const onda = Math.sin(ahora / 90 - i * 0.5) * (3 + i * 0.15);
+      pi.x += Math.cos(ai + Math.PI / 2) * onda;
+      pi.y += Math.sin(ai + Math.PI / 2) * onda;
+      posicionar(segmentos[i], pi, ai, Math.abs(ai) > Math.PI / 2);
+      ultimo = pi;
+    }
+    posicionar(cola, ultimo, angulo, false);
+
+    // Líneas de velocidad detrás de la cabeza y estela de chispas
+    crearLineaVelocidad(capa, p, angulo);
+    if (Math.random() < 0.6) crearChispa(capa, recorrido(Math.max(t - 0.06, 0)));
+    if (Math.random() < 0.12) crearNube(capa, ultimo);
+
+    // Al final la cabeza "entra" al carrito
+    const desvanecer = String(progreso > 0.88 ? (1 - progreso) / 0.12 : 1);
+    for (const elemento of [cabeza, carga, cola, ...segmentos]) {
+      elemento.style.opacity = desvanecer;
+    }
+
+    if (progreso < 1) {
+      requestAnimationFrame(cuadro);
+    } else {
+      llegar();
+    }
+  }
+
+  function llegar() {
+    crearImpacto(capa, fin);
+    crearEfimero(capa, "dragon-onda", fin);
+    crearEfimero(capa, "dragon-onda dragon-onda--retrasada", fin);
+    for (let i = 0; i < 18; i++) crearChispa(capa, fin);
+    mostrarMasUno(capa, fin);
+
+    // El botón "Mi pedido" se sacude con el impacto
+    destino.classList.remove("impacto");
+    void destino.offsetWidth; // truco para reiniciar la animación
+    destino.classList.add("impacto");
+
+    alLlegar?.();
+
+    for (const elemento of [cabeza, carga, cola, ...segmentos]) elemento.remove();
+    // la capa se borra cuando terminan las chispas y ondas
+    setTimeout(() => capa.remove(), 1200);
+  }
+
+  requestAnimationFrame(cuadro);
+}

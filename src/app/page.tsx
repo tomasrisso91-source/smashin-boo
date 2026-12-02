@@ -1,51 +1,73 @@
 import Image from "next/image";
-import { Encabezado } from "@/components/Encabezado";
-import { GrillaProductos } from "@/components/menu/GrillaProductos";
+import { TiendaMenu } from "@/components/menu/TiendaMenu";
 import { categorias, productos } from "@/data/menu";
 
-// Página principal: el menú agrupado por categoría.
-// Esta parte se arma en el servidor; lo interactivo (ventana del producto, carrito)
-// está en componentes "use client" dentro de src/components.
+// Página principal (mismo diseño y animaciones que el sitio original, en legacy/).
+// El hero y el pie se arman en el servidor; el menú con filtros, el carrito
+// y el dragón son componentes "use client".
 export default function PaginaMenu() {
   const categoriasOrdenadas = [...categorias].sort((a, b) => a.orden - b.orden);
 
   return (
     <>
-      <Encabezado categorias={categoriasOrdenadas} />
-
-      <main className="mx-auto w-full max-w-6xl px-5 pt-10 pb-28 md:pb-16">
-        <section className="mb-12 flex flex-col items-center gap-3 text-center">
-          <Image src="/img/logo.webp" alt="Logo de Smashing Buu" width={140} height={140} priority />
-          <h1 className="font-titulos text-2xl font-black sm:text-3xl">Smash burgers con poder Saiyajin</h1>
-          <p className="text-texto-suave">
-            Delivery gratis y take away · 📍 Carmen de Areco · 🕗 20 a 00 hs
-          </p>
+      <TiendaMenu categorias={categoriasOrdenadas} productos={productos}>
+        <section className="hero">
+          <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
+          <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>
+          <p>Aumentá tu poder comiendo las mejores hamburguesas smash</p>
+          <div className="hero__linea" />
+          <div className="hero__datos">
+            <span>
+              <IconoCohete />
+              Delivery gratis &amp; Take Away
+            </span>
+            <span>📍 Carmen de Areco</span>
+            <span>🕗 20 a 00 hs</span>
+          </div>
         </section>
+      </TiendaMenu>
 
-        {categoriasOrdenadas.map((categoria) => {
-          const productosDeCategoria = productos.filter((p) => p.categoriaId === categoria.id);
-          if (productosDeCategoria.length === 0) return null;
-
-          return (
-            <section key={categoria.id} id={categoria.id} className="mb-12">
-              <h2 className="mb-5 font-titulos text-xl font-bold text-ki">{categoria.nombre}</h2>
-              <GrillaProductos productos={productosDeCategoria} />
-            </section>
-          );
-        })}
-      </main>
-
-      <footer className="border-t border-white/10 py-8 text-center text-texto-suave">
-        <p>📍 Larrea 959, Carmen de Areco · 🕗 Todos los días de 20 a 00 hs</p>
-        <p className="mt-2 flex justify-center gap-4">
-          <a href="https://wa.me/542273421475" target="_blank" rel="noopener" className="hover:text-ki">
-            💬 WhatsApp
+      <footer className="footer">
+        <div className="footer__datos">
+          <span>📍 Larrea 959, Carmen de Areco</span>
+          <span>🕗 Todos los días de 20 a 00 hs</span>
+          <a href="https://wa.me/542273421475" target="_blank" rel="noopener">
+            💬 WhatsApp 2273421475
           </a>
-          <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener" className="hover:text-ki">
+          <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener">
             📸 @smashingbuu_
           </a>
-        </p>
+        </div>
+        <p>© 2026 Smashing Buu — Smash Burgers</p>
       </footer>
     </>
+  );
+}
+
+/** Cohete de reparto (dibujo propio), con la llama animada. */
+function IconoCohete() {
+  return (
+    <svg className="icono-cohete" viewBox="0 0 40 48" aria-hidden="true">
+      <path className="icono-cohete__llama" d="M15 36 C15 42 18 45 20 48 C22 45 25 42 25 36 Z" fill="#ffb300" />
+      <path d="M17 36 C17 40 19 42 20 44 C21 42 23 40 23 36 Z" fill="#fff3c4" />
+      <path d="M12 26 L4 34 L4 38 L13 34 Z" fill="#ffc531" stroke="#1a0b00" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M28 26 L36 34 L36 38 L27 34 Z" fill="#ffc531" stroke="#1a0b00" strokeWidth="1.5" strokeLinejoin="round" />
+      <path
+        d="M20 2 C29 8 31 20 28 36 L12 36 C9 20 11 8 20 2 Z"
+        fill="#fa71ab"
+        stroke="#1a0b00"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M20 2 C25 6 27 11 28 15 L12 15 C13 11 15 6 20 2 Z"
+        fill="#ffc531"
+        stroke="#1a0b00"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="20" cy="23" r="5" fill="#9fd8ff" stroke="#1a0b00" strokeWidth="1.5" />
+      <path d="M18 21 A3 3 0 0 1 21 20" fill="none" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
   );
 }

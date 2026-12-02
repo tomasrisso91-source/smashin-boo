@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Sitio anterior: solo de referencia, no se revisa.
     "legacy/**",
+    "Smashing Boo/**",
     // Skills de Claude instaladas (código de terceros).
     ".claude/**",
   ]),

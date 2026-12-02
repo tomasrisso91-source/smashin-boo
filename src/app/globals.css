@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /* =========================================================
-   Identidad visual de Smashing Buu (tomada de legacy/styles.css)
-   Los colores quedan disponibles como clases de Tailwind:
-   bg-fondo, text-ki, border-rosa, etc.
+   Colores de la marca como clases de Tailwind (bg-fondo, text-ki, border-rosa…).
+   Se usan en las pantallas nuevas (checkout, ventana del producto).
+   El estilo "Saiyajin" completo (fondo holograma, llamas de ki, dragón,
+   animaciones) está en estilos-marca.css, portado del sitio original.
    ========================================================= */
 @theme {
   --color-ki: #ffc531;
@@ -19,39 +20,4 @@
 
   --shadow-brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
   --shadow-brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
-
-  /* "salto" del contador del carrito al agregar algo (clase: animate-salto) */
-  --animate-salto: salto 0.4s ease-out;
-  @keyframes salto {
-    0% { transform: scale(1); }
-    40% { transform: scale(1.4); }
-    100% { transform: scale(1); }
-  }
-}
-
-/* Al tocar un link de categoría, la página se desliza en vez de saltar,
-   y deja espacio para el encabezado fijo. */
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 9rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  * { animation: none !important; transition: none !important; }
-}
-
-body {
-  font-family: var(--font-texto);
-  font-size: 17px;
-  color: var(--color-texto);
-  background-color: var(--color-fondo);
-  /* grilla tipo "holograma" + manchas de luz */
-  background-image:
-    radial-gradient(circle at 15% 20%, rgba(250, 113, 171, 0.16), transparent 40%),
-    radial-gradient(circle at 85% 70%, rgba(255, 197, 49, 0.12), transparent 40%),
-    linear-gradient(rgba(255, 197, 49, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 197, 49, 0.05) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-  background-attachment: fixed;
 }

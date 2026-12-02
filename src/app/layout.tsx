@@ -4,6 +4,7 @@ import { BarraPedidoMovil } from "@/components/carrito/BarraPedidoMovil";
 import { PanelCarrito } from "@/components/carrito/PanelCarrito";
 import { ProveedorPanelCarrito } from "@/components/carrito/PanelCarritoContexto";
 import "./globals.css";
+import "./estilos-marca.css";
 
 // Las fuentes se descargan al compilar y se sirven desde nuestro propio dominio.
 const orbitron = Orbitron({

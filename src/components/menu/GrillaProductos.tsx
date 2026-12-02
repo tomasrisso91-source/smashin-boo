@@ -1,25 +1,94 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useCarrito } from "@/components/carrito/useCarrito";
+import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
-import type { Producto } from "@/lib/tipos";
+import type { Categoria, Producto } from "@/lib/tipos";
+import { LlamasKi } from "./LlamasKi";
 import { ModalProducto } from "./ModalProducto";
 
-/** Grilla de tarjetas de una categoría. Al tocar una tarjeta se abre la ventana del producto. */
-export function GrillaProductos({ productos }: { productos: Producto[] }) {
+interface Props {
+  productos: Producto[];
+  categorias: Categoria[];
+}
+
+/**
+ * Grilla de tarjetas (mismo diseño que el sitio original).
+ * - "Agregar al pedido": suma 1 y el dragón lleva la foto hasta "Mi pedido".
+ * - Tocar la foto o "Agregar con comentarios": abre la ventana con cantidad y aclaraciones.
+ */
+export function GrillaProductos({ productos, categorias }: Props) {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
+  const { agregar } = useCarrito();
+
+  function agregarDirecto(producto: Producto, evento: MouseEvent<HTMLButtonElement>) {
+    // Guardamos la posición del botón para que el dragón salga de ahí
+    const origen = evento.currentTarget.getBoundingClientRect();
+    agregar({
+      productoId: producto.id,
+      nombre: producto.nombre,
+      precioUnitario: producto.precio,
+      imagen: producto.imagen,
+      cantidad: 1,
+      comentario: "",
+    });
+    lanzarDragon(origen, producto.imagen);
+  }
+
+  if (productos.length === 0) {
+    return <p className="vacio">No hay productos en esta sección del menú.</p>;
+  }
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {productos.map((producto) => (
-          <TarjetaProducto
-            key={producto.id}
-            producto={producto}
-            alElegir={() => setSeleccionado(producto)}
-          />
-        ))}
+      <div className="productos animar">
+        {productos.map((producto, indice) => {
+          const categoria = categorias.find((c) => c.id === producto.categoriaId);
+          const agotado = !producto.disponible;
+
+          return (
+            // --i: posición de la tarjeta, para que entren una tras otra
+            <div key={producto.id} className="producto" style={{ "--i": indice } as CSSProperties}>
+              <button
+                type="button"
+                onClick={() => setSeleccionado(producto)}
+                disabled={agotado}
+                aria-label={`Ver ${producto.nombre}`}
+                className={`producto__foto ${producto.categoriaId === "bebidas" ? "producto__foto--ajustada" : ""}`}
+                // --foto: la misma imagen, desenfocada, rellena el fondo del marco
+                style={{ "--foto": `url('${producto.imagen}')` } as CSSProperties}
+              >
+                <Image
+                  src={producto.imagen}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1200px) 280px, (min-width: 600px) 45vw, 90vw"
+                  className="producto__imagen"
+                />
+              </button>
+
+              {categoria && <EtiquetaCategoria categoria={categoria} />}
+              <h3 className="producto__titulo">{producto.nombre}</h3>
+              <p className="producto__descripcion">{producto.descripcion}</p>
+              {!agotado && (
+                <button type="button" className="producto__detalle" onClick={() => setSeleccionado(producto)}>
+                  ✎ Agregar con comentarios
+                </button>
+              )}
+              <div className="producto__precio">{formatearPrecio(producto.precio)}</div>
+              <button
+                type="button"
+                className="producto__boton"
+                disabled={agotado}
+                onClick={(evento) => agregarDirecto(producto, evento)}
+              >
+                {agotado ? "Agotado" : "Agregar al pedido"}
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {seleccionado && (
@@ -30,37 +99,15 @@ export function GrillaProductos({ productos }: { productos: Producto[] }) {
   );
 }
 
-function TarjetaProducto({ producto, alElegir }: { producto: Producto; alElegir: () => void }) {
-  const agotado = !producto.disponible;
-
-  return (
-    <button
-      type="button"
-      onClick={alElegir}
-      disabled={agotado}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-ki/25 bg-white/5 text-left backdrop-blur transition hover:-translate-y-1 hover:border-ki/60 hover:shadow-brillo-ki disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
-    >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-fondo-2">
-        <Image
-          src={producto.imagen}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-500 group-hover:scale-105"
-        />
-      </div>
-      <div className="flex w-full flex-1 flex-col gap-2 p-4">
-        <h3 className="font-titulos text-lg font-bold">{producto.nombre}</h3>
-        <p className="flex-1 text-texto-suave">{producto.descripcion}</p>
-        <div className="flex items-center justify-between pt-2">
-          <span className="font-titulos text-xl font-bold text-ki">{formatearPrecio(producto.precio)}</span>
-          {agotado ? (
-            <span className="text-sm font-semibold text-rosa">Agotado</span>
-          ) : (
-            <span className="rounded-full bg-ki/15 px-3 py-1 text-sm font-semibold text-ki">+ Agregar</span>
-          )}
-        </div>
-      </div>
-    </button>
-  );
+/** Etiqueta de la categoría; las fases llevan el aura de ki con llamas. */
+function EtiquetaCategoria({ categoria }: { categoria: Categoria }) {
+  if (categoria.nivelKi) {
+    return (
+      <span className={`producto__categoria ki ki--${categoria.nivelKi}`}>
+        <LlamasKi />
+        {categoria.nombre}
+      </span>
+    );
+  }
+  return <span className="producto__categoria">{categoria.nombre}</span>;
 }
