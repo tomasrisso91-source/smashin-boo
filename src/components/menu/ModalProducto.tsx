@@ -70,9 +70,12 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
         if (evento.target === refDialogo.current) cerrar();
       }}
       aria-labelledby="titulo-modal-producto"
-      className="m-auto w-[min(92vw,26rem)] overflow-hidden rounded-2xl border border-ki/30 bg-fondo-2 p-0 text-texto backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      // Nunca más alta que la pantalla: la foto se achica, el medio se desliza
+      // y el botón "Agregar" queda siempre visible abajo.
+      // ("open:flex": solo se muestra como columna cuando está abierta.)
+      className="m-auto max-h-[92dvh] w-[min(92vw,26rem)] flex-col overflow-hidden rounded-2xl border border-ki/30 bg-fondo-2 p-0 text-texto backdrop:bg-black/75 backdrop:backdrop-blur-sm open:flex"
     >
-      <div className="relative aspect-[4/3]">
+      <div className="relative aspect-[4/3] max-h-[32dvh] w-full shrink-0">
         <Image src={producto.imagen} alt={producto.nombre} fill sizes="26rem" className="object-cover" />
         <button
           type="button"
@@ -84,7 +87,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
         </button>
       </div>
 
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
         <div>
           <h2 id="titulo-modal-producto" className="font-titulos text-xl font-bold">
             {producto.nombre}
@@ -131,11 +134,13 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
             className="resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
           />
         </label>
+      </div>
 
+      <div className="shrink-0 border-t border-white/10 p-4">
         <button
           type="button"
           onClick={agregarAlPedido}
-          className="producto__boton flex items-center justify-between"
+          className="producto__boton flex w-full items-center justify-between"
         >
           <span>Agregar a mi pedido</span>
           <span>{formatearPrecio(precioUnitario * cantidad)}</span>

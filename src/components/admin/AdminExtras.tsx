@@ -112,7 +112,7 @@ export function AdminExtras() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-texto-suave">
-          El cliente los elige al tocar un producto (en &quot;Agregar con comentarios&quot;).
+          El cliente los elige al tocar un producto (botón &quot;Extras y comentarios&quot; de la tarjeta).
         </p>
         {!borrador && (
           <button

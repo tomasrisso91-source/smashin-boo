@@ -18,7 +18,7 @@ interface Props {
 /**
  * Grilla de tarjetas (mismo diseño que el sitio original).
  * - "Agregar al pedido": suma 1 y el dragón lleva la foto hasta "Mi pedido".
- * - Tocar la foto o "Agregar con comentarios": abre la ventana con cantidad y aclaraciones.
+ * - Tocar la foto o "Extras y comentarios": abre la ventana con cantidad, extras y aclaraciones.
  */
 export function GrillaProductos({ productos, categorias, extras }: Props) {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
@@ -76,7 +76,9 @@ export function GrillaProductos({ productos, categorias, extras }: Props) {
               <p className="producto__descripcion">{producto.descripcion}</p>
               {!agotado && (
                 <button type="button" className="producto__detalle" onClick={() => setSeleccionado(producto)}>
-                  ✎ Agregar con comentarios
+                  {extras.some((e) => e.categorias.includes(producto.categoriaId))
+                    ? "✎ Extras y comentarios"
+                    : "✎ Agregar con comentarios"}
                 </button>
               )}
               <div className="producto__precio">{formatearPrecio(producto.precio)}</div>
