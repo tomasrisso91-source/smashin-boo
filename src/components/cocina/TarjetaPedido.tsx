@@ -9,8 +9,9 @@ import {
   siguienteEstado,
   textoAvanzar,
   vuelto,
-  type EstadoPedido,
+  type CambiosPedido,
   type PedidoCocina,
+  type RepartidorCocina,
 } from "@/lib/pedidos-cocina";
 
 // Tarjeta de un pedido en el tablero de la cocina.
@@ -21,11 +22,12 @@ const MINUTOS_DEMORA = 20;
 interface Props {
   pedido: PedidoCocina;
   minutoActual: number | null;
-  onCambiar: (cambios: { estado?: EstadoPedido; pagado?: boolean }) => void;
+  repartidores: RepartidorCocina[];
+  onCambiar: (cambios: CambiosPedido) => void;
   onImprimir: () => void;
 }
 
-export function TarjetaPedido({ pedido, minutoActual, onCambiar, onImprimir }: Props) {
+export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, onImprimir }: Props) {
   const siguiente = siguienteEstado(pedido);
   const anterior = estadoAnterior(pedido);
   const espera = minutoActual === null ? null : minutosDesde(pedido.creadoEn, minutoActual);
@@ -100,6 +102,29 @@ export function TarjetaPedido({ pedido, minutoActual, onCambiar, onImprimir }: P
           </p>
         )}
       </div>
+
+      {/* Repartidor (solo delivery): se muestran los activos y el asignado aunque esté desactivado */}
+      {pedido.entrega === "delivery" && (
+        <label className="flex items-center gap-2 text-sm">
+          🛵 Repartidor:
+          <select
+            value={pedido.repartidorId ?? ""}
+            onChange={(e) => onCambiar({ repartidorId: e.target.value || null })}
+            className={`flex-1 rounded-lg border bg-fondo-2 px-2 py-1 ${
+              pedido.repartidorId ? "border-ki/30" : "border-rosa/50 text-rosa"
+            }`}
+          >
+            <option value="">Sin asignar</option>
+            {repartidores
+              .filter((r) => r.activo || r.id === pedido.repartidorId)
+              .map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nombre}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
 
       {/* Pago */}
       <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -17,7 +17,7 @@ type EstadoSesion =
   | { tipo: "cargando" }
   | { tipo: "sin-sesion" }
   | { tipo: "sin-permiso"; email: string }
-  | { tipo: "listo"; nombre: string };
+  | { tipo: "listo"; nombre: string; esAdmin: boolean };
 
 export function PanelCocina() {
   const [sesion, setSesion] = useState<EstadoSesion>({ tipo: "cargando" });
@@ -33,12 +33,14 @@ export function PanelCocina() {
       }
       const { data } = await supabase
         .from("personal")
-        .select("nombre")
+        .select("nombre, rol")
         .eq("user_id", session.user.id)
         .maybeSingle();
       if (!activo) return;
       setSesion(
-        data ? { tipo: "listo", nombre: data.nombre as string } : { tipo: "sin-permiso", email: session.user.email ?? "" },
+        data
+          ? { tipo: "listo", nombre: data.nombre as string, esAdmin: data.rol === "admin" }
+          : { tipo: "sin-permiso", email: session.user.email ?? "" },
       );
     }
 
@@ -82,5 +84,5 @@ export function PanelCocina() {
     );
   }
 
-  return <TableroPedidos nombre={sesion.nombre} onSalir={salir} />;
+  return <TableroPedidos nombre={sesion.nombre} esAdmin={sesion.esAdmin} onSalir={salir} />;
 }

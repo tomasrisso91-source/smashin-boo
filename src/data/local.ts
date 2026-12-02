@@ -4,6 +4,9 @@ export const LOCAL = {
   nombre: "Smashing Buu",
   direccion: "Larrea 959, Carmen de Areco",
 
+  /** Se agrega a las direcciones de los pedidos para abrirlas en el mapa. */
+  localidad: "Carmen de Areco, Buenos Aires, Argentina",
+
   /** Número de WhatsApp en formato internacional, sin "+" ni espacios (54 + característica + número). */
   whatsapp: "542273421475",
 

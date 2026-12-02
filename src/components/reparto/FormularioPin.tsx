@@ -1,0 +1,58 @@
+"use client";
+
+import { useState, useTransition, type SubmitEvent } from "react";
+import { ingresarConPin } from "@/app/reparto/acciones";
+
+// Ingreso del repartidor con su PIN de 4 números.
+export function FormularioPin() {
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, iniciar] = useTransition();
+
+  function ingresar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setError(null);
+    iniciar(async () => {
+      const resultado = await ingresarConPin(pin);
+      if (!resultado.ok) {
+        setError(resultado.mensaje);
+        setPin("");
+      }
+    });
+  }
+
+  return (
+    <div className="py-10">
+      <h1 className="text-center font-titulos text-2xl font-black text-ki">Reparto</h1>
+      <p className="mt-2 text-center text-texto-suave">Smashing Buu — ingresá tu PIN</p>
+
+      <form onSubmit={ingresar} className="mx-auto mt-8 flex max-w-xs flex-col gap-4">
+        <input
+          type="password"
+          inputMode="numeric"
+          pattern="[0-9]{4}"
+          maxLength={4}
+          autoComplete="off"
+          aria-label="PIN de 4 números"
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          className="rounded-xl border-2 border-ki/40 bg-fondo-2 py-4 text-center font-titulos text-4xl tracking-[0.5em] outline-none focus:border-ki"
+        />
+
+        {error && (
+          <p role="alert" className="text-center text-rosa">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={enviando || pin.length !== 4}
+          className="rounded-xl bg-ki py-4 font-titulos text-lg font-bold text-fondo disabled:opacity-50"
+        >
+          {enviando ? "Ingresando…" : "Ingresar"}
+        </button>
+      </form>
+    </div>
+  );
+}

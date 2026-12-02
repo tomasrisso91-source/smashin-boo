@@ -47,7 +47,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 |---|---|---|---|
 | 1 | Base y tienda | Proyecto, menú en Supabase, carrito y checkout | ✅ Listo (faltan los extras) |
 | 2 | Cocina | Pantalla en tiempo real + comanda en impresora térmica | ✅ Listo |
-| 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | ⬜ |
+| 3 | Delivery | Repartidores con PIN, vista celular, zonas de envío | 🔨 En curso |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⬜ |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | ⬜ |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
@@ -67,6 +67,15 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 - [ ] Extras con precio (bacon, cheddar, medallón extra) — falta definir cuáles
 - [x] Carrito (guardado en el navegador): ventana del producto con cantidad y comentarios, panel "Mi pedido", barra en el celular
 - [x] Página de checkout con el resumen del pedido
+
+### Etapa 3 — detalle
+
+- [x] Repartidores con PIN de 4 dígitos (cifrado), alta/baja/PIN nuevo desde el panel (solo admin)
+- [x] Bloqueo contra los que prueban PIN al azar (5 fallidos en 15 min, o 20 en total por hora)
+- [x] Asignar repartidor a cada pedido delivery desde la cocina
+- [x] Vista celular `/reparto`: sus pedidos, mapa, llamar, "Salgo" y "Entregado", efectivo a rendir
+- [ ] Probarlo con un repartidor real
+- [ ] Zonas de envío con costo — falta definir si hay costo
 
 ### Etapa 2 — detalle
 

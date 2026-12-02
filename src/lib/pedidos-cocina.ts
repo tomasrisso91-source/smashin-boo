@@ -29,7 +29,19 @@ export interface PedidoCocina {
   subtotal: number;
   envio: number;
   total: number;
+  /** Repartidor asignado (solo delivery). null = sin asignar. */
+  repartidorId: string | null;
   items: ItemCocina[];
+}
+
+/** Lo que se puede cambiar de un pedido desde el panel de cocina. */
+export type CambiosPedido = { estado?: EstadoPedido; pagado?: boolean; repartidorId?: string | null };
+
+export interface RepartidorCocina {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+  activo: boolean;
 }
 
 /** Columnas del tablero, en orden. Entregados y cancelados van aparte. */
@@ -127,6 +139,11 @@ export function unidadesTotales(pedido: PedidoCocina): number {
   return pedido.items.reduce((suma, item) => suma + item.cantidad, 0);
 }
 
+/** Link para abrir la dirección en Google Maps (o la app de mapas del celular). */
+export function linkMapa(direccion: string, localidad: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${direccion}, ${localidad}`)}`;
+}
+
 // ---------- lectura de la base de datos ----------
 // La base usa nombres_con_guion_bajo; la app usa nombresEnCamello.
 
@@ -156,6 +173,7 @@ export interface FilaPedido {
   subtotal: number;
   envio: number;
   total: number;
+  repartidor_id: string | null;
   pedido_items: FilaItem[] | null;
 }
 
@@ -178,6 +196,7 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
     subtotal: fila.subtotal,
     envio: fila.envio,
     total: fila.total,
+    repartidorId: fila.repartidor_id ?? null,
     items: [...(fila.pedido_items ?? [])]
       .sort((a, b) => a.id - b.id)
       .map((item) => ({

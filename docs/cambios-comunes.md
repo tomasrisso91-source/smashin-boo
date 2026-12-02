@@ -29,6 +29,16 @@ El menú está en **Supabase** (ya no en el código):
 
 Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
+## Repartidores: agregar, cambiar PIN o dar de baja
+
+Desde el panel de cocina (usuario **admin**) → botón **🛵 Repartidores**:
+
+- **Agregar**: nombre (y teléfono si querés) → **+ Agregar repartidor**. Aparece su PIN: **anotalo o pasáselo en ese momento**, no se vuelve a mostrar.
+- **Se olvidó el PIN**: **PIN nuevo** (el anterior deja de funcionar y se le cierra la sesión).
+- **Ya no trabaja**: **Desactivar**. Si vuelve: **Reactivar** (recibe un PIN nuevo).
+
+El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN.
+
 ## Dar acceso al panel de cocina a una persona nueva
 
 1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: email y contraseña (la elige la persona o el dueño), marcá **Auto Confirm User**.

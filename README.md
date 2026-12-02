@@ -53,13 +53,15 @@ src/
       page.tsx          la tienda (menú)                      → /
       checkout/         confirmar pedido + acciones.ts (guarda el pedido) → /checkout
     cocina/             panel de cocina en tiempo real + comanda impresa → /cocina
+    reparto/            vista celular del repartidor (PIN) + acciones.ts → /reparto
     estilos-marca.css   estilo Saiyajin: llamas de ki, dragón, animaciones (del sitio original)
     globals.css         Tailwind + colores de la marca
   components/           piezas de la pantalla
     menu/               filtros, tarjetas, ventana del producto, llamas de ki
     carrito/            botón y panel "Mi pedido", controles de cantidad
     checkout/           formulario del pedido
-    cocina/             ingreso del personal, tablero, tarjetas y comanda
+    cocina/             ingreso del personal, tablero, tarjetas, comanda y repartidores
+    reparto/            ingreso con PIN y lista de pedidos del repartidor
   data/                 datos que se editan a mano
     menu.ts             solo para la carga inicial (el menú real está en Supabase)
     local.ts            horario, WhatsApp, envío, alias de transferencia
@@ -70,6 +72,7 @@ src/
     pedidos-cocina.ts   estados del pedido y datos para el panel de cocina
     formatos-impresion.ts  formatos de papel de la comanda (rollo 80/58 mm, A4)
     supabase/           conexiones a la base (servidor.ts y navegador.ts)
+    reparto/            sesión con PIN (cookie) y datos del repartidor (solo servidor)
     dragon/             la animación del dragón
 supabase/               migraciones (tablas y permisos) y carga inicial del menú
 public/img/             fotos de los productos y el logo

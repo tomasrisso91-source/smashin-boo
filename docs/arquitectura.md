@@ -97,6 +97,23 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - Comanda: "Aceptar e imprimir" abre la impresión de `ComandaImpresion`, pensada para **impresora térmica de rollo** (solo negro, una columna, letra grande). Antes de imprimir se mide el ticket y se arma el tamaño de página, así el rollo sale con el largo justo. `app/cocina/cocina.css` oculta todo lo demás.
 - Formatos de papel: `lib/formatos-impresion.ts` (rollo 80 mm, rollo 58 mm, A4). Se elige en el panel ("Papel") y queda guardado en esa computadora.
 
+## El reparto (`/reparto`)
+
+```
+ Celular: PIN ──→ ingresarConPin (servidor) ──→ base: ingresar_reparto(pin, ip)
+                                                  ├─ ¿muchos intentos fallidos? → bloquea
+                                                  └─ compara con el PIN cifrado
+               ←── cookie httpOnly con una llave de sesión al azar (en la base se guarda cifrada)
+
+ /reparto ──→ repartidorActual() ──→ datosDelRepartidor(id) ──→ sus pedidos + efectivo a rendir
+ "Salgo" / "Entregado" ──→ avanzarPedido (servidor): revisa sesión, que el pedido sea suyo y el estado
+```
+
+- Los repartidores **no** usan Supabase Auth: tienen su propia sesión (`lib/reparto/sesion.ts`), más simple para un PIN.
+- Todo lo del repartidor pasa por el servidor con la llave secreta, por eso **siempre** se filtra por el repartidor de la sesión.
+- La cocina asigna el repartidor desde la tarjeta del pedido. El admin da de alta repartidores en "🛵 Repartidores": la base genera un PIN al azar, lo devuelve **una sola vez** y guarda solo su versión cifrada.
+- Al **reactivar** un repartidor se le da un PIN nuevo (los PIN cifrados no se pueden comparar entre sí, y así dos activos nunca comparten PIN).
+
 ## Estilos
 
 - **`app/estilos-marca.css`**: el estilo Saiyajin del sitio original (fondo holograma, llamas de ki, tarjetas, dragón). Usa clases con nombres como `producto__titulo`.

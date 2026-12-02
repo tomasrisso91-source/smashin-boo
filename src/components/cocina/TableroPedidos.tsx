@@ -11,12 +11,14 @@ import {
   ESTADOS_ACTIVOS,
   estadoAnterior,
   NOMBRE_ESTADO,
-  type EstadoPedido,
+  type CambiosPedido,
   type FilaPedido,
   type PedidoCocina,
+  type RepartidorCocina,
 } from "@/lib/pedidos-cocina";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ComandaImpresion } from "./ComandaImpresion";
+import { GestionRepartidores } from "./GestionRepartidores";
 import { TarjetaPedido } from "./TarjetaPedido";
 import { useFormatoImpresion } from "./useFormatoImpresion";
 import { useMinutoActual } from "./useMinutoActual";
@@ -30,12 +32,17 @@ import { useMinutoActual } from "./useMinutoActual";
 //      y cada vez que se vuelve a la pestaña.
 
 type Conexion = "conectando" | "en-vivo" | "sin-conexion";
-type Cambios = { estado?: EstadoPedido; pagado?: boolean };
 
 const HORAS_TERMINADOS = 12;
 const SEGUNDOS_RECORDATORIO = 20;
 
-export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: () => void }) {
+interface Props {
+  nombre: string;
+  esAdmin: boolean;
+  onSalir: () => void;
+}
+
+export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   const [pedidos, setPedidos] = useState<PedidoCocina[]>([]);
   const [cargado, setCargado] = useState(false);
   const [conexion, setConexion] = useState<Conexion>("conectando");
@@ -44,6 +51,8 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
   const [aImprimir, setAImprimir] = useState<PedidoCocina | null>(null);
   const minutoActual = useMinutoActual();
   const [formato, elegirFormato] = useFormatoImpresion();
+  const [repartidores, setRepartidores] = useState<RepartidorCocina[]>([]);
+  const [verRepartidores, setVerRepartidores] = useState(false);
 
   /** Ids de los pedidos ya vistos: para saber cuáles son nuevos y hacer sonar el aviso. */
   const conocidos = useRef<Set<number> | null>(null);
@@ -121,6 +130,24 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
     };
   }, []);
 
+  // ---------- repartidores (para asignarlos a los pedidos) ----------
+  const cargarRepartidoresRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      const { data } = await supabaseNavegador()
+        .from("repartidores")
+        .select("id, nombre, telefono, activo")
+        .order("nombre");
+      if (activo && data) setRepartidores(data as RepartidorCocina[]);
+    }
+    cargarRepartidoresRef.current = () => void cargar();
+    void cargar();
+    return () => {
+      activo = false;
+    };
+  }, []);
+
   // ---------- recordatorio: suena cada 20 s mientras haya pedidos sin aceptar ----------
   const hayNuevos = pedidos.some((p) => p.estado === "nuevo");
   useEffect(() => {
@@ -176,12 +203,17 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
   }, [aImprimir, formato]);
 
   // ---------- acciones ----------
-  async function cambiar(pedido: PedidoCocina, cambios: Cambios) {
+  async function cambiar(pedido: PedidoCocina, cambios: CambiosPedido) {
     // Lo mostramos al instante; si falla, recargamos y vuelve a como estaba.
     setPedidos((lista) => lista.map((p) => (p.id === pedido.id ? { ...p, ...cambios } : p)));
+    // En la base los nombres van con guion bajo.
+    const fila: Record<string, unknown> = {};
+    if (cambios.estado !== undefined) fila.estado = cambios.estado;
+    if (cambios.pagado !== undefined) fila.pagado = cambios.pagado;
+    if (cambios.repartidorId !== undefined) fila.repartidor_id = cambios.repartidorId;
     const { data, error } = await supabaseNavegador()
       .from("pedidos")
-      .update(cambios)
+      .update(fila)
       .eq("id", pedido.id)
       .select("id");
     if (error || !data || data.length === 0) {
@@ -218,6 +250,15 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
             ))}
           </select>
         </label>
+        {esAdmin && (
+          <button
+            type="button"
+            onClick={() => setVerRepartidores((v) => !v)}
+            className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+          >
+            🛵 Repartidores
+          </button>
+        )}
         <span className="text-texto-suave">{nombre}</span>
         <button type="button" onClick={onSalir} className="rounded-lg border border-ki/30 px-3 py-1 hover:bg-ki/10">
           Salir
@@ -232,6 +273,14 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
         >
           🔔 Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
+      )}
+
+      {esAdmin && verRepartidores && (
+        <GestionRepartidores
+          repartidores={repartidores}
+          onCambio={() => cargarRepartidoresRef.current()}
+          onCerrar={() => setVerRepartidores(false)}
+        />
       )}
 
       {error && (
@@ -258,6 +307,7 @@ export function TableroPedidos({ nombre, onSalir }: { nombre: string; onSalir: (
                     key={pedido.id}
                     pedido={pedido}
                     minutoActual={minutoActual}
+                    repartidores={repartidores}
                     onCambiar={(cambios) => void cambiar(pedido, cambios)}
                     onImprimir={() => setAImprimir(pedido)}
                   />

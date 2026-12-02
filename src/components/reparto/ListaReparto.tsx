@@ -1,0 +1,192 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { avanzarPedido, salir } from "@/app/reparto/acciones";
+import { LOCAL } from "@/data/local";
+import { formatearPrecio } from "@/lib/formato";
+import { formatearHora } from "@/lib/horarios";
+import {
+  linkMapa,
+  NOMBRE_ESTADO,
+  NOMBRE_PAGO,
+  unidadesTotales,
+  vuelto,
+  type PedidoCocina,
+} from "@/lib/pedidos-cocina";
+import type { DatosReparto } from "@/lib/reparto/datos";
+
+// Pedidos asignados al repartidor. Se actualiza solo cada 20 segundos.
+
+const SEGUNDOS_ACTUALIZAR = 20;
+
+export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosReparto }) {
+  const router = useRouter();
+  const [cerrando, iniciarCierre] = useTransition();
+
+  // Pide los datos nuevos al servidor cada tanto y al volver a la app.
+  useEffect(() => {
+    const actualizar = () => router.refresh();
+    const intervalo = window.setInterval(actualizar, SEGUNDOS_ACTUALIZAR * 1000);
+    const alVolver = () => {
+      if (document.visibilityState === "visible") actualizar();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      window.clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [router]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex items-center gap-3">
+        <div>
+          <h1 className="font-titulos text-xl font-black text-ki">Hola, {nombre}</h1>
+          <p className="text-sm text-texto-suave">
+            Últimas 12 h: {datos.entregados} entregados · efectivo a rendir{" "}
+            <strong className="text-texto">{formatearPrecio(datos.efectivoCobrado)}</strong>
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={cerrando}
+          onClick={() => iniciarCierre(() => salir())}
+          className="ml-auto rounded-lg border border-ki/30 px-3 py-1.5 text-sm"
+        >
+          Salir
+        </button>
+      </header>
+
+      {datos.pendientes.length === 0 ? (
+        <p className="rounded-xl bg-fondo-2/60 px-4 py-10 text-center text-texto-suave">
+          No tenés pedidos asignados. Se actualiza solo.
+        </p>
+      ) : (
+        datos.pendientes.map((pedido) => <TarjetaReparto key={pedido.id} pedido={pedido} />)
+      )}
+    </div>
+  );
+}
+
+function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
+  const [enviando, iniciar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const cambio = vuelto(pedido);
+  const aCobrar = !pedido.pagado;
+
+  function hacer(accion: "salir" | "entregar") {
+    setError(null);
+    iniciar(async () => {
+      const resultado = await avanzarPedido(pedido.id, accion);
+      if (!resultado.ok) setError(resultado.mensaje);
+    });
+  }
+
+  function entregar() {
+    const pregunta =
+      pedido.pago === "efectivo" && aCobrar
+        ? `¿Entregaste el pedido #${pedido.id} y cobraste ${formatearPrecio(pedido.total)} en efectivo?`
+        : `¿Entregaste el pedido #${pedido.id}?`;
+    if (window.confirm(pregunta)) hacer("entregar");
+  }
+
+  return (
+    <article
+      className={`flex flex-col gap-3 rounded-xl border bg-fondo p-4 ${
+        pedido.estado === "en_camino" ? "border-ki shadow-brillo-ki" : "border-ki/20"
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-titulos text-2xl font-black">#{pedido.id}</span>
+        <span className="rounded-full bg-violeta/25 px-2.5 py-0.5 text-sm font-semibold">
+          {NOMBRE_ESTADO[pedido.estado]}
+        </span>
+        {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
+          <span className="rounded-full bg-ki px-2.5 py-0.5 text-sm font-bold text-fondo">
+            ⏰ {formatearHora(pedido.horarioProgramado)}
+          </span>
+        )}
+        <span className="ml-auto text-sm text-texto-suave">{unidadesTotales(pedido)} productos</span>
+      </div>
+
+      <div>
+        <p className="text-lg font-bold">{pedido.direccion}</p>
+        {pedido.referencia && <p className="text-texto-suave">{pedido.referencia}</p>}
+        <p className="mt-1">{pedido.clienteNombre}</p>
+      </div>
+
+      {pedido.aclaraciones && (
+        <p className="rounded-lg border border-rosa/50 bg-rosa/10 px-3 py-2 text-sm">📝 {pedido.aclaraciones}</p>
+      )}
+
+      {/* Cobro: lo más importante para el repartidor */}
+      <div
+        className={`rounded-lg px-3 py-2 ${aCobrar ? "border border-ki bg-ki/10" : "border border-green-500/40 bg-green-500/10"}`}
+      >
+        {aCobrar ? (
+          <>
+            <p className="font-bold">
+              Cobrar {formatearPrecio(pedido.total)} · {NOMBRE_PAGO[pedido.pago]}
+            </p>
+            {cambio !== null && cambio > 0 && (
+              <p className="text-sm">
+                Paga con {formatearPrecio(pedido.pagaCon ?? 0)} → llevar vuelto de{" "}
+                <strong>{formatearPrecio(cambio)}</strong>
+              </p>
+            )}
+            {pedido.pago === "transferencia" && (
+              <p className="text-sm text-texto-suave">Todavía no figura la transferencia: consultá con la cocina.</p>
+            )}
+          </>
+        ) : (
+          <p className="font-bold text-green-300">✔ Ya está pagado ({NOMBRE_PAGO[pedido.pago]})</p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <a
+          href={linkMapa(pedido.direccion ?? "", LOCAL.localidad)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-lg border border-ki/40 py-3 text-center font-semibold"
+        >
+          📍 Mapa
+        </a>
+        <a href={`tel:${pedido.clienteTelefono}`} className="rounded-lg border border-ki/40 py-3 text-center font-semibold">
+          📞 Llamar
+        </a>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-rosa">
+          {error}
+        </p>
+      )}
+
+      {pedido.estado === "listo" && (
+        <button
+          type="button"
+          disabled={enviando}
+          onClick={() => hacer("salir")}
+          className="rounded-xl bg-ki py-3.5 font-titulos font-bold text-fondo disabled:opacity-50"
+        >
+          {enviando ? "Guardando…" : "🛵 Salgo con el pedido"}
+        </button>
+      )}
+      {pedido.estado === "en_camino" && (
+        <button
+          type="button"
+          disabled={enviando}
+          onClick={entregar}
+          className="rounded-xl bg-green-500 py-3.5 font-titulos font-bold text-fondo disabled:opacity-50"
+        >
+          {enviando ? "Guardando…" : "✔ Entregado"}
+        </button>
+      )}
+      {(pedido.estado === "nuevo" || pedido.estado === "en_preparacion") && (
+        <p className="text-center text-sm text-texto-suave">Se está preparando. Esperá que esté listo.</p>
+      )}
+    </article>
+  );
+}
