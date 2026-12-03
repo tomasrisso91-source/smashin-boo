@@ -278,14 +278,14 @@ export function textoCantidad(cantidad: number, unidad: Unidad): string {
 
 /** Costo por unidad, en la medida más fácil de leer: por kg, por litro o por unidad. */
 export function textoCostoUnitario(costo: number, unidad: Unidad): string {
-  if (unidad === "g") return `${pesosConCentavos.format(costo * 1000)} / kg`;
-  if (unidad === "ml") return `${pesosConCentavos.format(costo * 1000)} / litro`;
-  return `${pesosConCentavos.format(costo)} / u`;
+  if (unidad === "g") return `${textoPesos(costo * 1000)} / kg`;
+  if (unidad === "ml") return `${textoPesos(costo * 1000)} / litro`;
+  return `${textoPesos(costo)} / u`;
 }
 
-/** Pesos con hasta 2 decimales (para costos chicos, ej.: "$ 12,50"). */
+/** Pesos: con hasta 2 decimales si es un costo chico (ej.: "$ 12,50"); redondeado desde $ 100. */
 export function textoPesos(pesos: number): string {
-  return pesosConCentavos.format(pesos);
+  return pesosConCentavos.format(Math.abs(pesos) >= 100 ? Math.round(pesos) : pesos);
 }
 
 /**

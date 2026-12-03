@@ -72,7 +72,7 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 En la terminal, en la carpeta del proyecto:
 
 ```bash
-npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos   # carga 30 noches de pedidos inventados
+npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos   # carga 60 noches de pedidos inventados
 npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # los borra (también los repartidores de prueba)
 ```
 

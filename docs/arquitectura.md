@@ -183,7 +183,7 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 
 `scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):
 - `insumos`: carga insumos, preparaciones y recetas de ejemplo, solo si la tabla está vacía;
-- `pedidos`: carga 30 noches de pedidos inventados con su recorrido de estados, marcados con `es_prueba = true`, y 3 repartidores "(prueba)" inactivos;
+- `pedidos`: carga 60 noches de pedidos inventados con su recorrido de estados, marcados con `es_prueba = true`, y 3 repartidores "(prueba)" inactivos;
 - `borrar`: borra todos los pedidos y repartidores de prueba.
 
 Las métricas avisan cuando incluyen pedidos de prueba.

@@ -4,7 +4,7 @@
 // Se corre desde la terminal, en la carpeta del proyecto:
 //
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts insumos    → insumos, preparaciones y recetas de ejemplo
-//   npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos    → pedidos de las últimas 30 noches (marcados como prueba)
+//   npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos    → pedidos de las últimas 60 noches (así las métricas pueden comparar con el mes anterior) (marcados como prueba)
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar     → borra TODOS los pedidos y repartidores de prueba
 //
 // Usa la llave SECRETA (del archivo .env): solo se corre en tu computadora, nunca en la página.
@@ -244,11 +244,11 @@ async function cargarPedidos(noches: number) {
   const idsRepartidores: [string, number][] = repartidores.data.map((r, i) => [r.id as string, [5, 3, 2][i]]);
 
   // Clientes: algunos piden seguido y muchos de vez en cuando.
-  const clientes = Array.from({ length: 160 }, (_, i) => ({
+  const clientes = Array.from({ length: 600 }, (_, i) => ({
     nombre: `${NOMBRES[entero(0, NOMBRES.length - 1)]} ${APELLIDOS[entero(0, APELLIDOS.length - 1)]}`,
     telefono: `22739${String(10000 + i * 37).padStart(5, "0")}`,
     direccion: `${CALLES[entero(0, CALLES.length - 1)]} ${entero(100, 1500)}`,
-    peso: 1 / Math.pow(i + 1, 0.9),
+    peso: 1 / Math.pow(i + 1, 0.4),
   }));
 
   const hoy = hoyArgentina();
@@ -412,7 +412,7 @@ async function borrarPrueba() {
 // ---------- ¿Qué se pidió? ----------
 const orden = process.argv[2];
 if (orden === "insumos") await cargarInsumos();
-else if (orden === "pedidos") await cargarPedidos(Number(process.argv[3] ?? 30));
+else if (orden === "pedidos") await cargarPedidos(Number(process.argv[3] ?? 60));
 else if (orden === "borrar") await borrarPrueba();
 else {
   console.log("Uso: npx -y tsx --env-file=.env scripts/datos-prueba.mts [insumos | pedidos | borrar]");

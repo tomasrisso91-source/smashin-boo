@@ -78,7 +78,7 @@ Decisiones del dueño:
   - preparaciones intermedias;
   - receta de cada producto y de cada extra.
 - [x] Costeo: costo de cada producto, food cost %, margen, simulador de precios e ingeniería de menú.
-- [x] Datos de prueba: 30 noches de pedidos y recetas de ejemplo (`scripts/datos-prueba.mts`).
+- [x] Datos de prueba: 60 noches de pedidos y recetas de ejemplo (`scripts/datos-prueba.mts`).
 - [ ] **M3 Stock:**
   - descuento automático al pasar a "En preparación", y devolución si se cancela;
   - compras;
