@@ -70,12 +70,14 @@ export function AdminStock() {
   function terminar(texto: string | null) {
     setVista({ tipo: "resumen" });
     setAviso(texto);
+    window.scrollTo({ top: 0 });
     if (texto) void recargar();
   }
 
   const irA = (v: Vista) => {
     setAviso(null);
     setVista(v);
+    window.scrollTo({ top: 0 });
   };
 
   switch (vista.tipo) {
@@ -221,7 +223,16 @@ function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | nul
           <section key={cat.id} className="flex flex-col gap-1 rounded-xl bg-fondo-2/60 p-3">
             <h2 className="font-titulos font-bold">{cat.titulo}</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              {/* Anchos fijos: así las columnas quedan alineadas entre una categoría y otra. */}
+              <table className="w-full min-w-[40rem] table-fixed text-sm">
+                <colgroup>
+                  <col className="w-[30%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[19%]" />
+                </colgroup>
                 <thead className="text-left text-texto-suave">
                   <tr>
                     <th className="py-1 pr-3 font-normal">Insumo</th>
