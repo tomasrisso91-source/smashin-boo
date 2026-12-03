@@ -73,11 +73,12 @@ Decisiones del dueño:
   - clientes que vuelven;
   - exportar a Excel.
 - [x] Guardar la hora de cada cambio de estado del pedido y el motivo de cancelación (`0005_metricas.sql`).
-- [ ] **M2 Insumos y recetas:**
+- [x] **M2 Insumos y recetas:**
   - unidades de compra y de uso, y mermas;
   - preparaciones intermedias;
   - receta de cada producto y de cada extra.
-- [ ] Costeo: costo de cada producto, food cost %, margen, simulador de precios e ingeniería de menú.
+- [x] Costeo: costo de cada producto, food cost %, margen, simulador de precios e ingeniería de menú.
+- [x] Datos de prueba: 30 noches de pedidos y recetas de ejemplo (`scripts/datos-prueba.mts`).
 - [ ] **M3 Stock:**
   - descuento automático al pasar a "En preparación", y devolución si se cancela;
   - compras;

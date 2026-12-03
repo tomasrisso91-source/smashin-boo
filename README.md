@@ -54,7 +54,7 @@ src/
       checkout/         confirmar pedido + acciones.ts (guarda el pedido) → /checkout
     cocina/             panel de cocina en tiempo real + comanda impresa → /cocina
     reparto/            vista celular del repartidor (PIN) + acciones.ts → /reparto
-    admin/              administración: métricas, local, productos y extras → /admin
+    admin/              administración: métricas, costos, recetas, insumos, productos, extras y local → /admin
     estilos-marca.css   estilo Saiyajin: llamas de ki, dragón, animaciones (del sitio original)
     globals.css         Tailwind + colores de la marca
   components/           piezas de la pantalla
@@ -65,6 +65,7 @@ src/
     reparto/            ingreso con PIN y lista de pedidos del repartidor
     admin/              pestañas de administración (métricas, local, productos, extras)
       metricas/         gráficos simples (barras) e indicadores
+      costos/           editor de recetas, etiqueta de food cost y carga de datos
     personal/           ingreso del personal compartido por /cocina y /admin
   data/                 datos que se editan a mano
     menu.ts             solo para la carga inicial (el menú real está en Supabase)
@@ -75,6 +76,8 @@ src/
     configuracion.ts    horario, envío, alias, abierto/cerrado (editable en /admin)
     metricas.ts         cálculos de las métricas (jornadas, ventas, tiempos, CSV)
     metricas-datos.ts   trae de Supabase los pedidos para las métricas
+    costos.ts           costo de insumos, preparaciones y productos; food cost; ingeniería de menú
+    costos-datos.ts     lee y guarda insumos, recetas y ajustes de costos
     fotos.ts            achicar y convertir fotos antes de subirlas
     horarios.ts         abierto/cerrado y horarios para programar
     pedidos-cocina.ts   estados del pedido y datos para el panel de cocina

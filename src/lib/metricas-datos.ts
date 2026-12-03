@@ -7,7 +7,7 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 const CAMPOS_COMPLETOS =
   "id, creado_en, estado, entrega, pago, cuando, subtotal, envio, total, cliente_nombre, cliente_telefono, " +
-  "repartidor_id, motivo_cancelacion, " +
+  "repartidor_id, motivo_cancelacion, es_prueba, " +
   "pedido_items(producto_id, nombre, cantidad, precio_unitario, extras), pedido_eventos(estado, creado_en)";
 
 const CAMPOS_RESUMEN = "estado, total, pedido_items(cantidad)";
@@ -29,6 +29,7 @@ interface FilaMetrica {
   cliente_telefono: string;
   repartidor_id: string | null;
   motivo_cancelacion: string | null;
+  es_prueba: boolean;
   pedido_items:
     | {
         producto_id: string | null;
@@ -41,7 +42,7 @@ interface FilaMetrica {
   pedido_eventos: { estado: EstadoPedido; creado_en: string }[] | null;
 }
 
-async function traerPedidos<T>(campos: string, rango: Rango): Promise<T[]> {
+export async function traerPedidos<T>(campos: string, rango: Rango): Promise<T[]> {
   const { desde, hasta } = limitesRango(rango);
   const todos: T[] = [];
   for (let inicio = 0; ; inicio += TANDA) {
@@ -73,6 +74,7 @@ function desdeFila(fila: FilaMetrica): PedidoMetrica {
     clienteTelefono: fila.cliente_telefono,
     repartidorId: fila.repartidor_id,
     motivoCancelacion: fila.motivo_cancelacion,
+    esPrueba: fila.es_prueba,
     items: (fila.pedido_items ?? []).map((i) => ({
       productoId: i.producto_id,
       nombre: i.nombre,

@@ -3,19 +3,25 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PuertaPersonal } from "@/components/personal/PuertaPersonal";
+import { AdminCostos } from "./AdminCostos";
 import { AdminExtras } from "./AdminExtras";
+import { AdminInsumos } from "./AdminInsumos";
 import { AdminLocal } from "./AdminLocal";
 import { AdminMetricas } from "./AdminMetricas";
 import { AdminProductos } from "./AdminProductos";
+import { AdminRecetas } from "./AdminRecetas";
 
 // Administración (/admin): solo para usuarios con rol "admin".
-// Pestañas: métricas de ventas, datos del local, productos y extras.
+// Pestañas: métricas de ventas; costos, recetas e insumos; productos, extras y datos del local.
 
 const PESTANAS = [
   { id: "metricas", titulo: "📊 Métricas" },
-  { id: "local", titulo: "🏪 Local" },
+  { id: "costos", titulo: "💰 Costos" },
+  { id: "recetas", titulo: "📋 Recetas" },
+  { id: "insumos", titulo: "🥩 Insumos" },
   { id: "productos", titulo: "🍔 Productos" },
   { id: "extras", titulo: "➕ Extras" },
+  { id: "local", titulo: "🏪 Local" },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["id"];
@@ -59,6 +65,9 @@ export function PanelAdmin() {
 
           <main className="mx-auto w-full max-w-5xl flex-1 p-4">
             {pestana === "metricas" && <AdminMetricas />}
+            {pestana === "costos" && <AdminCostos />}
+            {pestana === "recetas" && <AdminRecetas />}
+            {pestana === "insumos" && <AdminInsumos />}
             {pestana === "local" && <AdminLocal />}
             {pestana === "productos" && <AdminProductos />}
             {pestana === "extras" && <AdminExtras />}

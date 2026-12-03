@@ -53,6 +53,31 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 - **⬇ Excel** descarga los pedidos del período en un archivo que abre Excel.
 - Al cancelar un pedido en la cocina se elige el **motivo**. Así las métricas muestran por qué se cancela.
 
+## Cargar insumos y recetas (costos)
+
+1. `/admin` → **🥩 Insumos** → **+ Insumo**: nombre, en qué se mide (gramos, mililitros o unidades), cuánto trae cada compra, su precio y la merma (lo que se tira al limpiar).
+   - Ej.: carne: se mide en **g**, cada compra trae **1000** (1 kg), precio **9500**.
+   - Ej.: pan de papa: se mide en **u**, cada compra trae **12** (docena), precio **6000**.
+2. **+ Preparación** para lo que se arma en la cocina. Ej.: "Medallón smash 100 g": rinde **10 u** y lleva **1000 g** de carne.
+3. `/admin` → **📋 Recetas** → tocá un producto → agregá lo que lleva → **Guardar receta**. Mientras cargás ves el costo, el food cost y el margen. **Copiar receta de…** sirve para armar la Fase 2 a partir de la Fase 1.
+4. `/admin` → **💰 Costos**:
+   - el food cost de cada producto contra el objetivo (se puede cambiar);
+   - el **simulador** ("¿y si la carne sube 15%?");
+   - la **ingeniería de menú** (qué destacar, qué subir de precio, qué sacar).
+
+**Cuando cambia un precio de compra**, editá ese insumo: todos los costos se recalculan solos.
+
+## Datos de prueba (antes de abrir al público)
+
+En la terminal, en la carpeta del proyecto:
+
+```bash
+npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos   # carga 30 noches de pedidos inventados
+npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # los borra (también los repartidores de prueba)
+```
+
+Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
+
 ## Repartidores: agregar, cambiar PIN o dar de baja
 
 `/cocina` (usuario **admin**) → botón **🛵 Repartidores**:

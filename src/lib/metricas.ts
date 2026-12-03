@@ -25,6 +25,8 @@ export interface PedidoMetrica {
   clienteTelefono: string;
   repartidorId: string | null;
   motivoCancelacion: string | null;
+  /** Pedido inventado por el script de datos de prueba. */
+  esPrueba?: boolean;
   items: {
     productoId: string | null;
     nombre: string;

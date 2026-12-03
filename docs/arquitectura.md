@@ -155,6 +155,39 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - **Comparación:** un día se compara con el mismo día de la semana anterior; varios días, con los mismos días justo antes.
 - **Exportar:** CSV separado por `;` y con marca BOM, para que Excel en español lo abra bien.
 
+## Insumos, recetas y costos (`/admin` → Insumos, Recetas, Costos)
+
+- **Tablas** (`0006_insumos_recetas.sql`), todas privadas (solo admin):
+  - `insumos`: lo que se compra (con precio, cantidad por compra y merma) y las **preparaciones** de la cocina (con rendimiento);
+  - `receta_items`: "este producto, extra o preparación lleva TANTO de este insumo";
+  - `historial_costos`: se anota solo cada vez que cambia un precio;
+  - `ajustes_costos`: el food cost objetivo.
+- **Unidades:** g, ml o u. El costo por unidad = precio de la compra ÷ cantidad que trae ÷ (1 − merma).
+- **Preparaciones:** solo llevan insumos de compra (lo controla un trigger), así nunca hay recetas en círculo. Su costo = costo de su receta ÷ rendimiento.
+- **Guardar una receta:** usa la función `guardar_receta`, que borra la anterior y carga la nueva de una sola vez (no queda nada a medias).
+- **Cálculos puros** en `lib/costos.ts`:
+  - costo por unidad de cada insumo;
+  - costo y food cost de cada producto;
+  - precio sugerido (redondeado a $100 hacia arriba);
+  - simulador de subas (multiplicadores por insumo);
+  - ingeniería de menú (Kasavana y Smith: popular = 70% de la participación promedio; rentable = margen ≥ promedio ponderado por ventas).
+
+```
+ Insumo de compra ──┐
+ (precio, merma)    ├──► Preparación (rinde N) ──┐
+                    │                            ├──► Receta del producto ──► Costo ──► Food cost = costo ÷ precio
+                    └────────────────────────────┘                                      Margen = precio − costo
+```
+
+## Datos de prueba
+
+`scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):
+- `insumos`: carga insumos, preparaciones y recetas de ejemplo, solo si la tabla está vacía;
+- `pedidos`: carga 30 noches de pedidos inventados con su recorrido de estados, marcados con `es_prueba = true`, y 3 repartidores "(prueba)" inactivos;
+- `borrar`: borra todos los pedidos y repartidores de prueba.
+
+Las métricas avisan cuando incluyen pedidos de prueba.
+
 ## Estilos
 
 - **`app/estilos-marca.css`**: el estilo Saiyajin del sitio original (fondo holograma, llamas de ki, tarjetas, dragón). Usa clases con nombres como `producto__titulo`.

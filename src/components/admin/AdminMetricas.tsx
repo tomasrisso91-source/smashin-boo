@@ -78,9 +78,11 @@ export function AdminMetricas() {
       if (consulta !== ultimaConsulta.current) return;
       const mensaje = e instanceof Error ? e.message : "";
       setError(
-        /pedido_eventos|motivo_cancelacion|primer_pedido_clientes/.test(mensaje)
-          ? "Falta correr el SQL de métricas (supabase/migrations/0005_metricas.sql) en Supabase."
-          : "No se pudieron cargar las métricas. Revisá la conexión y tocá Actualizar.",
+        /es_prueba/.test(mensaje)
+          ? "Falta correr el SQL de insumos y recetas (supabase/migrations/0006_insumos_recetas.sql) en Supabase."
+          : /pedido_eventos|motivo_cancelacion|primer_pedido_clientes/.test(mensaje)
+            ? "Falta correr el SQL de métricas (supabase/migrations/0005_metricas.sql) en Supabase."
+            : "No se pudieron cargar las métricas. Revisá la conexión y tocá Actualizar.",
       );
     } finally {
       if (consulta === ultimaConsulta.current) setCargando(false);
@@ -185,12 +187,24 @@ export function AdminMetricas() {
             {textoPeriodo(resultado.rango)} · La noche termina a las 6 a. m. (un pedido de las 00:30 cuenta para la
             noche anterior).
           </p>
+          <AvisoPrueba cantidad={resultado.datos.pedidos.filter((p) => p.esPrueba).length} />
           <Tablero resultado={resultado} />
         </div>
       )}
 
       {!resultado && cargando && <p className="text-texto-suave">Cargando métricas…</p>}
     </div>
+  );
+}
+
+/** Recordatorio de que hay pedidos inventados mezclados (se borran antes de abrir al público). */
+function AvisoPrueba({ cantidad }: { cantidad: number }) {
+  if (cantidad === 0) return null;
+  return (
+    <p role="status" className="rounded-lg border border-violeta/50 bg-violeta/10 px-4 py-2 text-sm">
+      🧪 Incluye {cantidad} {cantidad === 1 ? "pedido de prueba" : "pedidos de prueba"} (inventados para probar el sistema).
+      Se borran antes de abrir al público.
+    </p>
   );
 }
 
