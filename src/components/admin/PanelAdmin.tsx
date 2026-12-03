@@ -10,12 +10,14 @@ import { AdminLocal } from "./AdminLocal";
 import { AdminMetricas } from "./AdminMetricas";
 import { AdminProductos } from "./AdminProductos";
 import { AdminRecetas } from "./AdminRecetas";
+import { AdminStock } from "./AdminStock";
 
 // Administración (/admin): solo para usuarios con rol "admin".
-// Pestañas: métricas de ventas; costos, recetas e insumos; productos, extras y datos del local.
+// Pestañas: métricas de ventas; stock; costos, recetas e insumos; productos, extras y datos del local.
 
 const PESTANAS = [
   { id: "metricas", titulo: "📊 Métricas" },
+  { id: "stock", titulo: "📦 Stock" },
   { id: "costos", titulo: "💰 Costos" },
   { id: "recetas", titulo: "📋 Recetas" },
   { id: "insumos", titulo: "🥩 Insumos" },
@@ -65,6 +67,7 @@ export function PanelAdmin() {
 
           <main className="mx-auto w-full max-w-5xl flex-1 p-4">
             {pestana === "metricas" && <AdminMetricas />}
+            {pestana === "stock" && <AdminStock />}
             {pestana === "costos" && <AdminCostos />}
             {pestana === "recetas" && <AdminRecetas />}
             {pestana === "insumos" && <AdminInsumos />}

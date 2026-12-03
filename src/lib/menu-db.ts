@@ -25,9 +25,10 @@ export async function obtenerMenu(): Promise<Menu> {
     supabase.from("categorias").select("id, nombre, orden, nivel_ki").order("orden"),
     supabase
       .from("productos")
-      .select("id, nombre, descripcion, precio, categoria_id, imagen, disponible")
+      // "*" incluye agotado_por_stock (agotado automático) si ya se corrió el SQL del stock.
+      .select("*")
       .order("orden"),
-    supabase.from("extras").select("id, nombre, precio, categorias").eq("disponible", true).order("orden"),
+    supabase.from("extras").select("*").eq("disponible", true).order("orden"),
   ]);
 
   if (respuestaCategorias.error) throw new Error("No se pudo leer el menú: " + respuestaCategorias.error.message);
@@ -48,10 +49,11 @@ export async function obtenerMenu(): Promise<Menu> {
       precio: fila.precio,
       categoriaId: fila.categoria_id as IdCategoria,
       imagen: fila.imagen,
-      disponible: fila.disponible,
+      // Agotado a mano o porque no alcanza el stock de algún insumo.
+      disponible: fila.disponible && !fila.agotado_por_stock,
     })),
     // Si la tabla de extras todavía no existe (falta correr el SQL), el menú funciona igual.
-    extras: (respuestaExtras.data ?? []).map((fila) => ({
+    extras: (respuestaExtras.data ?? []).filter((fila) => !fila.agotado_por_stock).map((fila) => ({
       id: fila.id as number,
       nombre: fila.nombre as string,
       precio: fila.precio as number,

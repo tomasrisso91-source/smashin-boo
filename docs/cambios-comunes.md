@@ -67,13 +67,27 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 
 **Cuando cambia un precio de compra**, editá ese insumo: todos los costos se recalculan solos.
 
+## Stock: compras, conteos y mermas
+
+`/admin` → **📦 Stock**. Cada pedido que la cocina pasa a **En preparación** descuenta solo lo que lleva su receta (y sus extras). Si se cancela, lo devuelve.
+
+1. **Para empezar:** **📋 Contar stock** y anotá cuánto hay de cada cosa (los gramos en kg, ej.: 12,5). No hace falta contar todo de una vez: lo que dejes vacío no se toca. Desde ese conteo, cada insumo controla stock.
+2. **Cada compra:** **🛒 Cargar compra** → proveedor, cuántas compraste (cajas, kg, docenas…) y cuánto pagaste. Si el precio cambió, se actualiza solo el costo del insumo (y de todas las recetas).
+3. **Lo que se tira:** **🗑 Cargar merma** → qué, cuánto y por qué. Si elegís una preparación (ej.: 2 medallones), descuenta la carne que llevan.
+4. **Una vez por semana:** volvé a contar. Al guardar, ves la diferencia con lo que decía el sistema, en pesos, y la "brecha" sobre lo vendido (menos de 2 puntos es buen control).
+5. **Antes de comprar:** **🧾 Lista de compras** → elegí para cuántos días; sale separada por proveedor, con un botón para copiarla y mandarla por WhatsApp, y otro para cargarla como compra cuando ya la hiciste.
+6. **Mínimo y proveedor de cada insumo:** tocá el insumo en la lista. Hay un botón con el mínimo sugerido (lo que se usa en 4 días).
+
+**Agotado automático:** si a un insumo no le alcanza para hacer un producto (ej.: se terminó el pan de queso), ese producto aparece "Sin stock" en la tienda. Vuelve solo cuando cargás una compra o un conteo. El agotado a mano (pestaña Productos) es aparte.
+
 ## Datos de prueba (antes de abrir al público)
 
 En la terminal, en la carpeta del proyecto:
 
 ```bash
 npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos   # carga 60 noches de pedidos inventados
-npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # los borra (también los repartidores de prueba)
+npx -y tsx --env-file=.env scripts/datos-prueba.mts stock     # simula el stock de esas noches (compras, mermas y conteos)
+npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # borra todo lo de prueba (pedidos, repartidores y stock)
 ```
 
 Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.

@@ -25,7 +25,7 @@ export function AdminProductos() {
       supabase.from("categorias").select("id, nombre").order("orden"),
       supabase
         .from("productos")
-        .select("id, nombre, descripcion, precio, categoria_id, imagen, disponible, orden")
+        .select("*") // incluye agotado_por_stock si ya se corrió el SQL del stock
         .order("orden"),
     ]);
     if (cats.error || prods.error) {
@@ -116,6 +116,14 @@ export function AdminProductos() {
                   >
                     {producto.disponible ? "✔ A la venta" : "✕ Agotado"}
                   </button>
+                  {producto.agotado_por_stock && (
+                    <span
+                      className="rounded-full bg-ki/15 px-3 py-1 text-sm font-semibold text-ki"
+                      title="A algún insumo de su receta no le alcanza el stock. Vuelve solo cuando cargás una compra o un conteo."
+                    >
+                      📦 Sin stock
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => setEditando(producto)}

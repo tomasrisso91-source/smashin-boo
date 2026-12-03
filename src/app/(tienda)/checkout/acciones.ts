@@ -98,7 +98,8 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
   const ids = [...new Set(items.map((i) => i.productoId))];
   const { data: productos, error: errorProductos } = await supabase
     .from("productos")
-    .select("id, nombre, precio, imagen, disponible, categoria_id")
+    // "*" incluye agotado_por_stock (agotado automático) si ya se corrió el SQL del stock.
+    .select("*")
     .in("id", ids.length > 0 ? ids : ["-"]);
 
   if (errorProductos) {
@@ -107,7 +108,9 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
   }
 
   const porId = new Map(productos.map((p) => [p.id, p]));
-  const noDisponibles = items.filter((i) => !porId.get(i.productoId)?.disponible);
+  const aLaVenta = (fila: { disponible?: boolean; agotado_por_stock?: boolean } | undefined) =>
+    Boolean(fila?.disponible) && !fila?.agotado_por_stock;
+  const noDisponibles = items.filter((i) => !aLaVenta(porId.get(i.productoId)));
   if (noDisponibles.length > 0) {
     return {
       ok: false,
@@ -119,7 +122,7 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
   // Extras: precios reales, que estén disponibles y que se ofrezcan para ese producto.
   const idsExtras = [...new Set(items.flatMap((i) => i.extraIds))];
   const { data: extras, error: errorExtras } = idsExtras.length
-    ? await supabase.from("extras").select("id, nombre, precio, disponible, categorias").in("id", idsExtras)
+    ? await supabase.from("extras").select("*").in("id", idsExtras)
     : { data: [], error: null };
 
   if (errorExtras) {
@@ -133,7 +136,7 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
     const elegidos: ExtraElegido[] = [];
     for (const id of item.extraIds) {
       const extra = extraPorId.get(id);
-      if (!extra?.disponible || !(extra.categorias as string[]).includes(categoria)) return null;
+      if (!aLaVenta(extra) || !(extra.categorias as string[]).includes(categoria)) return null;
       elegidos.push({ id, nombre: extra.nombre as string, precio: extra.precio as number });
     }
     return elegidos;
@@ -215,7 +218,8 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
       precio_unitario: linea.precioUnitario,
       cantidad: linea.cantidad,
       comentario: linea.comentario || null,
-      extras: linea.extras.map((e) => ({ nombre: e.nombre, precio: e.precio })),
+      // El id sirve para descontar del stock los insumos del extra.
+      extras: linea.extras.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio })),
     })),
   );
 

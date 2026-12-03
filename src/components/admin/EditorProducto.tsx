@@ -18,6 +18,8 @@ export interface ProductoAdmin {
   imagen: string;
   disponible: boolean;
   orden: number;
+  /** Agotado automático: a algún insumo de la receta no le alcanza el stock (lo marca la base). */
+  agotado_por_stock?: boolean;
 }
 
 interface Props {

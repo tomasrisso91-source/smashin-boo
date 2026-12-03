@@ -79,12 +79,13 @@ Decisiones del dueño:
   - receta de cada producto y de cada extra.
 - [x] Costeo: costo de cada producto, food cost %, margen, simulador de precios e ingeniería de menú.
 - [x] Datos de prueba: 60 noches de pedidos y recetas de ejemplo (`scripts/datos-prueba.mts`).
-- [ ] **M3 Stock:**
+- [x] **M3 Stock** (`0007_stock.sql`):
   - descuento automático al pasar a "En preparación", y devolución si se cancela;
   - compras;
   - conteo semanal desde el celular;
   - mermas con motivo.
-- [ ] Stock mínimo, lista de compras automática y agotado automático en la tienda.
+- [x] Stock mínimo, lista de compras automática y agotado automático en la tienda.
+- [x] Datos de prueba de stock: compras, mermas y conteos semanales simulados.
 - [ ] **M4 Centro de alertas** en `/admin`: stock bajo, suba de costos, margen bajo, cocina desconectada, efectivo acumulado y resumen diario.
 - [ ] **M5 Gastos y rentabilidad:**
   - gastos fijos y variables;

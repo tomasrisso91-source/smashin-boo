@@ -179,12 +179,36 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
                     └────────────────────────────┘                                      Margen = precio − costo
 ```
 
+## Stock (`/admin` → 📦 Stock)
+
+- **SQL:** `0007_stock.sql`. Todo es privado (solo admin) y se escribe **solo** con funciones de la base: nadie puede escribir el stock a mano.
+- **Dónde se lleva:** solo en los insumos de **compra**. Las preparaciones se "abren" en lo que llevan (vista `receta_explotada`, que ya cuenta la merma: 100 g limpios de algo con 10% de merma = 111 g comprados).
+- **`movimientos_stock`:** cada fila suma o resta stock de un insumo.
+  - `venta` y `devolucion`: las anota la base sola;
+  - `compra`: función `registrar_compra` (si cambió el precio, actualiza el costo del insumo);
+  - `merma`: función `registrar_merma` (si es una preparación, descuenta lo que lleva);
+  - `inicial` y `conteo`: función `registrar_conteo` (se guarda la **diferencia** entre lo contado y lo que decía el sistema).
+- **Descuento automático:** un trigger en `pedidos` descuenta la receta (productos + extras) cuando el pedido pasa a "En preparación" (o a un estado posterior si se salteó). Si después se cancela, devuelve exactamente lo descontado. `pedidos.stock_descontado` evita descontar dos veces. Los pedidos de prueba no tocan el stock.
+- **Empieza con el primer conteo:** un insumo tiene `controla_stock = false` hasta que se cuenta. Mientras tanto las ventas se anotan (sirven para calcular el consumo) pero no cambian su stock.
+- **Agotado automático:** `productos.agotado_por_stock` y `extras.agotado_por_stock` los marca la base cuando a un insumo que controla stock no le alcanza para hacer una unidad. Es distinto de `disponible` (el agotado a mano): cuando vuelve el stock, vuelve solo; lo pausado a mano sigue pausado. La tienda y el checkout miran los dos.
+- **Cálculos puros** en `lib/stock.ts`: unidades en pantalla (kg, litros, u), estado de cada insumo, consumo promedio (últimos 28 días), mínimo sugerido (4 días de consumo), lista de compras (consumo de N días + mínimo − stock, redondeado a compras enteras y separada por proveedor) y resultado del conteo (diferencia en pesos y brecha sobre lo vendido; menos de 2 puntos es buen control).
+- **Una sucursal:** si un día hay otra, se agrega una columna "sucursal" a `movimientos_stock`.
+
+```
+ Pedido pasa a "En preparación" ──► receta (productos + extras) ──► −stock (venta)
+ Pedido cancelado ────────────────► lo mismo al revés ────────────► +stock (devolución)
+ Compra / merma / conteo ─────────► funciones de la base ─────────► ±stock
+                                                                       │
+                       a algún insumo no le alcanza para 1 unidad ◄────┘ ──► producto "Sin stock" en la tienda
+```
+
 ## Datos de prueba
 
 `scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):
 - `insumos`: carga insumos, preparaciones y recetas de ejemplo, solo si la tabla está vacía;
 - `pedidos`: carga 60 noches de pedidos inventados con su recorrido de estados, marcados con `es_prueba = true`, y 3 repartidores "(prueba)" inactivos;
-- `borrar`: borra todos los pedidos y repartidores de prueba.
+- `stock`: simula el stock de esas noches: conteo inicial, compras martes y viernes, mermas y un conteo cada lunes (el pan de queso no se repone la última semana, para ver el agotado automático);
+- `borrar`: borra todo lo de prueba (pedidos, repartidores, movimientos, compras y conteos) y deja los insumos "sin contar".
 
 Las métricas avisan cuando incluyen pedidos de prueba.
 

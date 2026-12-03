@@ -17,6 +17,8 @@ interface ExtraAdmin {
   disponible: boolean;
   orden: number;
   categorias: string[];
+  /** Agotado automático por falta de stock (lo marca la base). */
+  agotado_por_stock?: boolean;
 }
 
 type Borrador = { id: number | null; nombre: string; precio: string; orden: string; categorias: string[] };
@@ -34,7 +36,7 @@ export function AdminExtras() {
     const supabase = supabaseNavegador();
     const [cats, ext] = await Promise.all([
       supabase.from("categorias").select("id, nombre").order("orden"),
-      supabase.from("extras").select("id, nombre, precio, disponible, orden, categorias").order("orden"),
+      supabase.from("extras").select("*").order("orden"),
     ]);
     if (cats.error || ext.error) {
       setAviso({ tipo: "error", texto: "No se pudieron cargar los extras. ¿Corriste el SQL de la etapa 5?" });
@@ -216,6 +218,14 @@ export function AdminExtras() {
             >
               {extra.disponible ? "✔ Disponible" : "✕ Agotado"}
             </button>
+            {extra.agotado_por_stock && (
+              <span
+                className="rounded-full bg-ki/15 px-3 py-1 text-sm font-semibold text-ki"
+                title="A algún insumo de su receta no le alcanza el stock. Vuelve solo cuando cargás una compra o un conteo."
+              >
+                📦 Sin stock
+              </span>
+            )}
             <button
               type="button"
               onClick={() => {

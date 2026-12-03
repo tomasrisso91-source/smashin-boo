@@ -5,7 +5,8 @@
 //
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts insumos    → insumos, preparaciones y recetas de ejemplo
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos    → pedidos de las últimas 60 noches (así las métricas pueden comparar con el mes anterior) (marcados como prueba)
-//   npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar     → borra TODOS los pedidos y repartidores de prueba
+//   npx -y tsx --env-file=.env scripts/datos-prueba.mts stock      → simula el stock de esas noches (compras, mermas y conteos)
+//   npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar     → borra TODO lo de prueba (pedidos, repartidores y stock)
 //
 // Usa la llave SECRETA (del archivo .env): solo se corre en tu computadora, nunca en la página.
 // Los pedidos quedan con es_prueba = true y los repartidores con "(prueba)" en el nombre.
@@ -301,7 +302,7 @@ async function cargarPedidos(noches: number) {
           precio_unitario: (base.precio as number) + l.extras.reduce((s, e) => s + e.precio, 0),
           cantidad: l.cantidad,
           comentario: l.comentario,
-          extras: l.extras.map((e) => ({ nombre: e.nombre, precio: e.precio })),
+          extras: l.extras.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio })),
         };
       });
       const subtotal = items.reduce((s, i) => s + i.precio_unitario * i.cantidad, 0);
@@ -397,10 +398,327 @@ async function cargarPedidos(noches: number) {
 }
 
 // =========================================================
-// 3) Borrar todo lo de prueba
+// 3) Stock de prueba: simula el stock de esas noches con los pedidos de prueba
+// =========================================================
+// Conteo inicial el primer día, compras martes y viernes, algunas mermas y un
+// conteo cada lunes (con pequeñas diferencias, como en la vida real).
+// Para mostrar el agotado automático, el pan de queso no se repone la última semana.
+
+/** Proveedores de ejemplo, por categoría. */
+const PROVEEDOR_DE: Record<string, string> = {
+  carnes: "Frigorífico Areco (prueba)",
+  panes: "Panadería La Espiga (prueba)",
+  lacteos: "Lácteos del Sur (prueba)",
+  verduras: "Verdulería Don Pepe (prueba)",
+  papas: "Mayorista Central (prueba)",
+  salsas: "Mayorista Central (prueba)",
+  otros: "Mayorista Central (prueba)",
+  bebidas: "Bebidas Norte (prueba)",
+  packaging: "Envases Pampa (prueba)",
+};
+const PERECEDEROS = new Set(["carnes", "verduras", "lacteos", "panes", "papas", "salsas"]);
+const SIN_REPONER_AL_FINAL = "Pan de queso";
+
+type InsumoBase = {
+  id: number;
+  nombre: string;
+  tipo: string;
+  categoria: string;
+  unidad: string;
+  cantidad_compra: number | null;
+  costo_compra: number | null;
+  merma: number;
+  rendimiento: number | null;
+  stock: number;
+};
+type Mov = {
+  t: number;
+  insumo_id: number;
+  tipo: string;
+  cantidad: number;
+  pedido_id?: number;
+  compra?: string;
+  conteo?: string;
+  motivo?: string;
+  total?: number;
+};
+
+async function cargarStock() {
+  const previos = await db.from("movimientos_stock").select("id", { count: "exact", head: true });
+  if (previos.error) fallar("No se pudo leer el stock (¿corriste 0007_stock.sql?)", previos.error);
+  if ((previos.count ?? 0) > 0) fallar(`Ya hay ${previos.count} movimientos de stock. Borrá lo de prueba primero con: ... datos-prueba.mts borrar`);
+
+  const [insumosRes, recetasRes, extrasRes] = await Promise.all([
+    db.from("insumos").select("id, nombre, tipo, categoria, unidad, cantidad_compra, costo_compra, merma, rendimiento, stock"),
+    db.from("receta_items").select("producto_id, extra_id, preparacion_id, insumo_id, cantidad"),
+    db.from("extras").select("id, nombre"),
+  ]);
+  if (insumosRes.error || recetasRes.error || extrasRes.error) {
+    fallar("No se pudieron leer insumos y recetas", insumosRes.error ?? recetasRes.error ?? extrasRes.error);
+  }
+  const aNum = (v: unknown) => (v === null ? null : Number(v));
+  const insumos: InsumoBase[] = (insumosRes.data as InsumoBase[]).map((i) => ({
+    ...i,
+    cantidad_compra: aNum(i.cantidad_compra),
+    costo_compra: aNum(i.costo_compra),
+    merma: Number(i.merma),
+    rendimiento: aNum(i.rendimiento),
+    stock: Number(i.stock),
+  }));
+  const porId = new Map(insumos.map((i) => [i.id, i]));
+  const compra = insumos.filter((i) => i.tipo === "compra");
+  if (compra.length === 0) fallar("No hay insumos. Cargalos primero con: ... datos-prueba.mts insumos");
+
+  // ----- recetas "abiertas" en insumos de compra (igual que la vista receta_explotada) -----
+  type FilaReceta = { producto_id: string | null; extra_id: number | null; preparacion_id: number | null; insumo_id: number; cantidad: number };
+  const recetas = recetasRes.data as FilaReceta[];
+  const abierta = new Map<string, Map<number, number>>(); // "p:gohan" o "e:3" → insumo → cantidad
+  const sumarA = (clave: string, insumo: number, cantidad: number) => {
+    const m = abierta.get(clave) ?? new Map<number, number>();
+    m.set(insumo, (m.get(insumo) ?? 0) + cantidad);
+    abierta.set(clave, m);
+  };
+  for (const r of recetas) {
+    if (r.preparacion_id !== null) continue;
+    const clave = r.producto_id ? `p:${r.producto_id}` : `e:${r.extra_id}`;
+    const insumo = porId.get(r.insumo_id)!;
+    if (insumo.tipo === "compra") {
+      sumarA(clave, insumo.id, Number(r.cantidad) / (1 - insumo.merma / 100));
+      continue;
+    }
+    for (const sub of recetas.filter((s) => s.preparacion_id === insumo.id)) {
+      const c = porId.get(sub.insumo_id)!;
+      sumarA(clave, c.id, ((Number(r.cantidad) / insumo.rendimiento!) * Number(sub.cantidad)) / (1 - c.merma / 100));
+    }
+  }
+  const extraPorNombre = new Map((extrasRes.data as { id: number; nombre: string }[]).map((e) => [e.nombre.toLowerCase(), e.id]));
+
+  // ----- pedidos de prueba con sus horarios -----
+  type PedidoStock = {
+    id: number;
+    pedido_items: { producto_id: string | null; cantidad: number; extras: { id?: number; nombre: string }[] }[];
+    pedido_eventos: { estado: string; creado_en: string }[];
+  };
+  const pedidos: PedidoStock[] = [];
+  for (let inicio = 0; ; inicio += 500) {
+    const res = await db
+      .from("pedidos")
+      .select("id, pedido_items(producto_id, cantidad, extras), pedido_eventos(estado, creado_en)")
+      .eq("es_prueba", true)
+      .order("id")
+      .range(inicio, inicio + 499);
+    if (res.error) fallar("No se pudieron leer los pedidos de prueba", res.error);
+    pedidos.push(...(res.data as unknown as PedidoStock[]));
+    if (res.data.length < 500) break;
+  }
+  if (pedidos.length === 0) fallar("No hay pedidos de prueba. Cargalos primero con: ... datos-prueba.mts pedidos");
+
+  const movs: Mov[] = [];
+  const consumoTotal = new Map<number, number>();
+  let primero = Infinity;
+  for (const p of pedidos) {
+    const prep = p.pedido_eventos.find((e) => e.estado === "en_preparacion");
+    if (!prep) continue; // cancelado antes de prepararse: no usó nada
+    const consumo = new Map<number, number>();
+    for (const item of p.pedido_items) {
+      const claves = [`p:${item.producto_id}`, ...item.extras.map((e) => `e:${e.id ?? extraPorNombre.get(e.nombre.toLowerCase())}`)];
+      for (const clave of claves) {
+        for (const [insumo, c] of abierta.get(clave) ?? []) consumo.set(insumo, (consumo.get(insumo) ?? 0) + c * item.cantidad);
+      }
+    }
+    const t = Date.parse(prep.creado_en);
+    primero = Math.min(primero, t);
+    const cancelado = p.pedido_eventos.find((e) => e.estado === "cancelado");
+    for (const [insumo, c] of consumo) {
+      const cantidad = Math.round(c * 1000) / 1000;
+      movs.push({ t, insumo_id: insumo, tipo: "venta", cantidad: -cantidad, pedido_id: p.id });
+      if (cancelado) movs.push({ t: Date.parse(cancelado.creado_en), insumo_id: insumo, tipo: "devolucion", cantidad, pedido_id: p.id });
+      else consumoTotal.set(insumo, (consumoTotal.get(insumo) ?? 0) + cantidad);
+    }
+  }
+
+  const fecha0 = new Date(primero - 9 * 3_600_000).toISOString().slice(0, 10); // jornada del primer pedido
+  const hoy = hoyArgentina();
+  const noches = Math.max(1, Math.round((Date.parse(`${hoy}T12:00:00Z`) - Date.parse(`${fecha0}T12:00:00Z`)) / 86_400_000));
+  const porDia = (id: number) => (consumoTotal.get(id) ?? 0) / noches;
+  const redondear = (i: InsumoBase, c: number) => (i.unidad === "u" ? Math.round(c) : Math.round(c / 10) * 10);
+
+  // ----- calendario: conteo inicial, compras (martes y viernes), mermas y conteos (lunes) -----
+  type Evento = { t: number; tipo: "inicial" | "compra" | "merma" | "conteo"; diasHastaProxima?: number; ultimaSemana?: boolean };
+  const eventos: Evento[] = [{ t: instante(fecha0, 15 * 60), tipo: "inicial" }];
+  for (let d = 0; d <= noches; d++) {
+    const fecha = sumarDias(fecha0, d);
+    const dia = new Date(`${fecha}T12:00:00Z`).getUTCDay();
+    const ultimaSemana = noches - d <= 7;
+    if (dia === 2 || dia === 5) eventos.push({ t: instante(fecha, 15 * 60 + 30), tipo: "compra", diasHastaProxima: dia === 2 ? 3 : 4, ultimaSemana });
+    if (dia === 1 && d > 3) eventos.push({ t: instante(fecha, 16 * 60), tipo: "conteo" });
+    for (let k = 0; k < 2; k++) if (chance(0.35)) eventos.push({ t: instante(fecha, entero(17 * 60, 19 * 60)), tipo: "merma" });
+  }
+  const ahora = Date.now();
+
+  // ----- simulación en orden -----
+  const stock = new Map<number, number>(compra.map((i) => [i.id, 0]));
+  const compras: { clave: string; proveedor: string; fecha: string; t: number; total: number }[] = [];
+  const conteos: { clave: string; t: number; nota: string }[] = [];
+  type Paso = { t: number; mov?: Mov; ev?: Evento };
+  const pasos: Paso[] = [
+    ...movs.map((m) => ({ t: m.t, mov: m })),
+    ...eventos.filter((e) => e.t < ahora).map((e) => ({ t: e.t, ev: e })),
+  ].sort((a, b) => a.t - b.t);
+  const salida: Mov[] = [];
+  const MERMAS: [string, string, number, number][] = [
+    ["carnes", "Se quemó", 100, 300],
+    ["verduras", "Venció", 200, 700],
+    ["panes", "Venció", 2, 6],
+    ["papas", "Se cayó", 300, 900],
+    ["lacteos", "Venció", 2, 8],
+  ];
+
+  for (const paso of pasos) {
+    if (paso.mov) {
+      stock.set(paso.mov.insumo_id, (stock.get(paso.mov.insumo_id) ?? 0) + paso.mov.cantidad);
+      salida.push(paso.mov);
+      continue;
+    }
+    const ev = paso.ev!;
+    if (ev.tipo === "inicial" || ev.tipo === "conteo") {
+      const clave = `conteo-${ev.t}`;
+      conteos.push({ clave, t: ev.t, nota: ev.tipo === "inicial" ? "Conteo inicial (prueba)" : "Conteo del lunes (prueba)" });
+      for (const i of compra) {
+        const teorico = stock.get(i.id) ?? 0;
+        let contado: number;
+        if (ev.tipo === "inicial") contado = redondear(i, porDia(i.id) * entre(3, 6) + (i.cantidad_compra ?? 0));
+        else if (PERECEDEROS.has(i.categoria)) contado = Math.max(0, redondear(i, Math.max(0, teorico) * (1 - entre(0, 0.035))));
+        else contado = Math.max(0, Math.round(teorico) - (chance(0.3) ? entero(1, 2) : 0));
+        const cantidad = ev.tipo === "inicial" ? contado - i.stock : contado - teorico;
+        stock.set(i.id, contado);
+        salida.push({ t: ev.t, insumo_id: i.id, tipo: ev.tipo, cantidad: Math.round(cantidad * 1000) / 1000, conteo: clave });
+      }
+    } else if (ev.tipo === "compra") {
+      const porProveedor = new Map<string, Mov[]>();
+      for (const i of compra) {
+        if (!i.cantidad_compra || porDia(i.id) <= 0) continue;
+        if (ev.ultimaSemana && i.nombre === SIN_REPONER_AL_FINAL) continue;
+        const falta = porDia(i.id) * (ev.diasHastaProxima! + 2) - Math.max(0, stock.get(i.id) ?? 0);
+        if (falta <= 0) continue;
+        const paquetes = Math.ceil(falta / i.cantidad_compra);
+        const proveedor = PROVEEDOR_DE[i.categoria] ?? PROVEEDOR_DE.otros;
+        const lista = porProveedor.get(proveedor) ?? [];
+        lista.push({ t: ev.t, insumo_id: i.id, tipo: "compra", cantidad: paquetes * i.cantidad_compra, total: paquetes * (i.costo_compra ?? 0) });
+        porProveedor.set(proveedor, lista);
+      }
+      let k = 0;
+      for (const [proveedor, lista] of porProveedor) {
+        const t = ev.t + k++ * 60_000; // un minuto entre proveedor y proveedor
+        const clave = `compra-${t}`;
+        compras.push({ clave, proveedor, fecha: new Date(t - 3 * 3_600_000).toISOString().slice(0, 10), t, total: lista.reduce((s, m) => s + (m.total ?? 0), 0) });
+        for (const m of lista) {
+          stock.set(m.insumo_id, (stock.get(m.insumo_id) ?? 0) + m.cantidad);
+          salida.push({ ...m, t, compra: clave });
+        }
+      }
+    } else {
+      const [categoria, motivo, min, max] = MERMAS[entero(0, MERMAS.length - 1)];
+      const opciones = compra.filter((i) => i.categoria === categoria && (stock.get(i.id) ?? 0) > max);
+      if (opciones.length === 0) continue;
+      const i = opciones[entero(0, opciones.length - 1)];
+      const cantidad = i.unidad === "u" ? entero(min, max) : Math.round(entre(min, max) / 10) * 10;
+      stock.set(i.id, (stock.get(i.id) ?? 0) - cantidad);
+      salida.push({ t: ev.t, insumo_id: i.id, tipo: "merma", cantidad: -cantidad, motivo: `${motivo} (prueba)` });
+    }
+  }
+
+  // ----- guardar: primero conteos y compras, después los movimientos en orden -----
+  const idConteo = new Map<string, number>();
+  for (const c of conteos) {
+    const res = await db.from("conteos").insert({ nota: c.nota, es_prueba: true, creado_en: new Date(c.t).toISOString() }).select("id").single();
+    if (res.error) fallar("No se pudo guardar un conteo", res.error);
+    idConteo.set(c.clave, res.data.id as number);
+  }
+  const idCompra = new Map<string, number>();
+  for (let i = 0; i < compras.length; i += 100) {
+    const tanda = compras.slice(i, i + 100);
+    const res = await db
+      .from("compras")
+      .insert(tanda.map((c) => ({ proveedor: c.proveedor, fecha: c.fecha, total: c.total, es_prueba: true, creado_en: new Date(c.t).toISOString() })))
+      .select("id, creado_en");
+    if (res.error) fallar("No se pudieron guardar las compras", res.error);
+    const porHora = new Map(res.data.map((r) => [Date.parse(r.creado_en as string), r.id as number]));
+    for (const c of tanda) idCompra.set(c.clave, porHora.get(c.t) ?? fallar("No se encontró una compra recién guardada"));
+  }
+
+  let guardados = 0;
+  for (let i = 0; i < salida.length; i += 500) {
+    const tanda = salida.slice(i, i + 500).map((m) => ({
+      insumo_id: m.insumo_id,
+      tipo: m.tipo,
+      cantidad: m.cantidad,
+      costo_unitario: m.tipo === "compra" && m.total !== undefined ? m.total / m.cantidad : null,
+      pedido_id: m.pedido_id ?? null,
+      compra_id: m.compra ? idCompra.get(m.compra) : null,
+      conteo_id: m.conteo ? idConteo.get(m.conteo) : null,
+      motivo: m.motivo ?? null,
+      es_prueba: true,
+      creado_en: new Date(m.t).toISOString(),
+      creado_por: null,
+    }));
+    const res = await db.from("movimientos_stock").insert(tanda);
+    if (res.error) fallar("No se pudieron guardar los movimientos", res.error);
+    guardados += tanda.length;
+    process.stdout.write(`\r  ${guardados} de ${salida.length} movimientos…`);
+  }
+
+  // ----- mínimos (4 días de consumo) y proveedores de ejemplo -----
+  for (const i of compra) {
+    const d = porDia(i.id);
+    const minimo = d > 0 ? (i.unidad === "u" ? Math.ceil(d * 4) : Math.ceil((d * 4) / 100) * 100) : null;
+    const res = await db.from("insumos").update({ stock_minimo: minimo, proveedor: PROVEEDOR_DE[i.categoria] ?? PROVEEDOR_DE.otros }).eq("id", i.id);
+    if (res.error) fallar("No se pudieron guardar los mínimos", res.error);
+  }
+
+  // ----- control: lo simulado tiene que coincidir con lo que calculó la base -----
+  const final = await db.from("insumos").select("id, stock").eq("tipo", "compra");
+  const distintos = (final.data ?? []).filter((f) => Math.abs(Number(f.stock) - (stock.get(f.id as number) ?? 0)) > 0.01).length;
+  const cuantos = (tipo: string) => salida.filter((m) => m.tipo === tipo).length;
+  console.log(
+    `\n✔ Stock de prueba: ${conteos.length} conteos, ${compras.length} compras, ${cuantos("merma")} mermas y ${cuantos("venta")} descuentos por pedidos.`,
+  );
+  console.log(distintos === 0 ? "  El stock que calculó la base coincide con la simulación." : `  ⚠ ${distintos} insumos no coinciden con la simulación.`);
+  console.log(`  "${SIN_REPONER_AL_FINAL}" no se repuso la última semana: los productos que lo llevan quedan agotados solos.`);
+}
+
+// =========================================================
+// 4) Borrar todo lo de prueba
 // =========================================================
 
 async function borrarPrueba() {
+  // Stock de prueba (si ya se corrió 0007_stock.sql): movimientos, compras y conteos.
+  const movimientos = await db.from("movimientos_stock").delete({ count: "exact" }).eq("es_prueba", true);
+  if (!movimientos.error) {
+    await db.from("compras").delete().eq("es_prueba", true);
+    await db.from("conteos").delete().eq("es_prueba", true);
+    // Cada insumo vuelve a como estaba: si no le quedan movimientos reales, queda "sin contar".
+    const insumos = await db.from("insumos").select("id, proveedor").eq("tipo", "compra");
+    for (const i of insumos.data ?? []) {
+      const ultimo = await db
+        .from("movimientos_stock")
+        .select("stock_despues")
+        .eq("insumo_id", i.id)
+        .not("stock_despues", "is", null)
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const cambios: Record<string, unknown> = ultimo.data ? { stock: ultimo.data.stock_despues } : { stock: 0, controla_stock: false };
+      if (String(i.proveedor ?? "").endsWith("(prueba)")) Object.assign(cambios, { proveedor: null, stock_minimo: null });
+      await db.from("insumos").update(cambios).eq("id", i.id);
+    }
+    const recalculo = await db.rpc("recalcular_agotados", { p_insumo_id: null });
+    if (recalculo.error) {
+      await db.from("productos").update({ agotado_por_stock: false }).eq("agotado_por_stock", true);
+      await db.from("extras").update({ agotado_por_stock: false }).eq("agotado_por_stock", true);
+    }
+    console.log(`✔ Borrados ${movimientos.count ?? 0} movimientos de stock de prueba (y sus compras y conteos).`);
+  }
   const pedidos = await db.from("pedidos").delete({ count: "exact" }).eq("es_prueba", true);
   if (pedidos.error) fallar("No se pudieron borrar los pedidos de prueba", pedidos.error);
   const repartidores = await db.from("repartidores").delete({ count: "exact" }).like("nombre", "% (prueba)").eq("activo", false);
@@ -413,8 +731,9 @@ async function borrarPrueba() {
 const orden = process.argv[2];
 if (orden === "insumos") await cargarInsumos();
 else if (orden === "pedidos") await cargarPedidos(Number(process.argv[3] ?? 60));
+else if (orden === "stock") await cargarStock();
 else if (orden === "borrar") await borrarPrueba();
 else {
-  console.log("Uso: npx -y tsx --env-file=.env scripts/datos-prueba.mts [insumos | pedidos | borrar]");
+  console.log("Uso: npx -y tsx --env-file=.env scripts/datos-prueba.mts [insumos | pedidos | stock | borrar]");
   process.exit(1);
 }
