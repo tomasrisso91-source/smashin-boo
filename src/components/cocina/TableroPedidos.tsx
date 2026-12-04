@@ -13,6 +13,7 @@ import {
   Plus,
   Printer,
   Settings,
+  Sparkles,
   Undo2,
   WifiOff,
   X,
@@ -58,6 +59,8 @@ import {
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ICONO_ESTACION } from "@/components/ui/iconos";
 import { ComandaImpresion } from "./ComandaImpresion";
+import { StickerImpresion } from "./StickerImpresion";
+import { elegirSticker, type Sticker } from "@/lib/stickers";
 import { GestionRepartidores } from "./GestionRepartidores";
 import { PanelAgotados } from "./PanelAgotados";
 import { PanelMostrador } from "./PanelMostrador";
@@ -113,6 +116,9 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
   const [errorCambio, setErrorCambio] = useState<string | null>(null);
   const [sonidoActivo, setSonidoActivo] = useState(false);
   const [aImprimir, setAImprimir] = useState<PedidoCocina | null>(null);
+  // Sticker sorpresa: se imprime por el mismo camino que la comanda.
+  const [stickerAImprimir, setStickerAImprimir] = useState<Sticker | null>(null);
+  const stickersRecientes = useRef<string[]>([]); // para no repetir los últimos 10
   const minutoActual = useMinutoActual();
   const [formato, elegirFormato] = useFormatoImpresion();
   const [repartidores, setRepartidores] = useState<RepartidorCocina[]>([]);
@@ -408,9 +414,12 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
   // Medimos cuánto ocupa la comanda y armamos el tamaño de página:
   // en rollo térmico el ticket sale con el largo justo, sin papel en blanco.
   useEffect(() => {
-    if (!aImprimir) return;
+    if (!aImprimir && !stickerAImprimir) return;
     const estiloPagina = document.createElement("style");
-    const terminar = () => setAImprimir(null);
+    const terminar = () => {
+      setAImprimir(null);
+      setStickerAImprimir(null);
+    };
     window.addEventListener("afterprint", terminar, { once: true });
 
     const espera = window.setTimeout(() => {
@@ -426,9 +435,15 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       window.removeEventListener("afterprint", terminar);
       estiloPagina.remove();
     };
-  }, [aImprimir, formato]);
+  }, [aImprimir, stickerAImprimir, formato]);
 
   // ---------- acciones ----------
+  function imprimirSticker() {
+    const sticker = elegirSticker(Math.random, stickersRecientes.current);
+    stickersRecientes.current = [sticker.personaje, ...stickersRecientes.current].slice(0, 10);
+    setStickerAImprimir(sticker);
+  }
+
   async function cambiar(pedido: PedidoCocina, cambios: CambiosPedido) {
     // Anti doble toque: la tarjeta salta a la columna siguiente al instante y la de abajo
     // sube a su lugar, así que un segundo toque sin querer caería sobre OTRO pedido.
@@ -586,6 +601,15 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
             className="boton boton-fantasma"
           >
             <CircleHelp size={18} /> ¿Cómo se usa?
+          </button>
+          <button
+            type="button"
+            onClick={imprimirSticker}
+            disabled={aImprimir !== null || stickerAImprimir !== null}
+            className="boton boton-fantasma"
+            title="Imprime un sticker de un personaje al azar, para regalar con el pedido"
+          >
+            <Sparkles size={18} /> Sticker sorpresa
           </button>
           {hayPractica && (
             <button type="button" onClick={() => void terminarPractica()} className="boton boton-fantasma">
@@ -781,6 +805,8 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       )}
 
       {aImprimir && createPortal(<ComandaImpresion pedido={aImprimir} formato={formato} />, document.body)}
+      {!aImprimir && stickerAImprimir &&
+        createPortal(<StickerImpresion sticker={stickerAImprimir} formato={formato} />, document.body)}
     </div>
   );
 }

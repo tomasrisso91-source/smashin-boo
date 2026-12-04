@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 640" preserveAspectRatio="none">
+  <!-- Aura de ki Fase 3 / Nivel Dios. Fase 2: borrar las chispas (<g fill="#ffe27a">) y cambiar el rosa de "afuera" por #ffc531. Fase 1: además borrar los rayos (<g stroke="#7fd8ff">) y bajar la opacidad del grupo a .6 -->
+      <defs>
+        <linearGradient id="afuera" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#ffc531" stop-opacity=".9"/>
+          <stop offset=".55" stop-color="#fa71ab" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#fa71ab" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="adentro" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#fff6cc" stop-opacity="1"/>
+          <stop offset=".5" stop-color="#ffc531" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#ffc531" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="fundido" x1="0" y1="0" x2="0" y2="1">
+          <stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+        </linearGradient>
+        <mask id="m"><rect width="1080" height="640" fill="url(#fundido)"/></mask>
+        <filter id="b6"><feGaussianBlur stdDeviation="6"/></filter>
+        <filter id="b3"><feGaussianBlur stdDeviation="3"/></filter>
+      </defs>
+      <g mask="url(#m)">
+        <path filter="url(#b6)" fill="url(#afuera)" d="M170 640 C140 470 220 410 215 270 C270 370 300 260 330 120 C370 250 405 200 435 30 C470 190 510 160 540 0 C570 160 610 190 645 30 C675 200 710 250 750 120 C780 260 810 370 865 270 C860 410 940 470 910 640Z"/>
+        <path filter="url(#b3)" fill="url(#adentro)" d="M260 640 C240 500 300 450 300 340 C340 410 370 330 395 220 C420 320 450 290 475 150 C500 270 525 250 540 110 C555 250 580 270 605 150 C630 290 660 320 685 220 C710 330 740 410 780 340 C780 450 840 500 820 640Z"/>
+      </g>
+      <g stroke="#7fd8ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".95">
+        <path d="M250 430 272 385 254 362 282 305"/>
+        <path d="M835 450 808 400 830 372 802 315"/>
+        <path d="M395 190 412 150 398 128 420 82"/>
+      </g>
+      <g fill="#ffe27a">
+        <circle cx="360" cy="120" r="7"/><circle cx="720" cy="90" r="6"/><circle cx="650" cy="40" r="4"/><circle cx="300" cy="230" r="4"/>
+      </g>
+    </svg>

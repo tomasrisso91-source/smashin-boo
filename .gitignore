@@ -46,3 +46,6 @@ next-env.d.ts
 # Recorrido en el navegador (Playwright): capturas de las pruebas fallidas
 /test-results/
 /playwright-report/
+
+# piezas de marca generadas con la skill marca-smashing-buu (imágenes, no código)
+/piezas/
