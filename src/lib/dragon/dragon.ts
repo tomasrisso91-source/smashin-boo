@@ -11,7 +11,8 @@
 
 import { DRAGON_CABEZA_SVG } from "./cabeza-svg";
 
-const DRAGON_DURACION = 1900; // milisegundos que dura el vuelo
+const DURACION_LARGA = 1900; // milisegundos del primer vuelo (con la vuelta en el aire)
+const DURACION_CORTA = 1300; // vuelos siguientes: directos, para no hacer esperar
 const DRAGON_SEGMENTOS = 48; // cantidad de "anillos" del cuerpo
 const DRAGON_SEPARACION = 0.0075; // distancia (en tiempo) entre anillos
 // Las chispas y líneas se crean cada este tiempo (y no en cada cuadro):
@@ -31,7 +32,12 @@ export interface OpcionesDragon {
   cantidad?: number;
   /** Se ejecuta cuando el dragón llega al carrito. */
   alLlegar?: () => void;
+  /** El botón presionado: si está en una tarjeta con aura de ki, el aura estalla. */
+  elementoOrigen?: HTMLElement;
 }
+
+/** Cuántos dragones volaron desde que se abrió la página. */
+let vuelosHechos = 0;
 
 /**
  * El vuelo que está en el aire, si hay uno.
@@ -82,23 +88,24 @@ function crearEfimero(capa: HTMLElement, clase: string, punto: Punto): HTMLDivEl
 }
 
 // Crea la función que da la posición del dragón en el instante t (0 a 1).
-// Es una curva Bézier con un "loop" (vuelta en el aire) en el medio.
-function crearRecorrido(inicio: Punto, fin: Punto): (t: number) => Punto {
+// Es una curva Bézier; el primer vuelo además tiene un "loop" (vuelta en el aire).
+// "fin" se puede actualizar durante el vuelo (si el botón se movió) y la curva lo sigue.
+function crearRecorrido(inicio: Punto, fin: Punto, conLoop: boolean): (t: number) => Punto {
   const ancho = window.innerWidth;
   const alto = window.innerHeight;
   const lado = inicio.x < ancho / 2 ? 1 : -1;
 
   const p1 = { x: limitar(inicio.x - lado * 220, 60, ancho - 60), y: limitar(inicio.y - 320, 80, alto) };
-  const p2 = { x: limitar(fin.x - 260, 60, ancho - 60), y: limitar(fin.y + 380, 0, alto - 40) };
   const radioLoop = Math.min(90, ancho * 0.12);
 
   return (t) => {
+    const p2 = { x: limitar(fin.x - 260, 60, ancho - 60), y: limitar(fin.y + 380, 0, alto - 40) };
     const u = 1 - t;
     let x = u * u * u * inicio.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * fin.x;
     let y = u * u * u * inicio.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * fin.y;
 
     // loop entre t = 0.30 y t = 0.62
-    if (t > 0.3 && t < 0.62) {
+    if (conLoop && t > 0.3 && t < 0.62) {
       const v = (t - 0.3) / 0.32;
       const angulo = v * Math.PI * 2;
       x += radioLoop * Math.sin(angulo) * lado;
@@ -162,6 +169,19 @@ function confirmarSinMovimiento(destino: HTMLElement, cantidad: number) {
   setTimeout(() => capa.remove(), 1500);
 }
 
+/** Si el botón está en una tarjeta con aura de ki, el aura da un estallido (el ki se vuelve dragón). */
+function estallarAura(elementoOrigen?: HTMLElement) {
+  const aura = elementoOrigen?.closest(".producto")?.querySelector<HTMLElement>(".ki");
+  if (!aura) return;
+  reiniciarClase(aura, "ki--estallido");
+  setTimeout(() => aura.classList.remove("ki--estallido"), 600);
+}
+
+/** Vibración cortita (solo en celulares que la permiten, como los Android). */
+function vibrar() {
+  navigator.vibrate?.(12);
+}
+
 /** Un dragón ya vuela: solo marcamos el toque con una onda en el botón presionado. */
 function marcarToque(rectOrigen: DOMRect) {
   const capa = crearCapa();
@@ -189,6 +209,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
   // "Reducir movimiento": confirmación quieta, sin dragón.
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     confirmarSinMovimiento(botonCarrito, cantidad);
+    vibrar();
     opciones.alLlegar?.();
     return;
   }
@@ -198,6 +219,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
     vueloActual.cantidad += cantidad;
     if (opciones.alLlegar) vueloActual.alLlegar.push(opciones.alLlegar);
     marcarToque(rectOrigen);
+    estallarAura(opciones.elementoOrigen);
     return;
   }
 
@@ -208,7 +230,13 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
   const fin = centroDe(destino.getBoundingClientRect());
   const inicio = centroDe(rectOrigen);
 
+  // El primer vuelo es el "show" completo; los siguientes, más cortos y sin vuelta.
+  const primerVuelo = vuelosHechos === 0;
+  vuelosHechos++;
+  const duracion = primerVuelo ? DURACION_LARGA : DURACION_CORTA;
+
   const capa = crearCapa();
+  estallarAura(opciones.elementoOrigen);
 
   // Carga de energía en el botón
   crearEfimero(capa, "dragon-onda dragon-onda--inicio", inicio);
@@ -248,7 +276,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
   carga.alt = "";
   capa.appendChild(carga);
 
-  const recorrido = crearRecorrido(inicio, fin);
+  const recorrido = crearRecorrido(inicio, fin, primerVuelo);
   let comienzo: number | null = null;
   let ultimoEfecto = 0;
 
@@ -260,7 +288,13 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
 
   function cuadro(ahora: number) {
     if (comienzo === null) comienzo = ahora;
-    const progreso = Math.min((ahora - comienzo) / DRAGON_DURACION, 1);
+    const progreso = Math.min((ahora - comienzo) / duracion, 1);
+
+    // Si la persona deslizó la pantalla, el botón "Mi pedido" pudo moverse: lo seguimos.
+    // (Se lee antes de mover nada en este cuadro, para no frenar al navegador.)
+    const destinoAhora = centroDe(destino.getBoundingClientRect());
+    fin.x = destinoAhora.x;
+    fin.y = destinoAhora.y;
     const t = suavizar(progreso);
 
     // Cabeza: posición actual y hacia dónde mira
@@ -321,6 +355,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
 
     // El botón "Mi pedido" se sacude con el impacto
     reiniciarClase(destino, "impacto");
+    vibrar();
 
     // El cielo queda libre para el próximo dragón
     vueloActual = null;

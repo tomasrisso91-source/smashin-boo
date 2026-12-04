@@ -103,7 +103,7 @@ Decisiones del dueño:
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"
-- [ ] Grupo 2 — lo vistoso: el aura estalla y se vuelve dragón, vuelo corto desde el 2.º producto, seguir al botón al deslizar, vibración en Android, chispas que suben en la Fase 3, aura que reacciona al toque
+- [x] Grupo 2 — lo vistoso: el aura estalla y se vuelve dragón, vuelo corto desde el 2.º producto, seguir al botón al deslizar, vibración en Android, chispas que suben en la Fase 3, aura que reacciona al toque
 - [ ] Grupo 3 — sonidos con Web Audio (sin archivos): vuelo, impacto tipo campanita, tic en las Fases, acorde al confirmar. **Decisión del dueño: arrancan prendidos**, volumen bajo y botón para silenciar en el encabezado
 
 ### Etapa 1 — detalle

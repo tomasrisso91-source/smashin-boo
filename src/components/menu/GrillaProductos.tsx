@@ -36,7 +36,7 @@ export function GrillaProductos({ productos, categorias, extras }: Props) {
       comentario: "",
       extras: [],
     });
-    lanzarDragon(origen, producto.imagen);
+    lanzarDragon(origen, producto.imagen, { elementoOrigen: evento.currentTarget });
   }
 
   if (productos.length === 0) {

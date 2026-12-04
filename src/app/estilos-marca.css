@@ -707,7 +707,8 @@ body {
     left: -8px;
     right: -8px;
     bottom: -3px;
-    height: var(--ki-alto);
+    /* --ki-carga sube cuando se toca el aura (ver "el aura reacciona" más abajo) */
+    height: calc(var(--ki-alto) * var(--ki-carga, 1));
     display: flex;
     justify-content: space-around;
     align-items: flex-end;
@@ -726,6 +727,50 @@ body {
     animation: aura-pulso var(--ki-vel) ease-in-out infinite alternate;
     /* el "respirar" lo hace la placa de video, sin redibujar el aura en cada cuadro */
     will-change: transform;
+    transition: height 0.3s ease, opacity 0.3s ease;
+}
+
+/* El aura reacciona: crece y se aviva al pasar el mouse por la tarjeta o el botón,
+   al tocarla en el celular, y queda más fuerte en la Fase elegida del menú.
+   (El hover solo en pantallas con mouse: en el celular quedaría "pegado".) */
+@media (hover: hover) {
+    .producto:hover .ki,
+    .nav__enlace.ki:hover {
+        --ki-carga: 1.18;
+    }
+
+    .producto:hover .ki__llamas,
+    .nav__enlace.ki:hover .ki__llamas {
+        opacity: 1;
+    }
+}
+
+.producto:active .ki,
+.nav__enlace.ki:active,
+.nav__enlace.ki.activo {
+    --ki-carga: 1.18;
+}
+
+.producto:active .ki__llamas,
+.nav__enlace.ki:active .ki__llamas,
+.nav__enlace.ki.activo .ki__llamas {
+    opacity: 1;
+}
+
+/* Estallido de ki al agregar desde la tarjeta: el aura se infla y brilla,
+   y de ahí sale el dragón (dragon.ts le pone la clase "ki--estallido") */
+.ki.ki--estallido .ki__llamas {
+    animation: ki-estallido 0.55s ease-out;
+}
+
+@keyframes ki-estallido {
+    0% { transform: scale(1); opacity: 0.8; }
+    30% {
+        transform: scale(1.3, 1.55);
+        opacity: 1;
+        filter: drop-shadow(0 0 10px var(--neon-ki)) brightness(1.6);
+    }
+    100% { transform: scale(1); opacity: 0.8; }
 }
 
 /* Aura fuera de la pantalla: se congela (LlamasKi.tsx le pone esta clase).
@@ -825,6 +870,34 @@ body {
 
 .ki--3 .ki__llamas i:nth-child(-n + 3) {
     display: block;
+}
+
+/* Fase 3: dos chispas doradas que suben desde el aura (los <i> 4 y 5) */
+.ki--3 .ki__llamas i:nth-child(n + 4) {
+    display: block;
+    inset: auto;
+    bottom: 48%; /* más abajo quedan tapadas por el fondo de la etiqueta */
+    left: 28%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #fff3c4;
+    filter: drop-shadow(0 0 3px var(--neon-ki));
+    -webkit-mask: none;
+    mask: none;
+    animation: chispa-ki 1.6s ease-out infinite;
+}
+
+.ki--3 .ki__llamas i:nth-child(5) {
+    left: 70%;
+    animation-duration: 1.9s;
+    animation-delay: -0.8s;
+}
+
+@keyframes chispa-ki {
+    0% { transform: translate(0, 0); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(3px, -26px); opacity: 0; }
 }
 
 .producto__categoria.ki--3 {
