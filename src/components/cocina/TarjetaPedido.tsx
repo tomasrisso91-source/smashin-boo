@@ -71,7 +71,7 @@ export function TarjetaPedido({
   const sinProductos = pedido.items.length === 0;
 
   function avanzar() {
-    if (!siguiente || sinProductos) return;
+    if (!siguiente) return; // (sin productos, el botón ya está deshabilitado)
     onCambiar({ estado: siguiente });
     if (pedido.estado === "nuevo") onImprimir();
   }

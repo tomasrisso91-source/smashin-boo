@@ -187,15 +187,17 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
   };
 }
 
+type IntentosPin = { fallidos: number; bloqueado: boolean };
+
 /**
  * PIN de reparto equivocados en la última hora (función de 0009_seguridad.sql).
  * Devuelve null si falla (por ejemplo, si todavía no se corrió ese SQL): así no rompe las demás alertas.
  */
-export async function traerIntentosPin(): Promise<{ fallidos: number; bloqueado: boolean } | null> {
+export async function traerIntentosPin(): Promise<IntentosPin | null> {
   const { data, error } = await supabaseNavegador().rpc("intentos_pin_recientes");
-  const fila = (data as { fallidos: number; bloqueado: boolean }[] | null)?.[0];
+  const fila = (data as IntentosPin[] | null)?.[0];
   if (error || !fila) return null;
-  return { fallidos: fila.fallidos, bloqueado: fila.bloqueado };
+  return fila;
 }
 
 /** Productos a la venta, con receta completa, cuyo food cost pasa el objetivo (para revisar el precio). */

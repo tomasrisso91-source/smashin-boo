@@ -99,6 +99,12 @@ function normalizarItems(entrada: unknown): ItemPedido[] {
 
 // ---------- la acción ----------
 
+/** Qué se le dice al cliente según qué freno saltó (lo decide registrar_envio_pedido en la base). */
+const MENSAJE_FRENO = {
+  telefono: "Ya tenés 3 pedidos esperando que el local los confirme. Si querés cambiar algo, escribinos por WhatsApp.",
+  conexion: "Se mandaron muchos pedidos desde esta conexión. Esperá unos minutos o escribinos por WhatsApp.",
+} as const;
+
 /**
  * Guarda el pedido. `totalVisto` es el total que el cliente vio en el botón:
  * si los precios o el envío cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
@@ -232,18 +238,8 @@ export async function crearPedido(
   });
   if (errorLimite) {
     console.error("crearPedido: no se pudo revisar el límite de pedidos", errorLimite);
-  } else if (frenado === "telefono") {
-    return {
-      ok: false,
-      errores: {},
-      mensaje: "Ya tenés 3 pedidos esperando que el local los confirme. Si querés cambiar algo, escribinos por WhatsApp.",
-    };
-  } else if (frenado === "conexion") {
-    return {
-      ok: false,
-      errores: {},
-      mensaje: "Se mandaron muchos pedidos desde esta conexión. Esperá unos minutos o escribinos por WhatsApp.",
-    };
+  } else if (frenado === "telefono" || frenado === "conexion") {
+    return { ok: false, errores: {}, mensaje: MENSAJE_FRENO[frenado as keyof typeof MENSAJE_FRENO] };
   }
 
   // 4) Guardar el pedido.

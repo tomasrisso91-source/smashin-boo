@@ -60,7 +60,7 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Otra sucursal: la puerta queda abierta (los SQL anotan qué agregar), pero hay datos de "una sola fila" (`configuracion`, ajustes, `latidos`) y el stock se guarda en `insumos`. Cuando haga falta: tabla `sucursales` y columna `sucursal_id` con 1 por defecto. Ahora no hace falta nada; solo evitar sumar más tablas de "una sola fila".
   - Copias de seguridad: el plan gratis de Supabase no las hace (punto 13). Con ventas reales en la base, conviene resolverlo antes del piloto.
 
-- [ ] **3. Revisión del código** — `code-review` hecho el 4/12/2026 sobre checkout, cocina y stock (buenas prácticas hechas; falta `simplify`). Hallazgos, pendientes de decisión:
+- [ ] **3. Revisión del código** — `code-review` hecho el 4/12/2026 sobre checkout, cocina y stock (buenas prácticas y `simplify` hechos). Hallazgos, pendientes de decisión:
   - ✅ Arreglado (botones deshabilitados con "Esperando los productos…"). Cocina: se puede aceptar un pedido mientras dice "Cargando productos…": no descuenta stock (y ya no lo hará) y la comanda sale vacía.
   - ✅ Arreglado (aviso aparte que queda hasta tocar "Entendido" o el próximo cambio que salga bien). Cocina: si falla guardar un cambio, el aviso de error se borra solo en la recarga siguiente y nadie se entera.
   - ✅ Arreglado (los activos van todos; de los terminados, los 200 más recientes). Cocina: la lista trae los primeros 300 pedidos de las últimas 12 h; en una noche muy grande, los más nuevos quedarían afuera (sin sonido).
@@ -78,6 +78,12 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - Bajo: `/admin` carga todas sus pestañas de entrada; se podrían cargar a demanda (`next/dynamic`). Hoy no pesa: no hay librerías grandes.
     - Para el punto 12 (SEO): faltan `robots.ts`, `sitemap.ts` y una imagen de vista previa de 1200×630.
   - Orden previsto: (`code-review`, después las de buenas prácticas y al final `simplify`). Prioridad: checkout, cocina y descuento de stock.
+  - **`simplify`** (4/12/2026, sobre los arreglos de los puntos 1 a 3):
+    - ✅ Hecho: la brecha del conteo usa `stock_descontado` (la regla queda solo en la base; de paso deja afuera pedidos viejos que nunca descontaron); cocina sin condiciones repetidas; mensajes del freno de pedidos en una tablita; cookies de reparto con las mismas reglas en un solo lugar; ingreso con PIN un poco más rápido; el PIN usa `soloNumeros()`.
+    - Pendiente (mediano, lleva SQL, coordinar con la otra sesión): guardar pedido y productos juntos con una función `crear_pedido` ("todo o nada"). Borra el "Esperando los productos…", la recarga cada 2 s y el borrado de emergencia.
+    - Pendiente (chico-mediano): una sola función para "falta correr el SQL" que mire el código del error, para Stock, Alertas, Gastos y Extras (hoy las tres últimas culpan al SQL ante errores de permisos).
+    - Pendiente (chico-mediano): si cambió el total, actualizar los precios del carrito con los que devuelve el servidor (hoy el resumen sigue con los viejos).
+    - Pendiente (chico, cuando la otra sesión suelte `estilos-marca.css`): el `margin-top: auto` de `.producto__boton` solo dentro de la tarjeta; sacar los parches de error.tsx, not-found.tsx y ModalProducto.
 - [ ] **4. Pruebas automáticas** (`testing-strategy` + `playwright-cli`):
   - precios con extras;
   - horarios en hora argentina;

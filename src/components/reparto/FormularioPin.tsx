@@ -3,6 +3,7 @@
 import { useState, useTransition, type SubmitEvent } from "react";
 import { ingresarConPin } from "@/app/reparto/acciones";
 import { LARGO_PIN } from "@/lib/reparto/pin";
+import { soloNumeros } from "@/lib/checkout";
 
 // Ingreso del repartidor con su PIN (LARGO_PIN números).
 export function FormularioPin() {
@@ -36,7 +37,7 @@ export function FormularioPin() {
           autoComplete="off"
           aria-label={`PIN de ${LARGO_PIN} números`}
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, LARGO_PIN))}
+          onChange={(e) => setPin(soloNumeros(e.target.value).slice(0, LARGO_PIN))}
           className="rounded-xl border-2 border-ki/40 bg-fondo-2 py-4 text-center font-titulos text-3xl tracking-[0.4em] outline-none focus:border-ki"
         />
 

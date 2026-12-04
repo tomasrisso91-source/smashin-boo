@@ -29,8 +29,25 @@ function cifrar(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+/** Una llave nueva al azar (para la sesión o para el celular de confianza). */
+function nuevaLlave(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+// Las dos cookies de reparto usan las mismas reglas de seguridad: así no quedan distintas.
+const RUTA_COOKIES = "/reparto";
+function opcionesCookie(expira: Date) {
+  return {
+    httpOnly: true, // el JavaScript de la página no la puede leer
+    secure: process.env.NODE_ENV === "production", // en el sitio real, solo por https
+    sameSite: "lax" as const,
+    path: RUTA_COOKIES,
+    expires: expira,
+  };
+}
+
 export async function crearSesion(repartidorId: string) {
-  const token = randomBytes(32).toString("base64url");
+  const token = nuevaLlave();
   const expira = new Date(Date.now() + HORAS_SESION * 3_600_000);
 
   const { error } = await supabaseAdmin()
@@ -38,13 +55,7 @@ export async function crearSesion(repartidorId: string) {
     .insert({ token_hash: cifrar(token), repartidor_id: repartidorId, expira_en: expira.toISOString() });
   if (error) throw new Error("No se pudo crear la sesión");
 
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/reparto",
-    expires: expira,
-  });
+  (await cookies()).set(COOKIE, token, opcionesCookie(expira));
 }
 
 /** El repartidor de esta sesión, o null si no hay sesión válida. */
@@ -78,38 +89,33 @@ export async function dispositivoActual(): Promise<string | null> {
 export async function recordarDispositivo(repartidorId: string) {
   const almacen = await cookies();
   const tokenActual = almacen.get(COOKIE_DISPOSITIVO)?.value;
-  let token: string | null = null;
 
+  let yaEraDeConfianza = false;
   if (tokenActual) {
     const { data } = await supabaseAdmin()
       .from("dispositivos_reparto")
       .update({ repartidor_id: repartidorId, usado_en: new Date().toISOString() })
       .eq("token_hash", cifrar(tokenActual))
       .select("token_hash");
-    if (data && data.length > 0) token = tokenActual; // ya era de confianza
+    yaEraDeConfianza = (data?.length ?? 0) > 0;
   }
 
+  // Si ya era de confianza se sigue usando su llave; si no, se crea una nueva.
+  let token = yaEraDeConfianza ? tokenActual : undefined;
   if (!token) {
-    const nuevo = randomBytes(32).toString("base64url");
+    token = nuevaLlave();
     const { error } = await supabaseAdmin()
       .from("dispositivos_reparto")
-      .insert({ token_hash: cifrar(nuevo), repartidor_id: repartidorId });
+      .insert({ token_hash: cifrar(token), repartidor_id: repartidorId });
     // Si falla, el repartidor igual entra: solo que el celular no queda de confianza.
     if (error) {
       console.error("recordarDispositivo: no se pudo guardar el celular", error);
       return;
     }
-    token = nuevo;
   }
 
   // Se vuelve a guardar la cookie para que sus 60 días cuenten desde hoy.
-  almacen.set(COOKIE_DISPOSITIVO, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/reparto",
-    expires: new Date(Date.now() + DIAS_DISPOSITIVO * 86_400_000),
-  });
+  almacen.set(COOKIE_DISPOSITIVO, token, opcionesCookie(new Date(Date.now() + DIAS_DISPOSITIVO * 86_400_000)));
 }
 
 export async function cerrarSesion() {
@@ -118,7 +124,7 @@ export async function cerrarSesion() {
   if (token) {
     await supabaseAdmin().from("sesiones_reparto").delete().eq("token_hash", cifrar(token));
   }
-  almacen.delete({ name: COOKIE, path: "/reparto" });
+  almacen.delete({ name: COOKIE, path: RUTA_COOKIES });
   // Aprovechamos para limpiar sesiones vencidas de todos.
   await supabaseAdmin().from("sesiones_reparto").delete().lt("expira_en", new Date().toISOString());
 }

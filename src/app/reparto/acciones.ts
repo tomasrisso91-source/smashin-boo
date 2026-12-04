@@ -45,8 +45,8 @@ export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
     return { ok: false, mensaje: "PIN incorrecto." };
   }
 
-  await crearSesion(fila.id_repartidor);
-  await recordarDispositivo(fila.id_repartidor);
+  // Son independientes (cada una guarda su cookie): se hacen a la vez.
+  await Promise.all([crearSesion(fila.id_repartidor), recordarDispositivo(fila.id_repartidor)]);
   refresh();
   return { ok: true };
 }

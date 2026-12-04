@@ -113,16 +113,14 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
 
     async function recargar() {
       const desde = new Date(Date.now() - HORAS_TERMINADOS * 3_600_000).toISOString();
-      const estadosActivos = `(${ESTADOS_ACTIVOS.join(",")})`;
+      const pedidosConProductos = () => supabase.from("pedidos").select("*, pedido_items(*)");
       // Dos consultas: los activos van TODOS (son los que importan y nunca son muchos);
       // de los terminados, los más recientes. Así, en una noche enorme no queda afuera
       // justo un pedido nuevo (antes había un tope de 300 contando desde el más viejo).
       const [activos, terminados] = await Promise.all([
-        supabase.from("pedidos").select("*, pedido_items(*)").filter("estado", "in", estadosActivos),
-        supabase
-          .from("pedidos")
-          .select("*, pedido_items(*)")
-          .not("estado", "in", estadosActivos)
+        pedidosConProductos().in("estado", ESTADOS_ACTIVOS),
+        pedidosConProductos()
+          .not("estado", "in", `(${ESTADOS_ACTIVOS.join(",")})`)
           .gte("creado_en", desde)
           .order("creado_en", { ascending: false })
           .limit(MAXIMO_TERMINADOS),
@@ -354,12 +352,14 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
       .update(fila)
       .eq("id", pedido.id)
       .select("id");
-    if (error || !data || data.length === 0) {
-      setErrorCambio(`No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`);
-    } else {
-      setErrorCambio(null);
-    }
-    if (!error && data && data.length > 0 && cambios.motivoCancelacion !== undefined) {
+    // Si RLS no deja cambiar el pedido, no hay error pero tampoco vuelve ninguna fila.
+    const guardado = !error && data !== null && data.length > 0;
+    setErrorCambio(
+      guardado
+        ? null
+        : `No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`,
+    );
+    if (guardado && cambios.motivoCancelacion !== undefined) {
       // El motivo va aparte: si falla (ej.: falta el SQL de métricas), la cancelación igual queda hecha.
       await supabaseNavegador()
         .from("pedidos")
