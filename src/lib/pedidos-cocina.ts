@@ -50,9 +50,9 @@ export interface PedidoCocina {
 export type OrigenPedido = "tienda" | "mostrador" | "telefono";
 
 export const NOMBRE_ORIGEN: Record<OrigenPedido, string> = {
-  tienda: "🌐 Tienda",
-  mostrador: "🧾 Mostrador",
-  telefono: "📞 Teléfono",
+  tienda: "Tienda",
+  mostrador: "Mostrador",
+  telefono: "Teléfono",
 };
 
 /** Lo que se puede cambiar de un pedido desde el panel de cocina. */

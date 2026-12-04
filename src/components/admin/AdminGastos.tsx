@@ -1,5 +1,23 @@
 "use client";
 
+import {
+  CalendarDays,
+  ChartLine,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  FlaskConical,
+  Pause,
+  Pencil,
+  Play,
+  Receipt,
+  Repeat,
+  Scale,
+  Target,
+  Trash2,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -34,10 +52,11 @@ import {
   type MesRentabilidad,
   type ResultadoMes,
 } from "@/lib/rentabilidad";
+import { ICONO_GASTO, IconoAgregar } from "@/components/ui/iconos";
 import { Aviso } from "./campos";
 import { FormularioGasto, type ValoresGasto } from "./gastos/FormularioGasto";
 import { Indicador, Seccion } from "./metricas/Graficos";
-import { claseBotonSecundario, hoyArgentina } from "./stock/comun";
+import { hoyArgentina } from "./stock/comun";
 
 // Gastos y ganancia (/admin → Gastos): cuánto se gana de verdad cada mes.
 //   ventas − mercadería − mermas − gastos = ganancia
@@ -154,10 +173,12 @@ export function AdminGastos() {
     <div className="flex flex-col gap-5">
       {/* ---------- Mes ---------- */}
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-titulos text-xl font-black">💵 Gastos y ganancia</h2>
+        <h2 className="flex items-center gap-2 font-titulos text-xl font-black">
+          <Wallet size={20} className="text-ki" /> Gastos y ganancia
+        </h2>
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={() => cambiarMes(-1)} className={`${claseBotonSecundario} py-1.5`} aria-label="Mes anterior">
-            ‹
+          <button type="button" onClick={() => cambiarMes(-1)} className="boton boton-borde boton-icono" aria-label="Mes anterior">
+            <ChevronLeft size={18} />
           </button>
           <span className="min-w-40 text-center font-titulos font-bold capitalize">
             {nombreMes(mes)}
@@ -167,10 +188,10 @@ export function AdminGastos() {
             type="button"
             onClick={() => cambiarMes(1)}
             disabled={enCurso}
-            className={`${claseBotonSecundario} py-1.5 disabled:opacity-40`}
+            className="boton boton-borde boton-icono"
             aria-label="Mes siguiente"
           >
-            ›
+            <ChevronRight size={18} />
           </button>
         </div>
       </div>
@@ -178,8 +199,9 @@ export function AdminGastos() {
       {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {hayPrueba && (
-        <p className="rounded-lg border border-ki/30 bg-ki/5 px-4 py-2 text-sm">
-          🧪 Este mes incluye gastos de prueba (se borran con el script de datos de prueba).
+        <p className="flex items-start gap-2 rounded-lg border border-ki/30 bg-ki/5 px-4 py-2 text-sm">
+          <FlaskConical size={16} className="mt-0.5 shrink-0 text-ki" />
+          Este mes incluye gastos de prueba (se borran con el script de datos de prueba).
         </p>
       )}
 
@@ -214,13 +236,16 @@ export function AdminGastos() {
           </div>
 
           {enCurso && resultadoProyectado && (
-            <p className="rounded-lg border border-ki/25 bg-fondo-2/60 px-4 py-3">
-              📅 <b>Si el mes sigue así</b>, cerrás con ventas de <b>{formatearPrecio(resultadoProyectado.ventas)}</b> y una{" "}
+            <p className="panel flex items-start gap-2 px-4 py-3">
+              <CalendarDays size={18} className="mt-0.5 shrink-0 text-ki" />
+              <span>
+                <b>Si el mes sigue así</b>, cerrás con ventas de <b>{formatearPrecio(resultadoProyectado.ventas)}</b> y una{" "}
               {resultadoProyectado.ganancia >= 0 ? "ganancia" : "pérdida"} de{" "}
               <b className={resultadoProyectado.ganancia >= 0 ? "text-green-300" : "text-rosa"}>
                 {formatearPrecio(Math.abs(resultadoProyectado.ganancia))}
               </b>
-              . <span className="text-texto-suave">(Los gastos no se estiran: se cuentan los que ya cargaste este mes.)</span>
+                . <span className="text-texto-suave">(Los gastos no se estiran: se cuentan los que ya cargaste este mes.)</span>
+              </span>
             </p>
           )}
 
@@ -228,6 +253,7 @@ export function AdminGastos() {
 
           {equilibrio && base && (
             <Seccion
+              icono={Target}
               titulo="Punto de equilibrio"
               ayuda={`Cuánto hay que vender por mes para pagar todos los gastos fijos (ni ganar ni perder).${textoEquilibrio}`}
             >
@@ -253,6 +279,7 @@ export function AdminGastos() {
 
       {/* ---------- Gastos del mes ---------- */}
       <Seccion
+        icono={Receipt}
         titulo={`Gastos de ${nombreMes(mes)}`}
         ayuda="Todo lo que se paga además de la mercadería (la mercadería ya se cuenta sola con el stock)."
       >
@@ -282,8 +309,8 @@ export function AdminGastos() {
             onCancelar={() => setEdicion(null)}
           />
         ) : (
-          <button type="button" onClick={() => setEdicion({ tipo: "gasto" })} className={`w-fit ${claseBotonSecundario}`}>
-            ➕ Cargar un gasto
+          <button type="button" onClick={() => setEdicion({ tipo: "gasto" })} className="boton boton-principal w-fit">
+            <IconoAgregar size={18} /> Cargar un gasto
           </button>
         )}
         <ListaGastos
@@ -346,11 +373,14 @@ function EstadoResultados({ resultado: r }: { resultado: ResultadoMes }) {
     { texto: r.ganancia >= 0 ? "Ganancia" : "Pérdida", monto: r.ganancia, signo: "=", fuerte: true },
   ];
   return (
-    <Seccion titulo="Estado de resultados" ayuda="Cómo se llega de lo que vendiste a lo que ganaste.">
+    <Seccion icono={Scale} titulo="Estado de resultados" ayuda="Cómo se llega de lo que vendiste a lo que ganaste.">
       {r.sinDatosDeMercaderia && (
-        <p className="text-sm text-rosa">
-          ⚠ Hubo ventas pero no hay datos de mercadería de este mes (el stock se empezó a llevar después, o faltan recetas). La ganancia
-          sale más alta de lo real.
+        <p className="flex items-start gap-2 text-sm text-rosa">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+          <span>
+            Hubo ventas pero no hay datos de mercadería de este mes (el stock se empezó a llevar después, o faltan recetas). La
+            ganancia sale más alta de lo real.
+          </span>
         </p>
       )}
       <table className="w-full text-left">
@@ -395,9 +425,10 @@ function BarraAvance({ actual, meta, enCurso }: { actual: number; meta: number; 
       <div className="h-3 overflow-hidden rounded-full bg-fondo" role="img" aria-label={`${Math.round((actual / meta) * 100)}% del punto de equilibrio`}>
         <div className={`h-full rounded-full ${llego ? "bg-green-400" : "bg-ki"}`} style={{ width: `${parte * 100}%` }} />
       </div>
-      <span className="text-sm">
+      <span className="flex items-center gap-1.5 text-sm">
+        {llego && <CircleCheck size={16} className="shrink-0 text-green-400" />}
         {llego
-          ? `✅ ${enCurso ? "Al ritmo de este mes lo superás" : "Lo superaste"} por ${formatearPrecio(actual - meta)}.`
+          ? `${enCurso ? "Al ritmo de este mes lo superás" : "Lo superaste"} por ${formatearPrecio(actual - meta)}.`
           : `${enCurso ? "Al ritmo de este mes llegás" : "Llegaste"} al ${Math.round((actual / meta) * 100)}%: faltan ${formatearPrecio(meta - actual)}.`}
       </span>
     </div>
@@ -420,11 +451,12 @@ function ListaGastos({
     <div className="flex flex-col gap-3">
       {grupos.map((grupo) => {
         const categoria = datosCategoria(grupo.categoria);
+        const Icono = ICONO_GASTO[categoria.id];
         return (
-          <div key={grupo.categoria} className="rounded-lg border border-ki/15">
-            <div className="flex items-center justify-between gap-3 border-b border-ki/15 bg-fondo/40 px-3 py-2 font-semibold">
-              <span>
-                {categoria.icono} {categoria.titulo}
+          <div key={grupo.categoria} className="rounded-lg border border-white/8">
+            <div className="flex items-center justify-between gap-3 border-b border-white/8 bg-fondo/40 px-3 py-2 font-semibold">
+              <span className="flex items-center gap-2">
+                <Icono size={16} className="shrink-0 text-ki" /> {categoria.titulo}
               </span>
               <span className="tabular-nums">{formatearPrecio(grupo.total)}</span>
             </div>
@@ -434,16 +466,18 @@ function ListaGastos({
                   <span className="w-12 text-texto-suave tabular-nums">{g.fecha.slice(8, 10)}/{g.fecha.slice(5, 7)}</span>
                   <span className="min-w-0 flex-1">
                     {g.descripcion}
-                    {g.recurrenteId !== null && <span className="ml-2 text-xs text-texto-suave">🔁 cada mes</span>}
-                    {g.tipo === "variable" && <span className="ml-2 text-xs text-texto-suave">variable</span>}
+                    {g.recurrenteId !== null && (
+                      <span className="chip ml-2 bg-white/5 align-middle text-texto-suave">
+                        <Repeat size={12} /> cada mes
+                      </span>
+                    )}
+                    {g.tipo === "variable" && <span className="chip ml-2 bg-white/5 align-middle text-texto-suave">variable</span>}
                   </span>
                   <span className={`tabular-nums ${g.monto === 0 ? "text-texto-suave line-through" : ""}`}>{formatearPrecio(g.monto)}</span>
-                  <button type="button" onClick={() => onEditar(g)} className="text-ki hover:underline">
-                    Editar
-                  </button>
-                  <button type="button" onClick={() => onBorrar(g)} className="text-rosa hover:underline">
-                    Borrar
-                  </button>
+                  <span className="flex gap-1">
+                    <BotonEditar etiqueta={`Editar ${g.descripcion}`} onClick={() => onEditar(g)} />
+                    <BotonBorrar etiqueta={`Borrar ${g.descripcion}`} onClick={() => onBorrar(g)} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -477,6 +511,7 @@ function Recurrentes({
   const editando = edicion?.tipo === "recurrente" ? edicion : null;
   return (
     <Seccion
+      icono={Repeat}
       titulo="Gastos que se repiten cada mes"
       ayuda="Alquiler, sueldos, internet… Se cargan solos el día que elijas. Si un mes cambia el monto (ej.: la luz), editalo en la lista de ese mes."
     >
@@ -495,8 +530,8 @@ function Recurrentes({
           onCancelar={() => onEditar(null)}
         />
       ) : (
-        <button type="button" onClick={() => onEditar({ tipo: "recurrente" })} className={`w-fit ${claseBotonSecundario}`}>
-          🔁 Agregar un gasto que se repite
+        <button type="button" onClick={() => onEditar({ tipo: "recurrente" })} className="boton boton-borde w-fit">
+          <IconoAgregar size={18} /> Agregar un gasto que se repite
         </button>
       )}
       {recurrentes.length === 0 ? (
@@ -506,12 +541,13 @@ function Recurrentes({
           <ul className="flex flex-col">
             {recurrentes.map((r) => {
               const categoria = datosCategoria(r.categoria);
+              const Icono = ICONO_GASTO[categoria.id];
               return (
                 <li
                   key={r.id}
                   className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ki/10 py-2 text-sm ${r.activo ? "" : "opacity-50"}`}
                 >
-                  <span aria-hidden>{categoria.icono}</span>
+                  <Icono size={16} className="shrink-0 text-ki" />
                   <span className="min-w-0 flex-1">
                     {r.descripcion}
                     <span className="ml-2 text-xs text-texto-suave">
@@ -520,15 +556,22 @@ function Recurrentes({
                     </span>
                   </span>
                   <span className="tabular-nums">{formatearPrecio(r.monto)}</span>
-                  <button type="button" onClick={() => onEditar({ tipo: "recurrente", recurrente: r })} className="text-ki hover:underline">
-                    Editar
-                  </button>
-                  <button type="button" onClick={() => void onPausar(r)} className="text-ki hover:underline">
-                    {r.activo ? "Pausar" : "Activar"}
-                  </button>
-                  <button type="button" onClick={() => onBorrar(r)} className="text-rosa hover:underline">
-                    Borrar
-                  </button>
+                  <span className="flex gap-1">
+                    <BotonEditar
+                      etiqueta={`Editar ${r.descripcion}`}
+                      onClick={() => onEditar({ tipo: "recurrente", recurrente: r })}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void onPausar(r)}
+                      className="boton boton-fantasma boton-chico"
+                      title={r.activo ? "Dejar de cargarlo cada mes" : "Volver a cargarlo cada mes"}
+                    >
+                      {r.activo ? <Pause size={16} /> : <Play size={16} />}
+                      {r.activo ? "Pausar" : "Activar"}
+                    </button>
+                    <BotonBorrar etiqueta={`Borrar ${r.descripcion}`} onClick={() => onBorrar(r)} />
+                  </span>
                 </li>
               );
             })}
@@ -547,7 +590,7 @@ function Historial({ meses, mesActual }: { meses: MesRentabilidad[]; mesActual: 
   const conDatos = meses.filter((m) => m.ventas > 0 || m.gastosFijos + m.gastosVariables > 0);
   if (conDatos.length < 2) return null;
   return (
-    <Seccion titulo="Últimos meses" ayuda="Para ver si la ganancia va para arriba o para abajo.">
+    <Seccion icono={ChartLine} titulo="Últimos meses" ayuda="Para ver si la ganancia va para arriba o para abajo.">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-texto-suave">
@@ -581,5 +624,29 @@ function Historial({ meses, mesActual }: { meses: MesRentabilidad[]; mesActual: 
         </table>
       </div>
     </Seccion>
+  );
+}
+
+// Botones chicos de solo ícono para cada fila de las listas.
+// `etiqueta` es lo que lee el lector de pantalla y lo que aparece al dejar el mouse encima.
+function BotonEditar({ etiqueta, onClick }: { etiqueta: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={etiqueta} title="Editar" className="boton boton-fantasma boton-chico boton-icono w-8">
+      <Pencil size={16} />
+    </button>
+  );
+}
+
+function BotonBorrar({ etiqueta, onClick }: { etiqueta: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={etiqueta}
+      title="Borrar"
+      className="boton boton-fantasma boton-chico boton-icono w-8 hover:text-rosa"
+    >
+      <Trash2 size={16} />
+    </button>
   );
 }

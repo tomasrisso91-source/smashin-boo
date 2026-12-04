@@ -1,5 +1,6 @@
 "use client";
 
+import { Ban, Check, PackageX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
@@ -126,13 +127,13 @@ export function PanelAgotados({ onCerrar }: { onCerrar: () => void }) {
   const agotados = (opciones ?? []).filter((o) => !o.disponible || o.sinStock).length;
 
   return (
-    <section className="mx-4 mt-4 rounded-xl border border-rosa/40 bg-fondo-2/80 p-4">
+    <section className="panel mx-4 mt-4 border-rosa/40 p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-titulos font-bold">
-          Agotados{agotados > 0 ? <span className="text-rosa"> ({agotados})</span> : null}
+        <h2 className="flex items-center gap-2 font-titulos font-bold">
+          <Ban size={20} className="text-rosa" /> Agotados{agotados > 0 ? <span className="text-rosa"> ({agotados})</span> : null}
         </h2>
-        <button type="button" onClick={onCerrar} className="text-texto-suave hover:text-texto" aria-label="Cerrar">
-          ✕
+        <button type="button" onClick={onCerrar} className="boton boton-fantasma boton-icono" aria-label="Cerrar">
+          <X size={20} />
         </button>
       </div>
       <p className="mt-1 text-sm text-texto-suave">
@@ -164,8 +165,20 @@ export function PanelAgotados({ onCerrar }: { onCerrar: () => void }) {
                   }`}
                 >
                   <span className={`font-semibold ${o.disponible ? "" : "line-through"}`}>{o.nombre}</span>
-                  <span className="text-xs">
-                    {!o.disponible ? "🚫 AGOTADO" : o.sinStock ? "📦 Sin stock (cargá la compra)" : "✔ A la venta"}
+                  <span className="flex items-center gap-1 text-xs">
+                    {!o.disponible ? (
+                      <>
+                        <Ban size={13} /> AGOTADO
+                      </>
+                    ) : o.sinStock ? (
+                      <>
+                        <PackageX size={13} /> Sin stock (cargá la compra)
+                      </>
+                    ) : (
+                      <>
+                        <Check size={13} className="text-green-400" /> A la venta
+                      </>
+                    )}
                   </span>
                 </button>
               </li>

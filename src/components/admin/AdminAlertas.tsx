@@ -1,11 +1,22 @@
 "use client";
 
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  CheckCheck,
+  CircleCheck,
+  Radio,
+  RefreshCw,
+  Settings,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   AJUSTES_POR_DEFECTO,
   cocinaDesconectada,
   haceCuanto,
-  ICONO_ALERTA,
   intentosDePin,
   noAlcanzaParaHoy,
   pedidosDemorados,
@@ -42,8 +53,8 @@ import {
 } from "@/lib/metricas";
 import { traerDatosMetricas } from "@/lib/metricas-datos";
 import { Aviso, Campo, claseCampo } from "./campos";
+import { ICONO_ALERTA, ICONO_ALERTA_EN_VIVO } from "@/components/ui/iconos";
 import { Indicador, Seccion } from "./metricas/Graficos";
-import { claseBotonPrincipal, claseBotonSecundario } from "./stock/comun";
 
 // Centro de alertas (/admin → Alertas): lo primero que mira el dueño.
 //   - Ahora: pedidos demorados, cocina desconectada, insumos que no alcanzan para esta noche.
@@ -166,14 +177,16 @@ export function AdminAlertas({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-titulos text-xl font-black">🔔 Alertas</h2>
+        <h2 className="flex items-center gap-2 font-titulos text-xl font-black">
+          <Bell size={20} className="text-ki" /> Alertas
+        </h2>
         {ahora && (
           <span className="text-sm text-texto-suave">
             Se actualiza sola cada minuto · última vez {ahora.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
           </span>
         )}
-        <button type="button" onClick={() => void cargarAlertas()} className={`ml-auto ${claseBotonSecundario} py-1.5`}>
-          ↻ Actualizar
+        <button type="button" onClick={() => void cargarAlertas()} className="boton boton-borde boton-chico ml-auto">
+          <RefreshCw size={16} /> Actualizar
         </button>
       </div>
 
@@ -184,15 +197,15 @@ export function AdminAlertas({
       ))}
 
       {/* ---------- Ahora ---------- */}
-      <Seccion titulo="Ahora" ayuda="Pedidos demorados, cocina desconectada e insumos que pueden no alcanzar para esta noche.">
+      <Seccion icono={Radio} titulo="Ahora" ayuda="Pedidos demorados, cocina desconectada e insumos que pueden no alcanzar para esta noche.">
         {enVivo === null ? (
           <p className="text-texto-suave">{errores.length ? "No disponible." : "Cargando…"}</p>
         ) : enVivo.length === 0 ? (
-          <p className="text-green-300">✅ Todo en orden por ahora.</p>
+          <TodoEnOrden texto="Todo en orden por ahora." />
         ) : (
           <ul className="flex flex-col gap-2">
             {enVivo.map((a) => (
-              <TarjetaAlerta key={a.clave} icono={a.icono} nivel={a.nivel} titulo={a.titulo} detalle={a.detalle} />
+              <TarjetaAlerta key={a.clave} icono={ICONO_ALERTA_EN_VIVO[a.icono]} nivel={a.nivel} titulo={a.titulo} detalle={a.detalle} />
             ))}
           </ul>
         )}
@@ -200,18 +213,19 @@ export function AdminAlertas({
 
       {/* ---------- Avisos guardados ---------- */}
       <Seccion
+        icono={TriangleAlert}
         titulo={`Avisos${abiertas.length ? ` (${abiertas.length})` : ""}`}
         ayuda="Los anota el sistema solo. Los de stock y agotados se cierran solos cuando cargás una compra o un conteo."
       >
         {alertas === null ? (
           <p className="text-texto-suave">{errores.length ? "No disponible." : "Cargando…"}</p>
         ) : abiertas.length === 0 ? (
-          <p className="text-green-300">✅ No hay avisos pendientes.</p>
+          <TodoEnOrden texto="No hay avisos pendientes." />
         ) : (
           <>
             {sinVer > 0 && (
-              <button type="button" onClick={() => void verTodas(idsSinVer)} className={`w-fit ${claseBotonSecundario} py-1.5`}>
-                ✓ Marcar {sinVer === 1 ? "el nuevo como visto" : `los ${sinVer} nuevos como vistos`}
+              <button type="button" onClick={() => void verTodas(idsSinVer)} className="boton boton-borde boton-chico w-fit">
+                <CheckCheck size={16} /> Marcar {sinVer === 1 ? "el nuevo como visto" : `los ${sinVer} nuevos como vistos`}
               </button>
             )}
             <ul className="flex flex-col gap-2">
@@ -233,6 +247,7 @@ export function AdminAlertas({
 
       {/* ---------- Anoche ---------- */}
       <Seccion
+        icono={CalendarDays}
         titulo={anoche ? `Anoche (${NOMBRE_DIA[diaSemana(anoche.fecha)]} ${fechaCorta(anoche.fecha)})` : "Anoche"}
         ayuda="Resumen de la última noche, comparada con la misma noche de la semana anterior."
       >
@@ -248,6 +263,7 @@ export function AdminAlertas({
       {/* ---------- Para revisar ---------- */}
       {margen && margen.productos.length > 0 && (
         <Seccion
+          icono={TriangleAlert}
           titulo="Para revisar: food cost alto"
           ayuda={`Productos en venta donde la mercadería se lleva más del ${porcentaje.format(margen.objetivo)} del precio (tu objetivo). Mirá la pestaña Costos.`}
         >
@@ -282,19 +298,22 @@ export function AdminAlertas({
 
       {/* ---------- Historial ---------- */}
       {historial.length > 0 && (
-        <details className="rounded-xl border border-ki/20 bg-fondo-2/60 p-4">
+        <details className="panel p-4 md:p-5">
           <summary className="cursor-pointer font-titulos font-bold">Historial ({historial.length} ya resueltos)</summary>
           <ul className="mt-3 flex flex-col gap-1 text-sm">
-            {historial.map((a) => (
-              <li key={a.id} className="flex flex-wrap gap-x-2 border-t border-ki/10 py-1.5">
-                <span aria-hidden>{ICONO_ALERTA[a.tipo]}</span>
-                <span>{a.titulo}</span>
-                <span className="text-texto-suave">
-                  · {ahora ? haceCuanto(a.creadoEn, ahora) : ""}
-                  {a.resueltaEn && ahora ? ` · se resolvió ${haceCuanto(a.resueltaEn, ahora)}` : ""}
-                </span>
-              </li>
-            ))}
+            {historial.map((a) => {
+              const Icono = ICONO_ALERTA[a.tipo];
+              return (
+                <li key={a.id} className="flex flex-wrap items-center gap-x-2 border-t border-ki/10 py-1.5">
+                  <Icono size={16} className="shrink-0 text-texto-suave" />
+                  <span>{a.titulo}</span>
+                  <span className="text-texto-suave">
+                    · {ahora ? haceCuanto(a.creadoEn, ahora) : ""}
+                    {a.resueltaEn && ahora ? ` · se resolvió ${haceCuanto(a.resueltaEn, ahora)}` : ""}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </details>
       )}
@@ -306,14 +325,14 @@ export function AdminAlertas({
 }
 
 function TarjetaAlerta({
-  icono,
+  icono: Icono,
   nivel,
   titulo,
   detalle,
   cuando,
   nueva,
 }: {
-  icono: string;
+  icono: LucideIcon;
   nivel: "aviso" | "urgente";
   titulo: string;
   detalle: string | null;
@@ -326,19 +345,26 @@ function TarjetaAlerta({
         nivel === "urgente" ? "border-rosa/60 bg-rosa/10" : "border-ki/25 bg-fondo/40"
       }`}
     >
-      <span aria-hidden className="text-xl leading-6">
-        {icono}
-      </span>
+      <Icono size={20} className={`mt-0.5 shrink-0 ${nivel === "urgente" ? "text-rosa" : "text-ki"}`} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="font-semibold">
-          {nivel === "urgente" && <span className="mr-2 text-sm font-bold uppercase text-rosa">Urgente</span>}
+          {nivel === "urgente" && <span className="chip mr-2 bg-rosa/15 align-middle uppercase text-rosa">Urgente</span>}
           {titulo}
-          {nueva && <span className="ml-2 rounded-full bg-ki px-2 py-0.5 text-xs font-bold text-fondo">Nuevo</span>}
+          {nueva && <span className="chip ml-2 bg-ki align-middle text-fondo">Nuevo</span>}
         </p>
         {detalle && <p className="text-sm text-texto-suave">{detalle}</p>}
       </div>
       {cuando && <span className="whitespace-nowrap text-xs text-texto-suave">{cuando}</span>}
     </li>
+  );
+}
+
+/** Mensaje verde de "no hay nada pendiente", con su ícono. */
+function TodoEnOrden({ texto }: { texto: string }) {
+  return (
+    <p className="flex items-center gap-2 text-green-300">
+      <CircleCheck size={18} className="shrink-0 text-green-400" /> {texto}
+    </p>
   );
 }
 
@@ -419,8 +445,12 @@ function AjustesForm({ inicial, onGuardado }: { inicial: AjustesAlertas; onGuard
   }
 
   return (
-    <details className="rounded-xl border border-ki/20 bg-fondo-2/60 p-4">
-      <summary className="cursor-pointer font-titulos font-bold">⚙ Cuándo avisar</summary>
+    <details className="panel p-4 md:p-5">
+      <summary className="cursor-pointer font-titulos font-bold">
+        <span className="inline-flex items-center gap-2 align-middle">
+          <Settings size={18} className="text-ki" /> Cuándo avisar
+        </span>
+      </summary>
       <form onSubmit={guardar} className="mt-3 grid gap-4 md:grid-cols-3">
         <Campo etiqueta="Suba de costo (%)" ayuda="Avisar si un insumo sube más que esto en una compra.">
           <input inputMode="decimal" value={suba} onChange={(e) => setSuba(e.target.value)} className={claseCampo} />
@@ -432,8 +462,8 @@ function AjustesForm({ inicial, onGuardado }: { inicial: AjustesAlertas; onGuard
           <input inputMode="decimal" value={demora} onChange={(e) => setDemora(e.target.value)} className={claseCampo} />
         </Campo>
         <div className="flex flex-wrap items-center gap-3 md:col-span-3">
-          <button type="submit" disabled={guardando} className={claseBotonPrincipal}>
-            {guardando ? "Guardando…" : "Guardar"}
+          <button type="submit" disabled={guardando} className="boton boton-principal">
+            <Check size={18} /> {guardando ? "Guardando…" : "Guardar"}
           </button>
           {resultado && <Aviso tipo={resultado.tipo}>{resultado.texto}</Aviso>}
         </div>

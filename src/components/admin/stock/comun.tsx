@@ -1,5 +1,6 @@
 // Piezas chicas que comparten las pantallas de stock.
 import type { ReactNode } from "react";
+import { ArrowLeft, CircleCheck, CircleSlash, TrendingDown, type LucideIcon } from "lucide-react";
 import { CATEGORIAS_INSUMO, type Insumo } from "@/lib/costos";
 import type { EstadoStock } from "@/lib/stock";
 import { claseCampo } from "../campos";
@@ -53,31 +54,48 @@ export function SelectorInsumo({
   );
 }
 
-const ESTILOS: Record<EstadoStock, { clase: string; texto: string }> = {
-  ok: { clase: "bg-green-500/15 text-green-300", texto: "✔ Bien" },
-  bajo: { clase: "bg-ki/15 text-ki", texto: "▲ Bajo el mínimo" },
-  agotado: { clase: "bg-rosa/15 text-rosa", texto: "✕ Sin stock" },
-  "sin-control": { clase: "bg-white/10 text-texto-suave", texto: "Sin contar" },
+// Cada estado tiene color, ícono y texto: así se entiende aunque no se distingan los colores.
+const ESTILOS: Record<EstadoStock, { clase: string; icono: LucideIcon | null; texto: string }> = {
+  ok: { clase: "bg-green-500/15 text-green-300", icono: CircleCheck, texto: "Bien" },
+  bajo: { clase: "bg-ki/15 text-ki", icono: TrendingDown, texto: "Bajo el mínimo" },
+  agotado: { clase: "bg-rosa/15 text-rosa", icono: CircleSlash, texto: "Sin stock" },
+  "sin-control": { clase: "bg-white/10 text-texto-suave", icono: null, texto: "Sin contar" },
 };
 
 /** Estado del stock con ícono y texto (nunca solo color). */
 export function EtiquetaEstado({ estado }: { estado: EstadoStock }) {
   const estilo = ESTILOS[estado];
+  const Icono = estilo.icono;
   return (
-    <span className={`inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${estilo.clase}`}>
+    <span className={`chip w-fit ${estilo.clase}`}>
+      {Icono && <Icono size={14} aria-hidden />}
       {estilo.texto}
     </span>
   );
 }
 
-/** Encabezado de una sub-pantalla con "← Volver". */
-export function Encabezado({ titulo, onVolver, children }: { titulo: string; onVolver: () => void; children?: ReactNode }) {
+/** Encabezado de una sub-pantalla con el botón "Volver" (flecha a la izquierda). */
+export function Encabezado({
+  titulo,
+  icono: Icono,
+  onVolver,
+  children,
+}: {
+  titulo: string;
+  /** Ícono opcional a la izquierda del título (de lucide-react). */
+  icono?: LucideIcon;
+  onVolver: () => void;
+  children?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={onVolver} className="text-texto-suave hover:text-texto">
-        ← Volver
+      <button type="button" onClick={onVolver} className="boton boton-fantasma boton-chico">
+        <ArrowLeft size={16} aria-hidden /> Volver
       </button>
-      <h2 className="font-titulos text-lg font-bold">{titulo}</h2>
+      <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
+        {Icono && <Icono size={20} className="text-ki" aria-hidden />}
+        {titulo}
+      </h2>
       {children}
     </div>
   );
@@ -106,5 +124,6 @@ export function diasDesde(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / (24 * 60 * 60 * 1000));
 }
 
-export const claseBotonPrincipal = "rounded-lg bg-ki px-6 py-2.5 font-titulos font-bold text-fondo disabled:opacity-60";
-export const claseBotonSecundario = "rounded-lg border border-ki/30 px-4 py-2.5 hover:bg-ki/10";
+// Botones de las pantallas de stock: usan las clases compartidas de globals.css.
+export const claseBotonPrincipal = "boton boton-principal";
+export const claseBotonSecundario = "boton boton-borde";

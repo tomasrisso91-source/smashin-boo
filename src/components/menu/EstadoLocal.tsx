@@ -1,5 +1,6 @@
 "use client";
 
+import { Clock, Lock, Timer } from "lucide-react";
 import { useMinutosAhora } from "@/components/checkout/useMinutosAhora";
 import type { ConfigLocal } from "@/lib/configuracion";
 import { estadoDelLocal, horaCorta } from "@/lib/horarios";
@@ -13,16 +14,25 @@ type Props = Pick<ConfigLocal, "apertura" | "cierre" | "demoraMinima" | "estado"
 export function EstadoLocal(config: Props) {
   const minutosAhora = useMinutosAhora();
 
-  if (config.estado === "cerrado") return <span>🔒 Hoy no tomamos pedidos</span>;
+  if (config.estado === "cerrado")
+    return (
+      <span>
+        <Lock size={16} className="text-rosa" /> Hoy no tomamos pedidos
+      </span>
+    );
 
   // La demora se cambia en /admin → Local (la misma que se usa para programar pedidos).
-  const demora = config.demoraMinima > 0 && <span>⏱ Demora aprox. {config.demoraMinima} min</span>;
+  const demora = config.demoraMinima > 0 && (
+    <span>
+      <Timer size={16} className="text-ki" /> Demora aprox. {config.demoraMinima} min
+    </span>
+  );
 
   if (minutosAhora === null) {
     return (
       <>
         <span>
-          🕗 {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+          <Clock size={16} className="text-ki" /> {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
         </span>
         {demora}
       </>
@@ -33,7 +43,12 @@ export function EstadoLocal(config: Props) {
   return (
     <>
       <span>
-        {abierto ? "🟢" : "🔒"} {texto}
+        {abierto ? (
+          <span className="size-2.5 rounded-full bg-green-400 shadow-[0_0_8px_#4ade80]" aria-hidden />
+        ) : (
+          <Lock size={16} className="text-rosa" />
+        )}{" "}
+        {texto}
       </span>
       {demora}
       {/* Cerrado por horario: igual se puede armar el pedido y programarlo. */}

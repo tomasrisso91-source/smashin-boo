@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, CircleCheck, Lock, LockOpen, Store } from "lucide-react";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { soloNumeros } from "@/lib/checkout";
 import {
@@ -151,12 +152,13 @@ export function AdminLocal() {
     <div className="flex flex-col gap-6">
       {/* ----- Abrir / cerrar en el momento ----- */}
       <section
-        className={`flex flex-col gap-3 rounded-xl border-2 p-4 ${
+        className={`flex flex-col gap-3 rounded-xl border-2 p-4 md:p-5 ${
           cerrado ? "border-rosa bg-rosa/10" : "border-green-500/50 bg-green-500/10"
         }`}
       >
-        <p className="font-titulos text-lg font-bold">
-          {cerrado ? "🔒 El local está CERRADO: no se toman pedidos" : "🟢 Abierto según el horario"}
+        <p className={`flex items-center gap-2 font-titulos text-lg font-bold ${cerrado ? "text-rosa" : "text-green-300"}`}>
+          {cerrado ? <Lock size={20} className="shrink-0" /> : <CircleCheck size={20} className="shrink-0" />}
+          {cerrado ? "El local está CERRADO: no se toman pedidos" : "Abierto según el horario"}
         </p>
         <Campo etiqueta="Mensaje para los clientes cuando está cerrado (opcional)">
           <input
@@ -171,17 +173,23 @@ export function AdminLocal() {
           type="button"
           disabled={guardando}
           onClick={abrirOCerrar}
-          className={`rounded-xl py-3 font-titulos font-bold ${cerrado ? "bg-green-500 text-fondo" : "bg-rosa text-fondo"}`}
+          // Abrir = verde lleno (la acción esperada); cerrar = botón de peligro (corta los pedidos).
+          className={`boton min-h-12 font-titulos text-base ${
+            cerrado ? "bg-green-500 font-bold text-fondo hover:bg-green-400" : "boton-peligro"
+          }`}
         >
-          {cerrado ? "🔓 Volver a abrir" : "🔒 Cerrar ahora"}
+          {cerrado ? <LockOpen size={18} /> : <Lock size={18} />}
+          {cerrado ? "Volver a abrir" : "Cerrar ahora"}
         </button>
       </section>
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
       {/* ----- Datos del local ----- */}
-      <form onSubmit={enviar} className="flex flex-col gap-4 rounded-xl bg-fondo-2/60 p-4">
-        <h2 className="font-titulos font-bold">Datos del local</h2>
+      <form onSubmit={enviar} className="panel flex flex-col gap-4 p-4 md:p-5">
+        <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
+          <Store size={20} className="text-ki" /> Datos del local
+        </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Abre a las">
             <input type="time" value={formulario.apertura} onChange={(e) => cambiar("apertura", e.target.value)} className={claseCampo} />
@@ -208,8 +216,9 @@ export function AdminLocal() {
         <button
           type="submit"
           disabled={guardando}
-          className="self-start rounded-lg bg-ki px-6 py-2.5 font-titulos font-bold text-fondo disabled:opacity-60"
+          className="boton boton-principal self-start"
         >
+          <Check size={18} />
           {guardando ? "Guardando…" : "Guardar cambios"}
         </button>
       </form>

@@ -1,6 +1,25 @@
 "use client";
 
+import {
+  AlarmClock,
+  Check,
+  CircleCheck,
+  CornerDownRight,
+  GraduationCap,
+  MapPin,
+  MessageSquareText,
+  Minus,
+  Plus,
+  Printer,
+  Square,
+  SquareCheck,
+  Timer,
+  Undo2,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useState } from "react";
+import { ICONO_ENTREGA, ICONO_ORIGEN } from "@/components/ui/iconos";
 import { formatearPrecio } from "@/lib/formato";
 import { separarModificadores } from "@/lib/carrito";
 import { claveItem, estacionDeItem, type ColorSemaforo, type Estacion, type Semaforo } from "@/lib/cocina";
@@ -71,6 +90,9 @@ export function TarjetaPedido({
   // Mientras tanto no se acepta ni se imprime: la comanda saldría vacía y no se descontaría el stock.
   const sinProductos = pedido.items.length === 0;
 
+  const IconoEntrega = ICONO_ENTREGA[pedido.entrega];
+  const IconoOrigen = pedido.origen ? ICONO_ORIGEN[pedido.origen] : null;
+
   function avanzar() {
     if (!siguiente) return; // (sin productos, el botón ya está deshabilitado)
     onCambiar({ estado: siguiente });
@@ -84,33 +106,35 @@ export function TarjetaPedido({
 
   return (
     <article
-      className={`flex flex-col gap-3 rounded-xl border border-l-8 bg-fondo p-4 ${
-        pedido.estado === "nuevo" ? "border-ki shadow-brillo-ki" : "border-ki/20"
+      className={`flex flex-col gap-3 rounded-xl border border-l-[6px] bg-fondo p-4 ${
+        pedido.estado === "nuevo" ? "border-ki shadow-brillo-ki" : "border-white/10"
       } ${COLOR_BORDE[semaforo?.color ?? "neutro"]}`}
     >
       {/* Encabezado */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-titulos text-2xl font-black">#{pedido.id}</span>
-        <span className="rounded-full bg-violeta/25 px-2.5 py-0.5 text-sm font-semibold">
-          {pedido.entrega === "delivery" ? "🛵 Delivery" : "🏃 Retira"}
+        <span className="chip bg-violeta/25 text-sm">
+          <IconoEntrega size={15} /> {pedido.entrega === "delivery" ? "Delivery" : "Retira"}
         </span>
         {/* Práctica: bien visible para que nadie lo prepare de verdad. */}
         {pedido.practica && (
-          <span className="rounded-full border-2 border-dashed border-ki px-2.5 py-0.5 text-sm font-black text-ki">
-            🎓 PRÁCTICA
+          <span className="chip border-2 border-dashed border-ki text-sm font-black text-ki">
+            <GraduationCap size={15} /> PRÁCTICA
           </span>
         )}
-        {!pedido.practica && pedido.origen && pedido.origen !== "tienda" && (
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-semibold">{NOMBRE_ORIGEN[pedido.origen]}</span>
+        {!pedido.practica && pedido.origen && pedido.origen !== "tienda" && IconoOrigen && (
+          <span className="chip bg-white/10 text-sm">
+            <IconoOrigen size={15} /> {NOMBRE_ORIGEN[pedido.origen]}
+          </span>
         )}
         {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
-          <span className="rounded-full bg-ki px-2.5 py-0.5 text-sm font-bold text-fondo">
-            ⏰ {formatearHora(pedido.horarioProgramado)}
+          <span className="chip bg-ki text-sm font-bold text-fondo">
+            <AlarmClock size={15} /> {formatearHora(pedido.horarioProgramado)}
           </span>
         )}
         {semaforo && (
-          <span className={`ml-auto rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums ${COLOR_RELOJ[semaforo.color]}`}>
-            ⏱ {semaforo.texto}
+          <span className={`chip ml-auto text-sm font-bold tabular-nums ${COLOR_RELOJ[semaforo.color]}`}>
+            <Timer size={15} /> {semaforo.texto}
           </span>
         )}
       </div>
@@ -124,22 +148,31 @@ export function TarjetaPedido({
             estacionVista !== "todas" && estacionDeItem(item, estacionPorProducto) !== estacionVista;
           const contenido = (
             <>
-              <span className={`text-lg font-bold ${hecho ? "line-through" : ""}`}>
-                {sePuedeTachar && <span aria-hidden className="mr-2">{hecho ? "✅" : "⬜"}</span>}
+              <span className={`flex items-center gap-2 text-lg font-bold ${hecho ? "line-through" : ""}`}>
+                {sePuedeTachar &&
+                  (hecho ? (
+                    <SquareCheck size={20} className="shrink-0 text-green-400" />
+                  ) : (
+                    <Square size={20} className="shrink-0 text-texto-suave" />
+                  ))}
                 {item.cantidad} × {item.nombre}
               </span>
               {/* Primero lo que se saca ("Sin cebolla"), destacado: es lo que más se olvida. */}
               {separarModificadores(item.extras).quitados.map((extra) => (
-                <span key={extra.nombre} className="block pl-4 font-bold text-rosa uppercase">
-                  ✕ {extra.nombre}
+                <span key={extra.nombre} className="flex items-center gap-1.5 pl-4 font-bold text-rosa uppercase">
+                  <Minus size={16} strokeWidth={3} /> {extra.nombre}
                 </span>
               ))}
               {separarModificadores(item.extras).agregados.map((extra) => (
-                <span key={extra.nombre} className="block pl-4 font-semibold">
-                  + {extra.nombre}
+                <span key={extra.nombre} className="flex items-center gap-1.5 pl-4 font-semibold">
+                  <Plus size={16} strokeWidth={3} className="text-ki" /> {extra.nombre}
                 </span>
               ))}
-              {item.comentario && <span className="block pl-4 text-ki">↳ {item.comentario}</span>}
+              {item.comentario && (
+                <span className="flex items-start gap-1.5 pl-4 text-ki">
+                  <CornerDownRight size={16} className="mt-0.5 shrink-0" /> {item.comentario}
+                </span>
+              )}
             </>
           );
           return (
@@ -167,12 +200,15 @@ export function TarjetaPedido({
       )}
 
       {pedido.aclaraciones && (
-        <p className="rounded-lg border border-rosa/50 bg-rosa/10 px-3 py-2">📝 {pedido.aclaraciones}</p>
+        <p className="flex items-start gap-2 rounded-lg border border-rosa/50 bg-rosa/10 px-3 py-2">
+          <MessageSquareText size={18} className="mt-0.5 shrink-0 text-rosa" /> {pedido.aclaraciones}
+        </p>
       )}
 
       {/* Cliente y entrega */}
       <div className="text-sm leading-relaxed">
-        <p>
+        <p className="flex flex-wrap items-center gap-x-1.5">
+          <UserRound size={15} className="text-texto-suave" />
           <strong>{pedido.clienteNombre}</strong>
           {/* En el mostrador el teléfono es opcional. */}
           {pedido.clienteTelefono && (
@@ -185,9 +221,12 @@ export function TarjetaPedido({
           )}
         </p>
         {pedido.entrega === "delivery" && (
-          <p>
-            📍 {pedido.direccion}
-            {pedido.referencia && <span className="text-texto-suave"> ({pedido.referencia})</span>}
+          <p className="flex items-start gap-1.5">
+            <MapPin size={15} className="mt-1 shrink-0 text-texto-suave" />
+            <span>
+              {pedido.direccion}
+              {pedido.referencia && <span className="text-texto-suave"> ({pedido.referencia})</span>}
+            </span>
           </p>
         )}
       </div>
@@ -195,7 +234,7 @@ export function TarjetaPedido({
       {/* Repartidor (solo delivery): se muestran los activos y el asignado aunque esté desactivado */}
       {pedido.entrega === "delivery" && (
         <label className="flex items-center gap-2 text-sm">
-          🛵 Repartidor:
+          <IconoEntrega size={16} className="text-texto-suave" /> Repartidor:
           <select
             value={pedido.repartidorId ?? ""}
             onChange={(e) => onCambiar({ repartidorId: e.target.value || null })}
@@ -228,11 +267,12 @@ export function TarjetaPedido({
           type="button"
           onClick={() => onCambiar({ pagado: !pedido.pagado })}
           title={pedido.pagado ? "Tocar para marcar como NO pagado" : "Tocar para marcar como pagado"}
-          className={`ml-auto rounded-full px-2.5 py-0.5 font-semibold ${
+          className={`chip ml-auto min-h-8 cursor-pointer text-sm ${
             pedido.pagado ? "bg-green-500/20 text-green-300" : "border border-rosa/50 text-rosa"
           }`}
         >
-          {pedido.pagado ? "✔ Pagado" : "Sin pagar"}
+          {pedido.pagado && <Check size={15} strokeWidth={3} />}
+          {pedido.pagado ? "Pagado" : "Sin pagar"}
         </button>
       </div>
 
@@ -243,40 +283,43 @@ export function TarjetaPedido({
             type="button"
             onClick={avanzar}
             disabled={sinProductos}
-            className={`min-h-12 basis-full rounded-lg bg-ki px-4 py-3 font-titulos text-base font-bold text-fondo disabled:opacity-50 ${
+            className={`boton boton-principal min-h-12 basis-full font-titulos text-base ${
               todoHecho ? "animate-pulse ring-4 ring-green-400" : ""
             }`}
           >
-            {sinProductos ? "Esperando los productos…" : `${todoHecho ? "✅ " : ""}${textoAvanzar(pedido)}`}
+            {todoHecho && !sinProductos && <CircleCheck size={20} />}
+            {sinProductos ? "Esperando los productos…" : textoAvanzar(pedido)}
           </button>
         )}
         <button
           type="button"
           onClick={onImprimir}
           disabled={sinProductos}
-          className="rounded-lg border border-ki/40 px-3 py-2 hover:bg-ki/10 disabled:opacity-50"
+          className="boton boton-borde flex-1"
           title="Imprimir comanda"
         >
-          🖨 Comanda
+          <Printer size={18} /> Comanda
         </button>
         {anterior && (
           <button
             type="button"
             onClick={() => onCambiar({ estado: anterior })}
-            className="rounded-lg border border-ki/20 px-3 py-2 text-texto-suave hover:bg-ki/10"
+            className="boton boton-borde boton-icono"
             title="Volver al paso anterior"
+            aria-label="Volver al paso anterior"
           >
-            ↩
+            <Undo2 size={18} />
           </button>
         )}
         <button
           type="button"
           onClick={() => setCancelando(true)}
           aria-expanded={cancelando}
-          className="rounded-lg border border-rosa/40 px-3 py-2 text-rosa hover:bg-rosa/10"
+          className="boton boton-peligro boton-icono"
           title="Cancelar pedido"
+          aria-label="Cancelar pedido"
         >
-          ✕
+          <X size={18} />
         </button>
       </div>
 
@@ -292,7 +335,7 @@ export function TarjetaPedido({
                 key={motivo}
                 type="button"
                 onClick={() => cancelar(motivo)}
-                className="rounded-lg border border-rosa/40 px-3 py-1.5 text-sm hover:bg-rosa/15"
+                className="boton boton-peligro boton-chico"
               >
                 {motivo}
               </button>
@@ -301,7 +344,7 @@ export function TarjetaPedido({
           <button
             type="button"
             onClick={() => setCancelando(false)}
-            className="self-start text-sm text-texto-suave underline hover:text-texto"
+            className="boton boton-fantasma boton-chico self-start"
           >
             No cancelar
           </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LockKeyhole } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
@@ -29,7 +30,10 @@ export function FormularioIngreso({ titulo }: { titulo: string }) {
 
   return (
     <main className="mx-auto w-full max-w-sm px-5 py-16">
-      <h1 className="text-center font-titulos text-2xl font-black text-ki">{titulo}</h1>
+      <span className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-ki/30 bg-ki/10 text-ki">
+        <LockKeyhole size={28} />
+      </span>
+      <h1 className="mt-4 text-center font-titulos text-2xl font-black text-ki">{titulo}</h1>
       <p className="mt-2 text-center text-texto-suave">Smashing Buu — ingreso del personal</p>
 
       <form onSubmit={ingresar} className="mt-8 flex flex-col gap-4">
@@ -65,7 +69,7 @@ export function FormularioIngreso({ titulo }: { titulo: string }) {
         <button
           type="submit"
           disabled={enviando}
-          className="mt-2 rounded-lg bg-ki px-5 py-3 font-titulos font-bold text-fondo disabled:opacity-60"
+          className="boton boton-principal mt-2 min-h-12 font-titulos text-base"
         >
           {enviando ? "Ingresando…" : "Ingresar"}
         </button>

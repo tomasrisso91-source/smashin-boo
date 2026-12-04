@@ -12,13 +12,6 @@ import { textoStock, type InsumoStock } from "@/lib/stock";
 export type TipoAlerta = "stock_bajo" | "sin_stock" | "agotado_auto" | "suba_costo" | "diferencia_conteo";
 export type NivelAlerta = "aviso" | "urgente";
 
-export const ICONO_ALERTA: Record<TipoAlerta, string> = {
-  stock_bajo: "📉",
-  sin_stock: "⛔",
-  agotado_auto: "🚫",
-  suba_costo: "💸",
-  diferencia_conteo: "🔍",
-};
 
 /** Una alerta guardada en la base. */
 export interface Alerta {
@@ -46,11 +39,14 @@ export interface AjustesAlertas {
 
 export const AJUSTES_POR_DEFECTO: AjustesAlertas = { subaCostoPct: 10, diferenciaConteoPesos: 10000, demoraPedidoMin: 45 };
 
+export type IconoAlertaEnVivo = "demora" | "candado" | "desconectada" | "noche";
+
 /** Una alerta calculada en el momento (no se guarda). */
 export interface AlertaEnVivo {
   /** Identificador estable (para React). */
   clave: string;
-  icono: string;
+  /** Qué dibujo lleva (el componente elige el ícono SVG: components/ui/iconos.tsx). */
+  icono: IconoAlertaEnVivo;
   nivel: NivelAlerta;
   titulo: string;
   detalle: string;
@@ -120,7 +116,7 @@ export function pedidosDemorados(
     if (tarde < limite) continue;
     alertas.push({
       clave: `demora-${p.id}`,
-      icono: "⏱",
+      icono: "demora",
       nivel: tarde >= limite * 1.5 ? "urgente" : "aviso",
       titulo: `Pedido #${p.id} demorado (${p.clienteNombre}) · ${NOMBRE_ESTADO_CORTO[p.estado]}`,
       detalle,
@@ -154,7 +150,7 @@ export function intentosDePin(fallidos: number, bloqueado: boolean): AlertaEnViv
   if (bloqueado) {
     return {
       clave: "pin",
-      icono: "🔒",
+      icono: "candado",
       nivel: "urgente",
       titulo: `Alguien está probando PIN de reparto (${fallidos} fallidos en la última hora)`,
       detalle:
@@ -164,7 +160,7 @@ export function intentosDePin(fallidos: number, bloqueado: boolean): AlertaEnViv
   if (fallidos < INTENTOS_PIN_PARA_AVISAR) return null;
   return {
     clave: "pin",
-    icono: "🔒",
+    icono: "candado",
     nivel: "aviso",
     titulo: `${fallidos} PIN de reparto equivocados en la última hora`,
     detalle: "Puede ser un repartidor que se olvidó el PIN (dale uno nuevo en /cocina) o alguien probando al azar.",
@@ -184,7 +180,7 @@ export function cocinaDesconectada(ultimoLatido: string | null, ahora: Date, abi
   if (ultimoLatido === null) {
     return {
       clave: "cocina",
-      icono: "📵",
+      icono: "desconectada",
       nivel: "urgente",
       titulo: "El panel de cocina no está abierto",
       detalle: "El local está abierto pero nadie abrió /cocina: los pedidos nuevos no van a sonar.",
@@ -194,7 +190,7 @@ export function cocinaDesconectada(ultimoLatido: string | null, ahora: Date, abi
   if (minutos < MINUTOS_SIN_LATIDO) return null;
   return {
     clave: "cocina",
-    icono: "📵",
+    icono: "desconectada",
     nivel: "urgente",
     titulo: "La cocina se desconectó",
     detalle: `El panel de cocina no da señales hace ${textoMinutos(minutos)}. Revisá la tablet o el celular (Internet, batería).`,
@@ -250,7 +246,7 @@ export function noAlcanzaParaHoy(
     if (insumo.stock <= 0) continue; // ya avisa "sin stock"
     alertas.push({
       clave: `hoy-${insumo.id}`,
-      icono: "🌙",
+      icono: "noche",
       nivel: insumo.stock < falta / 2 ? "urgente" : "aviso",
       titulo: `Puede no alcanzar ${insumo.nombre} para esta noche`,
       detalle: `Quedan ${textoStock(insumo.stock, insumo.unidad)} y un ${nombreDia} se usan unos ${textoStock(falta, insumo.unidad)} más.`,

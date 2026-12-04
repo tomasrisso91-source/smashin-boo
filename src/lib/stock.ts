@@ -19,12 +19,12 @@ export interface InsumoStock extends Insumo {
 export type TipoMovimiento = "venta" | "devolucion" | "compra" | "merma" | "inicial" | "conteo";
 
 export const NOMBRE_MOVIMIENTO: Record<TipoMovimiento, string> = {
-  venta: "🍔 Venta",
-  devolucion: "↩ Devolución",
-  compra: "🛒 Compra",
-  merma: "🗑 Merma",
-  inicial: "📋 Conteo inicial",
-  conteo: "📋 Conteo",
+  venta: "Venta",
+  devolucion: "Devolución",
+  compra: "Compra",
+  merma: "Merma",
+  inicial: "Conteo inicial",
+  conteo: "Conteo",
 };
 
 export interface Movimiento {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CircleCheck, ClipboardList, Search, TrendingUp } from "lucide-react";
 import { CATEGORIAS_INSUMO, leerNumero } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/lib/stock";
 import { conteoAnterior, registrarConteo, traerMovimientos, ventasEntre, type DatosStock } from "@/lib/stock-datos";
 import { Aviso, claseCampo } from "../campos";
-import { claseBotonPrincipal, claseBotonSecundario, Encabezado } from "./comun";
+import { claseBotonPrincipal, Encabezado } from "./comun";
 
 // Conteo físico (inventario), pensado para hacerlo con el celular recorriendo el depósito.
 // No hace falta contar todo: se guardan solo los insumos que tienen un número.
@@ -83,20 +84,24 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
   if (resultado) return <Resultado resultado={resultado} onTerminar={onTerminar} />;
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-      <Encabezado titulo="📋 Contar stock" onVolver={() => onTerminar(null)} />
+    <div className="panel flex flex-col gap-4 p-5">
+      <Encabezado titulo="Contar stock" icono={ClipboardList} onVolver={() => onTerminar(null)} />
       <p className="text-sm text-texto-suave">
         Escribí cuánto hay de cada cosa. Los que dejes vacíos no se tocan. Los gramos van en <strong className="text-texto">kg</strong>{" "}
         (ej.: 12,5) y los mililitros en <strong className="text-texto">litros</strong>. Lo que escribís queda guardado en este
         celular hasta que guardes.
       </p>
-      <input
-        value={busqueda}
-        onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="🔍 Buscar insumo"
-        aria-label="Buscar insumo"
-        className={claseCampo}
-      />
+      {/* Buscador con la lupa dibujada adentro del campo, a la izquierda */}
+      <div className="relative">
+        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-suave" aria-hidden />
+        <input
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar insumo"
+          aria-label="Buscar insumo"
+          className={`${claseCampo} w-full pl-9`}
+        />
+      </div>
 
       {CATEGORIAS_INSUMO.map((cat) => {
         const lista = visibles.filter((i) => i.categoria === cat.id);
@@ -144,7 +149,7 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
 
       {error && <Aviso tipo="error">{error}</Aviso>}
 
-      <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center gap-3 rounded-b-xl border-t border-ki/20 bg-fondo/95 p-4 backdrop-blur">
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center gap-3 rounded-b-xl border-t border-ki/20 bg-fondo/95 p-4 backdrop-blur">
         <button type="button" onClick={() => void guardar()} disabled={guardando} className={claseBotonPrincipal}>
           {guardando ? "Guardando…" : `Guardar conteo (${cargados.length})`}
         </button>
@@ -155,7 +160,7 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
           <button
             type="button"
             onClick={() => window.confirm("¿Borrar todo lo escrito en este conteo?") && setBorrador({ valores: {}, nota: "" })}
-            className="ml-auto text-sm text-texto-suave underline hover:text-texto"
+            className="boton boton-fantasma boton-chico ml-auto"
           >
             Empezar de cero
           </button>
@@ -179,14 +184,14 @@ function Resultado({
     (datos.iniciales > 0 ? ` ${datos.iniciales} empezaron a controlar stock.` : "");
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-      <Encabezado titulo="📋 Resultado del conteo" onVolver={() => onTerminar(texto)} />
+    <div className="panel flex flex-col gap-4 p-5">
+      <Encabezado titulo="Resultado del conteo" icono={ClipboardList} onVolver={() => onTerminar(texto)} />
       <Aviso tipo="ok">{texto}</Aviso>
 
       {conDiferencia.length > 0 && (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1 rounded-xl border border-ki/20 bg-black/20 p-4">
+            <div className="panel flex flex-col gap-1 p-4">
               <span className="text-sm text-texto-suave">Diferencia total</span>
               <span
                 className={`font-titulos text-2xl font-black tabular-nums ${datos.diferenciaTotal < 0 ? "text-rosa" : "text-green-300"}`}
@@ -199,10 +204,12 @@ function Resultado({
               </span>
             </div>
             {brecha !== null && (
-              <div className="flex flex-col gap-1 rounded-xl border border-ki/20 bg-black/20 p-4">
+              <div className="panel flex flex-col gap-1 p-4">
                 <span className="text-sm text-texto-suave">Brecha sobre lo vendido desde el conteo anterior</span>
-                <span className={`font-titulos text-2xl font-black tabular-nums ${brecha < 0.02 ? "text-green-300" : "text-ki"}`}>
-                  {brecha < 0.02 ? "✔ " : "▲ "}
+                <span
+                  className={`flex items-center gap-2 font-titulos text-2xl font-black tabular-nums ${brecha < 0.02 ? "text-green-300" : "text-ki"}`}
+                >
+                  {brecha < 0.02 ? <CircleCheck size={22} aria-hidden /> : <TrendingUp size={22} aria-hidden />}
                   {(brecha * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 })} puntos
                 </span>
                 <span className="text-xs text-texto-suave">
@@ -244,7 +251,7 @@ function Resultado({
         </>
       )}
 
-      <button type="button" onClick={() => onTerminar(texto)} className={`${claseBotonSecundario} self-start`}>
+      <button type="button" onClick={() => onTerminar(texto)} className={`${claseBotonPrincipal} self-start`}>
         Listo
       </button>
     </div>

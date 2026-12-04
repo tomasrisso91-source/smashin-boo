@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CircleCheck, CircleSlash, PackageX, Pencil, Plus } from "lucide-react";
 import { formatearPrecio } from "@/lib/formato";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso } from "./campos";
@@ -84,9 +85,9 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
         <button
           type="button"
           onClick={() => setEditando("nuevo")}
-          className="ml-auto rounded-lg bg-ki px-4 py-2 font-titulos text-sm font-bold text-fondo"
+          className="boton boton-principal ml-auto"
         >
-          + Nuevo producto
+          <Plus size={18} aria-hidden /> Nuevo producto
         </button>
         )}
       </div>
@@ -96,7 +97,7 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
       {categorias.map((categoria) => {
         const deLaCategoria = productos.filter((p) => p.categoria_id === categoria.id);
         return (
-          <section key={categoria.id} className="rounded-xl bg-fondo-2/60 p-3">
+          <section key={categoria.id} className="panel p-4">
             <h2 className="mb-2 font-titulos font-bold">{categoria.nombre}</h2>
             {deLaCategoria.length === 0 && <p className="text-sm text-texto-suave">Sin productos.</p>}
             <ul className="divide-y divide-ki/10">
@@ -113,27 +114,31 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
                   <button
                     type="button"
                     onClick={() => void cambiarDisponible(producto)}
-                    className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                      producto.disponible ? "bg-green-500/20 text-green-300" : "bg-rosa/20 text-rosa"
+                    // Botón que muestra el estado: verde = a la venta, rosa = agotado. Al tocarlo, cambia.
+                    className={`boton boton-chico rounded-full ${
+                      producto.disponible
+                        ? "border-green-500/30 bg-green-500/15 text-green-300 hover:bg-green-500/25"
+                        : "border-rosa/40 bg-rosa/15 text-rosa hover:bg-rosa/25"
                     }`}
                     title="Tocar para cambiar"
                   >
-                    {producto.disponible ? "✔ A la venta" : "✕ Agotado"}
+                    {producto.disponible ? <CircleCheck size={16} aria-hidden /> : <CircleSlash size={16} aria-hidden />}
+                    {producto.disponible ? "A la venta" : "Agotado"}
                   </button>
                   {producto.agotado_por_stock && (
                     <span
-                      className="rounded-full bg-ki/15 px-3 py-1 text-sm font-semibold text-ki"
+                      className="chip bg-ki/15 text-ki"
                       title="A algún insumo de su receta no le alcanza el stock. Vuelve solo cuando cargás una compra o un conteo."
                     >
-                      📦 Sin stock
+                      <PackageX size={14} aria-hidden /> Sin stock
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setEditando(producto)}
-                    className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                    className="boton boton-borde boton-chico"
                   >
-                    ✎ Editar
+                    <Pencil size={16} aria-hidden /> Editar
                   </button>
                 </li>
               ))}

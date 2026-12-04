@@ -1,5 +1,21 @@
 "use client";
 
+import {
+  Beef,
+  Bell,
+  BookOpenText,
+  ChartColumn,
+  ChefHat,
+  Coins,
+  Hamburger,
+  History,
+  LogOut,
+  Package,
+  ReceiptText,
+  SquarePlus,
+  Store,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PuertaPersonal } from "@/components/personal/PuertaPersonal";
@@ -20,20 +36,21 @@ import { AdminStock } from "./AdminStock";
 // Administración (/admin): para el admin (dueño) y el encargado.
 // Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; cierre de caja de cada noche; stock; costos, recetas e insumos; productos, extras y datos del local; registro de cambios.
 // soloAdmin = el encargado no la ve (la plata del negocio y quién cambió qué). La base tampoco se lo muestra.
+// En la computadora las pestañas van en una columna a la izquierda, agrupadas; en el celular, en una fila que se desliza.
 
 const PESTANAS = [
-  { id: "alertas", titulo: "🔔 Alertas", soloAdmin: false },
-  { id: "metricas", titulo: "📊 Métricas", soloAdmin: true },
-  { id: "gastos", titulo: "💵 Gastos", soloAdmin: true },
-  { id: "cierre", titulo: "🧾 Cierre", soloAdmin: false },
-  { id: "stock", titulo: "📦 Stock", soloAdmin: false },
-  { id: "costos", titulo: "💰 Costos", soloAdmin: true },
-  { id: "recetas", titulo: "📋 Recetas", soloAdmin: true },
-  { id: "insumos", titulo: "🥩 Insumos", soloAdmin: true },
-  { id: "productos", titulo: "🍔 Productos", soloAdmin: false },
-  { id: "extras", titulo: "➕ Extras", soloAdmin: false },
-  { id: "local", titulo: "🏪 Local", soloAdmin: false },
-  { id: "registro", titulo: "🕵 Registro", soloAdmin: true },
+  { id: "alertas", titulo: "Alertas", icono: Bell, grupo: "Hoy", soloAdmin: false },
+  { id: "cierre", titulo: "Cierre de caja", icono: ReceiptText, grupo: "Hoy", soloAdmin: false },
+  { id: "metricas", titulo: "Métricas", icono: ChartColumn, grupo: "Negocio", soloAdmin: true },
+  { id: "gastos", titulo: "Gastos", icono: Wallet, grupo: "Negocio", soloAdmin: true },
+  { id: "costos", titulo: "Costos", icono: Coins, grupo: "Negocio", soloAdmin: true },
+  { id: "stock", titulo: "Stock", icono: Package, grupo: "Cocina y stock", soloAdmin: false },
+  { id: "recetas", titulo: "Recetas", icono: BookOpenText, grupo: "Cocina y stock", soloAdmin: true },
+  { id: "insumos", titulo: "Insumos", icono: Beef, grupo: "Cocina y stock", soloAdmin: true },
+  { id: "productos", titulo: "Productos", icono: Hamburger, grupo: "Menú", soloAdmin: false },
+  { id: "extras", titulo: "Extras", icono: SquarePlus, grupo: "Menú", soloAdmin: false },
+  { id: "local", titulo: "Local", icono: Store, grupo: "Ajustes", soloAdmin: false },
+  { id: "registro", titulo: "Registro de cambios", icono: History, grupo: "Ajustes", soloAdmin: true },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["id"];
@@ -55,59 +72,112 @@ export function PanelAdmin() {
 
   return (
     <PuertaPersonal titulo="Administración" soloGestion>
-      {(sesion) => (
-        <div className="flex min-h-screen flex-col">
-          <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ki/25 bg-fondo/90 px-4 py-3 backdrop-blur">
-            <h1 className="font-titulos text-lg font-black text-ki">Administración</h1>
-            <nav className="flex flex-wrap gap-1" aria-label="Secciones">
-              {PESTANAS.filter((p) => sesion.esAdmin || !p.soloAdmin).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPestana(p.id)}
-                  aria-current={pestana === p.id ? "page" : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                    pestana === p.id ? "bg-ki text-fondo" : "border border-ki/30 hover:bg-ki/10"
-                  }`}
-                >
-                  {p.titulo}
-                  {p.id === "alertas" && !!sinVer && (
-                    <span className="ml-1.5 rounded-full bg-rosa px-1.5 text-xs font-bold text-white" aria-label={`${sinVer} sin ver`}>
-                      {sinVer}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </nav>
-            <Link href="/cocina" className="ml-auto rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10">
-              🍳 Cocina
-            </Link>
-            <span className="text-texto-suave">{sesion.nombre}</span>
-            <button
-              type="button"
-              onClick={sesion.salir}
-              className="rounded-lg border border-ki/30 px-3 py-1 hover:bg-ki/10"
-            >
-              Salir
-            </button>
-          </header>
+      {(sesion) => {
+        const visibles = PESTANAS.filter((p) => sesion.esAdmin || !p.soloAdmin);
+        // Grupos en el orden en que aparecen: "Hoy", "Negocio", "Cocina y stock"…
+        const grupos = [...new Set(visibles.map((p) => p.grupo))];
+        const contador =
+          !!sinVer && (
+            <span className="ml-auto rounded-full bg-rosa px-1.5 text-xs font-bold text-white" aria-label={`${sinVer} sin ver`}>
+              {sinVer}
+            </span>
+          );
+        const clasePestana = (activa: boolean) =>
+          `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+            activa ? "bg-ki/12 text-ki" : "text-texto-suave hover:bg-white/5 hover:text-texto"
+          }`;
 
-          <main className="mx-auto w-full max-w-5xl flex-1 p-4">
-            {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} verCostos={sesion.esAdmin} />}
-            {pestana === "metricas" && <AdminMetricas />}
-            {pestana === "gastos" && <AdminGastos />}
-            {pestana === "cierre" && <AdminCierre />}
-            {pestana === "stock" && <AdminStock />}
-            {pestana === "costos" && <AdminCostos />}
-            {pestana === "recetas" && <AdminRecetas />}
-            {pestana === "insumos" && <AdminInsumos />}
-            {pestana === "local" && <AdminLocal />}
-            {pestana === "productos" && <AdminProductos esAdmin={sesion.esAdmin} />}
-            {pestana === "extras" && <AdminExtras esAdmin={sesion.esAdmin} />}
-            {pestana === "registro" && sesion.esAdmin && <AdminRegistro />}
-          </main>
-        </div>
-      )}
+        return (
+          <div className="flex min-h-screen flex-col lg:flex-row">
+            {/* ---------- Columna lateral (computadora) ---------- */}
+            <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/8 bg-fondo/80 backdrop-blur lg:flex">
+              <div className="px-5 pt-5 pb-4">
+                <p className="font-titulos text-base font-black tracking-wide text-ki">Smashing Buu</p>
+                <h1 className="text-xs tracking-widest text-texto-suave uppercase">Administración</h1>
+              </div>
+              <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Secciones">
+                {grupos.map((grupo) => (
+                  <div key={grupo} className="mt-3 first:mt-0">
+                    <p className="px-3 pb-1 text-[0.7rem] font-bold tracking-widest text-texto-suave/70 uppercase">{grupo}</p>
+                    <ul className="flex flex-col gap-0.5">
+                      {visibles
+                        .filter((p) => p.grupo === grupo)
+                        .map((p) => (
+                          <li key={p.id}>
+                            <button
+                              type="button"
+                              onClick={() => setPestana(p.id)}
+                              aria-current={pestana === p.id ? "page" : undefined}
+                              className={`w-full ${clasePestana(pestana === p.id)}`}
+                            >
+                              <p.icono size={18} />
+                              {p.titulo}
+                              {p.id === "alertas" && contador}
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
+              <div className="flex flex-col gap-2 border-t border-white/8 p-3">
+                <Link href="/cocina" className="boton boton-borde w-full justify-start">
+                  <ChefHat size={18} /> Ir a la cocina
+                </Link>
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span className="truncate text-sm text-texto-suave">{sesion.nombre}</span>
+                  <button type="button" onClick={sesion.salir} className="boton boton-fantasma boton-chico">
+                    <LogOut size={16} /> Salir
+                  </button>
+                </div>
+              </div>
+            </aside>
+
+            {/* ---------- Barra de arriba (celular y tablet) ---------- */}
+            <header className="sticky top-0 z-10 border-b border-white/8 bg-fondo/90 backdrop-blur lg:hidden">
+              <div className="flex items-center gap-2 px-4 pt-3">
+                <h1 className="font-titulos text-base font-black text-ki">Administración</h1>
+                <Link href="/cocina" className="boton boton-borde boton-chico ml-auto">
+                  <ChefHat size={16} /> Cocina
+                </Link>
+                <button type="button" onClick={sesion.salir} className="boton boton-fantasma boton-chico" aria-label="Salir">
+                  <LogOut size={16} />
+                </button>
+              </div>
+              <nav className="flex gap-1 overflow-x-auto px-3 py-2" aria-label="Secciones">
+                {visibles.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPestana(p.id)}
+                    aria-current={pestana === p.id ? "page" : undefined}
+                    className={`shrink-0 whitespace-nowrap ${clasePestana(pestana === p.id)}`}
+                  >
+                    <p.icono size={16} />
+                    {p.titulo}
+                    {p.id === "alertas" && contador}
+                  </button>
+                ))}
+              </nav>
+            </header>
+
+            <main className="mx-auto w-full max-w-5xl flex-1 p-4 lg:p-8">
+              {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} verCostos={sesion.esAdmin} />}
+              {pestana === "metricas" && <AdminMetricas />}
+              {pestana === "gastos" && <AdminGastos />}
+              {pestana === "cierre" && <AdminCierre />}
+              {pestana === "stock" && <AdminStock />}
+              {pestana === "costos" && <AdminCostos />}
+              {pestana === "recetas" && <AdminRecetas />}
+              {pestana === "insumos" && <AdminInsumos />}
+              {pestana === "local" && <AdminLocal />}
+              {pestana === "productos" && <AdminProductos esAdmin={sesion.esAdmin} />}
+              {pestana === "extras" && <AdminExtras esAdmin={sesion.esAdmin} />}
+              {pestana === "registro" && sesion.esAdmin && <AdminRegistro />}
+            </main>
+          </div>
+        );
+      }}
     </PuertaPersonal>
   );
 }

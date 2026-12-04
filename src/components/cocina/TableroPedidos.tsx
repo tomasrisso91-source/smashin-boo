@@ -1,5 +1,20 @@
 "use client";
 
+import {
+  Ban,
+  BellRing,
+  Bike,
+  ChefHat,
+  Eraser,
+  GraduationCap,
+  LayoutGrid,
+  LogOut,
+  Plus,
+  Printer,
+  Settings,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -32,6 +47,7 @@ import {
   type RepartidorCocina,
 } from "@/lib/pedidos-cocina";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
+import { ICONO_ESTACION } from "@/components/ui/iconos";
 import { ComandaImpresion } from "./ComandaImpresion";
 import { GestionRepartidores } from "./GestionRepartidores";
 import { PanelAgotados } from "./PanelAgotados";
@@ -477,83 +493,91 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-ki/25 bg-fondo/90 px-4 py-3 backdrop-blur">
-        <h1 className="font-titulos text-lg font-black text-ki">Cocina</h1>
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/8 bg-fondo/90 px-4 py-2.5 backdrop-blur">
+        <h1 className="flex items-center gap-2 font-titulos text-lg font-black text-ki">
+          <ChefHat size={22} /> Cocina
+        </h1>
         <IndicadorConexion conexion={conexion} />
-        <label className="ml-auto flex items-center gap-2 text-sm text-texto-suave">
-          Papel:
-          <select
-            value={formato.id}
-            onChange={(e) => elegirFormato(e.target.value)}
-            className="rounded-lg border border-ki/30 bg-fondo-2 px-2 py-1 text-texto"
-          >
-            {FORMATOS_IMPRESION.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          onClick={() => setVerMostrador((v) => !v)}
-          aria-expanded={verMostrador}
-          className="rounded-lg bg-ki px-3 py-1 text-sm font-bold text-fondo"
-        >
-          ➕ Pedido
-        </button>
-        <button
-          type="button"
-          onClick={() => void crearPractica()}
-          className="rounded-lg border border-dashed border-ki/60 px-3 py-1 text-sm text-ki hover:bg-ki/10"
-          title="Crea un pedido de mentira para practicar (no toca stock ni ventas)"
-        >
-          🎓 Práctica
-        </button>
-        {hayPractica && (
+
+        {/* Acciones del servicio: la principal (cargar un pedido) resaltada. */}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void terminarPractica()}
-            className="rounded-lg border border-ki/40 px-3 py-1 text-sm hover:bg-ki/10"
+            onClick={() => setVerMostrador((v) => !v)}
+            aria-expanded={verMostrador}
+            className="boton boton-principal"
           >
-            🧹 Terminar práctica
+            <Plus size={18} /> Nuevo pedido
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setVerAgotados((v) => !v)}
-          aria-expanded={verAgotados}
-          className="rounded-lg border border-rosa/50 px-3 py-1 text-sm text-rosa hover:bg-rosa/10"
-        >
-          🚫 Agotados
-        </button>
-        {esEncargado && (
-          <Link href="/admin" className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10">
-            ⚙ Admin
-          </Link>
-        )}
-        {esAdmin && (
           <button
             type="button"
-            onClick={() => setVerRepartidores((v) => !v)}
-            className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+            onClick={() => setVerAgotados((v) => !v)}
+            aria-expanded={verAgotados}
+            className="boton boton-borde"
           >
-            🛵 Repartidores
+            <Ban size={18} className="text-rosa" /> Agotados
           </button>
-        )}
-        <span className="text-texto-suave">{nombre}</span>
-        <button type="button" onClick={onSalir} className="rounded-lg border border-ki/30 px-3 py-1 hover:bg-ki/10">
-          Salir
-        </button>
+          <button
+            type="button"
+            onClick={() => void crearPractica()}
+            className="boton boton-fantasma"
+            title="Crea un pedido de mentira para practicar (no toca stock ni ventas)"
+          >
+            <GraduationCap size={18} /> Práctica
+          </button>
+          {hayPractica && (
+            <button type="button" onClick={() => void terminarPractica()} className="boton boton-fantasma">
+              <Eraser size={18} /> Terminar práctica
+            </button>
+          )}
+        </div>
+
+        {/* Ajustes y cuenta: más discretos, separados por una línea. */}
+        <div className="flex flex-wrap items-center gap-2 border-white/10 sm:border-l sm:pl-3">
+          <label className="flex items-center gap-1.5 text-sm text-texto-suave" title="Tamaño del papel de la impresora">
+            <Printer size={18} />
+            <span className="sr-only">Papel</span>
+            <select
+              value={formato.id}
+              onChange={(e) => elegirFormato(e.target.value)}
+              className="min-h-10 rounded-lg border border-white/14 bg-fondo-2 px-2 text-sm text-texto"
+            >
+              {FORMATOS_IMPRESION.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          {esAdmin && (
+            <button
+              type="button"
+              onClick={() => setVerRepartidores((v) => !v)}
+              aria-expanded={verRepartidores}
+              className="boton boton-borde"
+            >
+              <Bike size={18} /> Repartidores
+            </button>
+          )}
+          {esEncargado && (
+            <Link href="/admin" className="boton boton-borde">
+              <Settings size={18} /> Admin
+            </Link>
+          )}
+          <span className="hidden text-sm text-texto-suave md:inline">{nombre}</span>
+          <button type="button" onClick={onSalir} className="boton boton-fantasma boton-icono" aria-label="Salir" title="Salir">
+            <LogOut size={18} />
+          </button>
+        </div>
       </header>
 
       {!sonidoActivo && (
         <button
           type="button"
           onClick={activar}
-          className="mx-4 mt-4 rounded-xl border-2 border-dashed border-ki bg-ki/10 px-4 py-4 text-lg font-bold text-ki"
+          className="mx-4 mt-4 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-ki bg-ki/10 px-4 py-4 text-lg font-bold text-ki"
         >
-          🔔 Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
+          <BellRing size={24} /> Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
       )}
 
@@ -585,7 +609,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       {errorCambio && (
         <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-rosa/60 bg-rosa/10 px-4 py-3 text-rosa">
           <span className="flex-1">{errorCambio}</span>
-          <button type="button" onClick={() => setErrorCambio(null)} className="rounded-lg border border-rosa/50 px-3 py-1 text-sm hover:bg-rosa/15">
+          <button type="button" onClick={() => setErrorCambio(null)} className="boton boton-peligro boton-chico">
             Entendido
           </button>
         </div>
@@ -606,8 +630,8 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           {COLUMNAS.map((columna) => {
             const deLaColumna = activos.filter((p) => p.estado === columna.estado).sort(porUrgencia);
             return (
-              <section key={columna.estado} className="flex flex-col gap-3 rounded-xl bg-fondo-2/60 p-3">
-                <h2 className="flex items-center justify-between font-titulos font-bold">
+              <section key={columna.estado} className="panel flex flex-col gap-3 p-3">
+                <h2 className="flex items-center justify-between px-1 font-titulos font-bold">
                   {columna.titulo}
                   <span className="rounded-full bg-ki/15 px-2.5 py-0.5 text-sm text-ki">{deLaColumna.length}</span>
                 </h2>
@@ -633,7 +657,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       )}
 
       {terminados.length > 0 && (
-        <details className="mx-4 mb-6 rounded-xl bg-fondo-2/60 p-3">
+        <details className="panel mx-4 mb-6 p-3">
           <summary className="cursor-pointer font-titulos font-bold">
             Terminados (últimas {HORAS_TERMINADOS} h): {terminados.length}
           </summary>
@@ -657,9 +681,9 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
                           ...(pedido.estado === "cancelado" ? { motivoCancelacion: null } : {}),
                         })
                       }
-                      className="ml-auto rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                      className="boton boton-borde boton-chico ml-auto"
                     >
-                      ↩ Reabrir
+                      <Undo2 size={16} /> Reabrir
                     </button>
                   )}
                 </li>
@@ -684,13 +708,13 @@ function ResumenProduccion({
   estacion: Estacion | "todas";
   onElegirEstacion: (estacion: Estacion | "todas") => void;
 }) {
-  const opciones: { id: Estacion | "todas"; texto: string }[] = [
-    { id: "todas", texto: "Todo" },
-    ...ESTACIONES.filter((e) => e.id !== "otros").map((e) => ({ id: e.id, texto: `${e.icono} ${e.titulo}` })),
+  const opciones: { id: Estacion | "todas"; texto: string; Icono: LucideIcon }[] = [
+    { id: "todas", texto: "Todo", Icono: LayoutGrid },
+    ...ESTACIONES.filter((e) => e.id !== "otros").map((e) => ({ id: e.id, texto: e.titulo, Icono: ICONO_ESTACION[e.id] })),
   ];
   const total = lineas.reduce((suma, l) => suma + l.cantidad, 0);
   return (
-    <section className="mx-4 mt-4 flex flex-col gap-2 rounded-xl border border-ki/25 bg-fondo-2/60 px-4 py-3">
+    <section className="panel mx-4 mt-4 flex flex-col gap-2 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-titulos font-bold">A preparar ahora{total > 0 ? ` (${total})` : ""}</h2>
         <div className="ml-auto flex flex-wrap gap-1" role="group" aria-label="Estación">
@@ -700,11 +724,9 @@ function ResumenProduccion({
               type="button"
               onClick={() => onElegirEstacion(o.id)}
               aria-pressed={estacion === o.id}
-              className={`rounded-full px-3 py-1 text-sm ${
-                estacion === o.id ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"
-              }`}
+              className={`boton boton-chico rounded-full ${estacion === o.id ? "boton-principal" : "boton-borde"}`}
             >
-              {o.texto}
+              <o.Icono size={16} /> {o.texto}
             </button>
           ))}
         </div>
@@ -714,7 +736,7 @@ function ResumenProduccion({
       ) : (
         <ul className="flex flex-wrap gap-2">
           {lineas.map((l) => (
-            <li key={l.nombre} className="rounded-lg bg-fondo px-3 py-1.5 text-lg">
+            <li key={l.nombre} className="rounded-lg border border-white/8 bg-fondo px-3 py-1.5 text-lg">
               <span className="font-titulos font-black text-ki">{l.cantidad}×</span> <span className="font-semibold">{l.nombre}</span>
             </li>
           ))}

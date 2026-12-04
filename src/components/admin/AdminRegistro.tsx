@@ -1,10 +1,10 @@
 "use client";
 
+import { CalendarDays, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { detalleCambio, NOMBRE_TABLA, tituloCambio, verboCambio, type CambioRegistro } from "@/lib/registro";
 import { POR_PAGINA, traerNombresPersonal, traerRegistro } from "@/lib/registro-datos";
 import { Aviso, claseCampo } from "./campos";
-import { claseBotonSecundario } from "./stock/comun";
 
 // Registro de cambios (/admin → Registro, solo el admin):
 // quién cambió un precio, marcó un agotado, canceló un pedido, ajustó el stock… y cuándo.
@@ -74,7 +74,7 @@ export function AdminRegistro() {
       <p className="text-texto-suave">
         Todo lo que cambia alguien del local queda anotado acá: precios, agotados, pedidos cancelados o marcados como
         pagados, insumos, gastos, cierres de caja… Los pedidos que hacen los clientes y el stock de cada venta no se anotan
-        (el stock tiene su propio historial en 📦 Stock → Movimientos).
+        (el stock tiene su propio historial en Stock → Movimientos).
       </p>
 
       <div className="flex flex-wrap gap-3">
@@ -105,11 +105,13 @@ export function AdminRegistro() {
       {cambios === null ? (
         <p className="text-texto-suave">Cargando…</p>
       ) : cambios.length === 0 ? (
-        <p className="rounded-xl bg-fondo-2/60 p-4 text-texto-suave">Todavía no hay cambios anotados{tabla || quien ? " con ese filtro" : ""}.</p>
+        <p className="panel p-4 text-texto-suave">Todavía no hay cambios anotados{tabla || quien ? " con ese filtro" : ""}.</p>
       ) : (
         dias.map(({ dia, cambios: delDia }) => (
-          <section key={dia} className="rounded-xl border border-ki/20 bg-fondo-2/60 p-4">
-            <h2 className="mb-2 font-titulos font-bold capitalize">{dia}</h2>
+          <section key={dia} className="panel p-4 md:p-5">
+            <h2 className="mb-2 flex items-center gap-2 font-titulos font-bold capitalize">
+              <CalendarDays size={18} className="text-ki" /> {dia}
+            </h2>
             <ul className="divide-y divide-ki/10">
               {delDia.map((c) => {
                 const detalle = detalleCambio(c);
@@ -143,9 +145,9 @@ export function AdminRegistro() {
         <button
           type="button"
           onClick={() => void cargar({ tabla, quien }, cambios.at(-1)?.id)}
-          className={`${claseBotonSecundario} self-center`}
+          className="boton boton-borde self-center"
         >
-          Ver más
+          <ChevronDown size={18} /> Ver más
         </button>
       )}
     </div>

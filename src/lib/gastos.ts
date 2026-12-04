@@ -9,18 +9,18 @@ export type TipoGasto = "fijo" | "variable";
  * Cada categoría trae un tipo sugerido, pero se puede cambiar en cada gasto.
  */
 export const CATEGORIAS_GASTO = [
-  { id: "alquiler", titulo: "Alquiler", icono: "🏠", tipo: "fijo" },
-  { id: "servicios", titulo: "Servicios (luz, gas, agua, internet)", icono: "💡", tipo: "fijo" },
-  { id: "sueldos", titulo: "Sueldos y cargas", icono: "👥", tipo: "fijo" },
-  { id: "repartidores", titulo: "Repartidores (pago por viaje)", icono: "🛵", tipo: "variable" },
-  { id: "impuestos", titulo: "Monotributo y tasas", icono: "🧾", tipo: "fijo" },
-  { id: "publicidad", titulo: "Publicidad", icono: "📣", tipo: "variable" },
-  { id: "comisiones", titulo: "Comisiones (MercadoPago, banco)", icono: "💳", tipo: "variable" },
-  { id: "mantenimiento", titulo: "Mantenimiento y equipos", icono: "🔧", tipo: "variable" },
-  { id: "limpieza", titulo: "Limpieza", icono: "🧽", tipo: "variable" },
-  { id: "sistemas", titulo: "Sistemas (hosting, apps, dominio)", icono: "💻", tipo: "fijo" },
-  { id: "otros", titulo: "Otros", icono: "📦", tipo: "variable" },
-] as const satisfies readonly { id: string; titulo: string; icono: string; tipo: TipoGasto }[];
+  { id: "alquiler", titulo: "Alquiler", tipo: "fijo" },
+  { id: "servicios", titulo: "Servicios (luz, gas, agua, internet)", tipo: "fijo" },
+  { id: "sueldos", titulo: "Sueldos y cargas", tipo: "fijo" },
+  { id: "repartidores", titulo: "Repartidores (pago por viaje)", tipo: "variable" },
+  { id: "impuestos", titulo: "Monotributo y tasas", tipo: "fijo" },
+  { id: "publicidad", titulo: "Publicidad", tipo: "variable" },
+  { id: "comisiones", titulo: "Comisiones (MercadoPago, banco)", tipo: "variable" },
+  { id: "mantenimiento", titulo: "Mantenimiento y equipos", tipo: "variable" },
+  { id: "limpieza", titulo: "Limpieza", tipo: "variable" },
+  { id: "sistemas", titulo: "Sistemas (hosting, apps, dominio)", tipo: "fijo" },
+  { id: "otros", titulo: "Otros", tipo: "variable" },
+] as const satisfies readonly { id: string; titulo: string; tipo: TipoGasto }[];
 
 export type CategoriaGasto = (typeof CATEGORIAS_GASTO)[number]["id"];
 

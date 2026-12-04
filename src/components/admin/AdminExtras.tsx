@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
+import { CircleCheck, CircleMinus, CirclePlus, CircleSlash, PackageX, Pencil, Plus, Trash2 } from "lucide-react";
 import { soloNumeros } from "@/lib/checkout";
 import { formatearPrecio } from "@/lib/formato";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
@@ -169,9 +170,9 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
               setAviso(null);
               setBorrador(BORRADOR_VACIO);
             }}
-            className="ml-auto rounded-lg bg-ki px-4 py-2 font-titulos text-sm font-bold text-fondo"
+            className="boton boton-principal ml-auto"
           >
-            + Nuevo extra
+            <Plus size={18} aria-hidden /> Nuevo extra
           </button>
         )}
       </div>
@@ -179,15 +180,15 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
       {borrador && (
-        <form onSubmit={guardar} className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-          <h2 className="font-titulos font-bold">{borrador.id === null ? "Nuevo extra" : "Editar extra"}</h2>
+        <form onSubmit={guardar} className="panel flex flex-col gap-4 border-ki/30 p-5">
+          <h2 className="font-titulos text-lg font-bold">{borrador.id === null ? "Nuevo extra" : "Editar extra"}</h2>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de extra">
             {(
               [
-                ["agregar", "➕ Suma algo", "con precio, ej.: Bacon"],
-                ["quitar", "✕ Saca algo", "gratis, ej.: Sin cebolla"],
+                ["agregar", CirclePlus, "Suma algo", "con precio, ej.: Bacon"],
+                ["quitar", CircleMinus, "Saca algo", "gratis, ej.: Sin cebolla"],
               ] as const
-            ).map(([tipo, titulo, ayuda]) => (
+            ).map(([tipo, Icono, titulo, ayuda]) => (
               <button
                 key={tipo}
                 type="button"
@@ -197,7 +198,10 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
                   borrador.tipo === tipo ? "border-ki bg-ki/10" : "border-ki/20 hover:bg-ki/5"
                 }`}
               >
-                <span className="block font-semibold">{titulo}</span>
+                <span className="flex items-center gap-2 font-semibold">
+                  <Icono size={18} className={tipo === "quitar" ? "text-rosa" : "text-ki"} aria-hidden />
+                  {titulo}
+                </span>
                 <span className="block text-sm text-texto-suave">{ayuda}</span>
               </button>
             ))}
@@ -268,14 +272,14 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
             <button
               type="submit"
               disabled={guardando}
-              className="rounded-lg bg-ki px-6 py-2.5 font-titulos font-bold text-fondo disabled:opacity-60"
+              className="boton boton-principal"
             >
               {guardando ? "Guardando…" : "Guardar"}
             </button>
             <button
               type="button"
               onClick={() => setBorrador(null)}
-              className="rounded-lg border border-ki/30 px-4 py-2.5 hover:bg-ki/10"
+              className="boton boton-fantasma"
             >
               Cancelar
             </button>
@@ -283,13 +287,15 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
         </form>
       )}
 
-      <ul className="divide-y divide-ki/10 rounded-xl bg-fondo-2/60 p-3">
+      <ul className="panel divide-y divide-ki/10 p-4">
         {extras.length === 0 && <li className="py-2 text-texto-suave">Todavía no hay extras.</li>}
         {extras.map((extra) => (
           <li key={extra.id} className="flex flex-wrap items-center gap-3 py-2">
             <div className="min-w-40 flex-1">
               <p className={`font-semibold ${extra.disponible ? "" : "text-texto-suave line-through"}`}>
-                {extra.tipo === "quitar" ? <span className="text-rosa">✕ </span> : null}
+                {extra.tipo === "quitar" ? (
+                  <CircleMinus size={16} className="mr-1.5 inline align-[-3px] text-rosa" aria-label="Saca" />
+                ) : null}
                 {extra.nombre} · {extra.tipo === "quitar" ? "gratis" : formatearPrecio(extra.precio)}
               </p>
               <p className="text-sm text-texto-suave">
@@ -301,18 +307,23 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
             <button
               type="button"
               onClick={() => void cambiarDisponible(extra)}
-              className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                extra.disponible ? "bg-green-500/20 text-green-300" : "bg-rosa/20 text-rosa"
+              // Botón que muestra el estado: verde = disponible, rosa = agotado. Al tocarlo, cambia.
+              className={`boton boton-chico rounded-full ${
+                extra.disponible
+                  ? "border-green-500/30 bg-green-500/15 text-green-300 hover:bg-green-500/25"
+                  : "border-rosa/40 bg-rosa/15 text-rosa hover:bg-rosa/25"
               }`}
+              title="Tocar para cambiar"
             >
-              {extra.disponible ? "✔ Disponible" : "✕ Agotado"}
+              {extra.disponible ? <CircleCheck size={16} aria-hidden /> : <CircleSlash size={16} aria-hidden />}
+              {extra.disponible ? "Disponible" : "Agotado"}
             </button>
             {extra.agotado_por_stock && (
               <span
-                className="rounded-full bg-ki/15 px-3 py-1 text-sm font-semibold text-ki"
+                className="chip bg-ki/15 text-ki"
                 title="A algún insumo de su receta no le alcanza el stock. Vuelve solo cuando cargás una compra o un conteo."
               >
-                📦 Sin stock
+                <PackageX size={14} aria-hidden /> Sin stock
               </span>
             )}
             <button
@@ -329,17 +340,17 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
                   quitaInsumoId: extra.quita_insumo_id ? String(extra.quita_insumo_id) : "",
                 });
               }}
-              className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+              className="boton boton-borde boton-chico"
             >
-              ✎ Editar
+              <Pencil size={16} aria-hidden /> Editar
             </button>
             {esAdmin && (
             <button
               type="button"
               onClick={() => void borrar(extra)}
-              className="rounded-lg border border-rosa/40 px-3 py-1 text-sm text-rosa hover:bg-rosa/10"
+              className="boton boton-peligro boton-chico"
             >
-              Borrar
+              <Trash2 size={16} aria-hidden /> Borrar
             </button>
             )}
           </li>

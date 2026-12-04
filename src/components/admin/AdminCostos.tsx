@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CircleCheck, Lightbulb, Target } from "lucide-react";
+import { ICONO_CLASE_MENU } from "@/components/ui/iconos";
 import {
   CLASES_MENU,
   costosDeProductos,
@@ -101,9 +103,11 @@ function Objetivo({ objetivo, onGuardado }: { objetivo: number; onGuardado: () =
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-ki/20 bg-fondo-2/60 p-4">
+    <div className="panel flex flex-wrap items-end gap-3 p-4">
       <label className="flex flex-col gap-1">
-        <span className="font-semibold">Food cost objetivo (%)</span>
+        <span className="flex items-center gap-2 font-semibold">
+          <Target size={18} className="text-ki" aria-hidden /> Food cost objetivo (%)
+        </span>
         <input
           inputMode="numeric"
           value={texto}
@@ -118,13 +122,17 @@ function Objetivo({ objetivo, onGuardado }: { objetivo: number; onGuardado: () =
         type="button"
         onClick={() => void guardar()}
         disabled={estado === "guardando"}
-        className="rounded-lg bg-ki px-4 py-2 font-titulos text-sm font-bold text-fondo disabled:opacity-60"
+        className="boton boton-principal"
       >
         Guardar
       </button>
       <p className="flex-1 text-sm text-texto-suave">
         Qué parte del precio, como máximo, debería irse en mercadería. En el rubro se apunta a un 28–35%.
-        {estado === "ok" && <span className="text-green-300"> ✔ Guardado.</span>}
+        {estado === "ok" && (
+          <span className="ml-1 inline-flex items-center gap-1 text-green-300">
+            <CircleCheck size={16} aria-hidden /> Guardado.
+          </span>
+        )}
         {estado === "error" && <span className="text-rosa"> Escribí un número entre 10 y 80.</span>}
       </p>
     </div>
@@ -284,7 +292,7 @@ function IngenieriaMenu({
               type="button"
               aria-pressed={activa}
               onClick={() => setElegidas(activa ? elegidas.filter((x) => x !== c.id) : [...elegidas, c.id])}
-              className={`rounded-full px-3 py-1 text-sm ${activa ? "bg-ki text-fondo" : "border border-ki/30 hover:bg-ki/10"}`}
+              className={`boton boton-chico rounded-full ${activa ? "boton-principal" : "boton-borde"}`}
             >
               {c.nombre}
             </button>
@@ -297,10 +305,14 @@ function IngenieriaMenu({
         <div className="grid gap-3 sm:grid-cols-2">
           {clases.map((clase) => {
             const lista = resultado.filas.filter((f) => f.clase === clase).sort((a, b) => b.unidades - a.unidades);
+            const IconoClase = ICONO_CLASE_MENU[clase];
             return (
               <div key={clase} className="flex flex-col gap-2 rounded-lg border border-white/10 bg-black/20 p-3">
                 <div>
-                  <h3 className="font-titulos font-bold">{CLASES_MENU[clase].titulo}</h3>
+                  <h3 className="flex items-center gap-2 font-titulos font-bold">
+                    <IconoClase size={18} className="text-ki" aria-hidden />
+                    {CLASES_MENU[clase].titulo}
+                  </h3>
                   <p className="text-sm text-texto-suave">{CLASES_MENU[clase].descripcion}</p>
                 </div>
                 {lista.length === 0 ? (
@@ -317,7 +329,10 @@ function IngenieriaMenu({
                     ))}
                   </ul>
                 )}
-                <p className="text-xs text-texto-suave">💡 {CLASES_MENU[clase].consejo}</p>
+                <p className="flex items-start gap-1.5 text-xs text-texto-suave">
+                  <Lightbulb size={14} className="mt-px shrink-0 text-ki" aria-hidden />
+                  {CLASES_MENU[clase].consejo}
+                </p>
               </div>
             );
           })}

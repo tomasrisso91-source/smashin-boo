@@ -30,9 +30,9 @@ export interface RepartidorCierre {
 }
 
 export const NOMBRE_MEDIO: Record<MedioPago, string> = {
-  efectivo: "💵 Efectivo",
-  transferencia: "🏦 Transferencia",
-  mercadopago: "💳 MercadoPago",
+  efectivo: "Efectivo",
+  transferencia: "Transferencia",
+  mercadopago: "MercadoPago",
 };
 
 export interface TotalMedio {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ClipboardList, History, ListChecks, Rocket, ShoppingCart, Trash2 } from "lucide-react";
 import { CATEGORIAS_INSUMO, leerNumero } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -135,31 +136,33 @@ function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | nul
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => irA({ tipo: "compra" })} className={claseBotonPrincipal}>
-          🛒 Cargar compra
+          <ShoppingCart size={18} aria-hidden /> Cargar compra
         </button>
         <button type="button" onClick={() => irA({ tipo: "conteo" })} className={claseBotonSecundario}>
-          📋 Contar stock
+          <ClipboardList size={18} aria-hidden /> Contar stock
         </button>
         <button type="button" onClick={() => irA({ tipo: "merma" })} className={claseBotonSecundario}>
-          🗑 Cargar merma
+          <Trash2 size={18} aria-hidden /> Cargar merma
         </button>
         <button type="button" onClick={() => irA({ tipo: "lista" })} className={claseBotonSecundario}>
-          🧾 Lista de compras
+          <ListChecks size={18} aria-hidden /> Lista de compras
         </button>
         <button type="button" onClick={() => irA({ tipo: "movimientos" })} className={claseBotonSecundario}>
-          📜 Movimientos
+          <History size={18} aria-hidden /> Movimientos
         </button>
       </div>
 
       {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
 
       {contados === 0 && (
-        <section className="flex flex-col gap-2 rounded-xl border border-ki/40 bg-ki/5 p-4">
-          <h2 className="font-titulos font-bold">Cómo empezar a controlar el stock</h2>
+        <section className="panel flex flex-col gap-2 border-ki/40 bg-ki/5 p-4">
+          <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
+            <Rocket size={20} className="text-ki" aria-hidden /> Cómo empezar a controlar el stock
+          </h2>
           <ol className="list-decimal pl-5 text-sm leading-relaxed">
-            <li>Revisá que los insumos y sus precios estén bien (pestaña 🥩 Insumos) y que cada producto tenga su receta.</li>
+            <li>Revisá que los insumos y sus precios estén bien (pestaña Insumos) y que cada producto tenga su receta.</li>
             <li>
-              Tocá <strong>📋 Contar stock</strong> y anotá cuánto hay de cada cosa. Ese es el punto de partida.
+              Tocá <strong>Contar stock</strong> y anotá cuánto hay de cada cosa. Ese es el punto de partida.
             </li>
             <li>
               Desde ahí, cada pedido que la cocina pasa a <strong>En preparación</strong> descuenta solo lo que lleva, y si se
@@ -172,7 +175,7 @@ function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | nul
 
       {datos.agotados.length > 0 && (
         <Aviso tipo="error">
-          📦 Agotados en la tienda por falta de stock: {datos.agotados.join(", ")}. Vuelven solos cuando cargás una compra o un
+          Agotados en la tienda por falta de stock: {datos.agotados.join(", ")}. Vuelven solos cuando cargás una compra o un
           conteo.
         </Aviso>
       )}
@@ -207,7 +210,7 @@ function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | nul
             type="button"
             onClick={() => setFiltro(id)}
             aria-pressed={filtro === id}
-            className={`rounded-full px-3 py-1 text-sm ${filtro === id ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"}`}
+            className={`boton boton-chico rounded-full ${filtro === id ? "boton-principal" : "boton-borde"}`}
           >
             {texto}
           </button>
@@ -220,7 +223,7 @@ function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | nul
         const lista = visibles.filter((i) => i.categoria === cat.id);
         if (lista.length === 0) return null;
         return (
-          <section key={cat.id} className="flex flex-col gap-1 rounded-xl bg-fondo-2/60 p-3">
+          <section key={cat.id} className="panel flex flex-col gap-1 p-4">
             <h2 className="font-titulos font-bold">{cat.titulo}</h2>
             <div className="overflow-x-auto">
               {/* Anchos fijos: así las columnas quedan alineadas entre una categoría y otra. */}
@@ -328,7 +331,7 @@ function AjustesInsumo({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
+    <div className="panel flex flex-col gap-4 p-5">
       <Encabezado titulo={insumo.nombre} onVolver={() => onTerminar(null)}>
         <EtiquetaEstado estado={estadoStock(insumo)} />
       </Encabezado>
@@ -356,7 +359,7 @@ function AjustesInsumo({
               <button
                 type="button"
                 onClick={() => setMinimo(textoCampo(sugerido, insumo.unidad))}
-                className="whitespace-nowrap rounded-lg border border-ki/30 px-3 text-sm hover:bg-ki/10"
+                className="boton boton-borde boton-chico"
                 title={`Lo que se usa en ${DIAS_MINIMO_SUGERIDO} días`}
               >
                 Sugerido: {textoStock(sugerido, insumo.unidad)}
@@ -395,9 +398,9 @@ function AjustesInsumo({
           {guardando ? "Guardando…" : "Guardar"}
         </button>
         <button type="button" onClick={onVerMovimientos} className={claseBotonSecundario}>
-          📜 Ver sus movimientos
+          <History size={18} aria-hidden /> Ver sus movimientos
         </button>
-        <button type="button" onClick={() => onTerminar(null)} className={claseBotonSecundario}>
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma">
           Cancelar
         </button>
       </div>

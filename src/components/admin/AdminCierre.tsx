@@ -1,5 +1,18 @@
 "use client";
 
+import {
+  Bike,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  History,
+  Landmark,
+  Lock,
+  Receipt,
+  TriangleAlert,
+  Vault,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { leerMonto } from "@/lib/checkout";
 import {
@@ -20,9 +33,9 @@ import {
 } from "@/lib/cierre-datos";
 import { formatearPrecio } from "@/lib/formato";
 import { diaSemana, jornadaDe, sumarDias } from "@/lib/metricas";
+import { ICONO_PAGO } from "@/components/ui/iconos";
 import { Aviso, Campo, claseCampo } from "./campos";
 import { Indicador, Seccion } from "./metricas/Graficos";
-import { claseBotonPrincipal, claseBotonSecundario } from "./stock/comun";
 
 // Cierre del día (/admin → Cierre): al terminar la noche se cuenta la caja.
 //   1) Lo que se vendió, por medio de pago.
@@ -183,21 +196,23 @@ export function AdminCierre() {
     <div className="flex flex-col gap-4">
       {/* Elegir la noche */}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => cambiarNoche(-1)} className={claseBotonSecundario} aria-label="Noche anterior">
-          ←
+        <button type="button" onClick={() => cambiarNoche(-1)} className="boton boton-borde boton-icono" aria-label="Noche anterior">
+          <ChevronLeft size={18} />
         </button>
         <h2 className="font-titulos text-lg font-bold">{nombreNoche(jornada)}</h2>
         <button
           type="button"
           onClick={() => cambiarNoche(1)}
           disabled={jornada >= ultima}
-          className={`${claseBotonSecundario} disabled:opacity-40`}
+          className="boton boton-borde boton-icono"
           aria-label="Noche siguiente"
         >
-          →
+          <ChevronRight size={18} />
         </button>
         {guardado && (
-          <span className="rounded-full bg-green-500/20 px-3 py-1 text-sm font-semibold text-green-300">✔ Ya cerrada</span>
+          <span className="chip bg-green-500/15 text-sm text-green-300">
+            <Lock size={14} /> Ya cerrada
+          </span>
         )}
       </div>
 
@@ -212,17 +227,18 @@ export function AdminCierre() {
       {!resumen ? (
         <p className="text-texto-suave">Cargando…</p>
       ) : resumen.pedidos === 0 ? (
-        <p className="rounded-xl bg-fondo-2/60 p-4 text-texto-suave">
+        <p className="panel p-4 text-texto-suave">
           No hubo pedidos esta noche{resumen.cancelados > 0 ? ` (solo ${resumen.cancelados} cancelados)` : ""}.
         </p>
       ) : (
         <>
           {/* 1) Ventas */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Indicador titulo={`Ventas · ${resumen.pedidos} pedidos`} valor={formatearPrecio(resumen.ventas)} />
+            <Indicador icono={Receipt} titulo={`Ventas · ${resumen.pedidos} pedidos`} valor={formatearPrecio(resumen.ventas)} />
             {resumen.porMedio.map((m) => (
               <Indicador
                 key={m.medio}
+                icono={ICONO_PAGO[m.medio]}
                 titulo={`${NOMBRE_MEDIO[m.medio]} · ${m.pedidos}`}
                 valor={formatearPrecio(m.total)}
               />
@@ -240,8 +256,9 @@ export function AdminCierre() {
           {/* Transferencias y MercadoPago sin verificar */}
           {resumen.porMedio.some((m) => m.medio !== "efectivo" && m.sinMarcar.length > 0) && (
             <Seccion
+              icono={Landmark}
               titulo="Pagos para verificar"
-              ayuda="Transferencias y MercadoPago que todavía no figuran como pagados. Fijate en el banco y tocá ✔ cuando lo veas."
+              ayuda="Transferencias y MercadoPago que todavía no figuran como pagados. Fijate en el banco y tocá «Ya está en el banco» cuando lo veas."
             >
               <ul className="divide-y divide-ki/10">
                 {resumen.porMedio
@@ -256,9 +273,9 @@ export function AdminCierre() {
                       <button
                         type="button"
                         onClick={() => void verificarPago(p)}
-                        className="rounded-lg border border-green-400/50 px-3 py-1 text-sm text-green-300 hover:bg-green-500/10"
+                        className="boton boton-borde boton-chico"
                       >
-                        ✔ Ya está en el banco
+                        <Check size={16} className="text-green-400" /> Ya está en el banco
                       </button>
                     </li>
                   ))}
@@ -268,7 +285,7 @@ export function AdminCierre() {
 
           {/* 2) Repartidores */}
           {resumen.repartidores.length > 0 && (
-            <Seccion titulo="Rendición de repartidores" ayuda="Cuánto efectivo cobró cada uno en la calle y cuánto tiene que entregar.">
+            <Seccion icono={Bike} titulo="Rendición de repartidores" ayuda="Cuánto efectivo cobró cada uno en la calle y cuánto tiene que entregar.">
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -328,7 +345,7 @@ export function AdminCierre() {
           )}
 
           {/* 3) Caja */}
-          <Seccion titulo="Caja" ayuda="Contá el efectivo que hay en la caja (con lo que entregaron los repartidores) y escribilo abajo.">
+          <Seccion icono={Vault} titulo="Caja" ayuda="Contá el efectivo que hay en la caja (con lo que entregaron los repartidores) y escribilo abajo.">
             <div className="grid gap-4 sm:grid-cols-3">
               <Campo etiqueta="Cambio al abrir ($)" ayuda="Con cuánto arrancó la caja">
                 <input
@@ -392,8 +409,9 @@ export function AdminCierre() {
                 type="button"
                 onClick={() => void guardar()}
                 disabled={guardando || cierres === null}
-                className={claseBotonPrincipal}
+                className="boton boton-principal"
               >
+                {guardado ? <Check size={18} /> : <Lock size={18} />}
                 {guardando ? "Guardando…" : guardado ? "Guardar cambios" : "Cerrar la noche"}
               </button>
               {guardado && (
@@ -423,12 +441,18 @@ function ResultadoCaja({ diferencia }: { diferencia: number }) {
     falta: "border-rosa/60 bg-rosa/10 text-rosa",
   };
   const texto = {
-    justo: "✔ La caja cierra justo",
+    justo: "La caja cierra justo",
     sobra: `Sobran ${formatearPrecio(diferencia)}`,
-    falta: `⚠ Faltan ${formatearPrecio(-diferencia)}`,
+    falta: `Faltan ${formatearPrecio(-diferencia)}`,
   };
+  // Mismo ícono que en el resto del sistema: tilde = bien, triángulo = atención.
+  const Icono = estado === "falta" ? TriangleAlert : CircleCheck;
   return (
-    <p role="status" className={`rounded-lg border px-4 py-3 font-titulos text-lg font-bold ${estilos[estado]}`}>
+    <p
+      role="status"
+      className={`flex items-center gap-2 rounded-lg border px-4 py-3 font-titulos text-lg font-bold ${estilos[estado]}`}
+    >
+      <Icono size={20} className="shrink-0" />
       {texto[estado]}
     </p>
   );
@@ -437,7 +461,7 @@ function ResultadoCaja({ diferencia }: { diferencia: number }) {
 function Historial({ cierres, onElegir }: { cierres: CierreGuardado[]; onElegir: (jornada: string) => void }) {
   if (cierres.length === 0) return null;
   return (
-    <Seccion titulo="Cierres anteriores" ayuda="Tocá una noche para verla.">
+    <Seccion icono={History} titulo="Cierres anteriores" ayuda="Tocá una noche para verla.">
       <ul className="divide-y divide-ki/10">
         {cierres.map((c) => {
           const diferencia = c.efectivoContado - c.efectivoEsperado;
@@ -448,15 +472,16 @@ function Historial({ cierres, onElegir }: { cierres: CierreGuardado[]; onElegir:
               <button
                 type="button"
                 onClick={() => onElegir(c.jornada)}
-                className="flex w-full flex-wrap items-center gap-3 py-2 text-left hover:bg-ki/5"
+                className="flex w-full flex-wrap items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-ki/5"
               >
                 <span className="min-w-44 flex-1 font-semibold">{nombreNoche(c.jornada)}</span>
                 <span className="tabular-nums">{formatearPrecio(c.ventas)}</span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${
-                    estado === "justo" ? "bg-green-500/20 text-green-300" : estado === "sobra" ? "bg-ki/20 text-ki" : "bg-rosa/20 text-rosa"
+                  className={`chip text-sm ${
+                    estado === "justo" ? "bg-green-500/15 text-green-300" : estado === "sobra" ? "bg-ki/15 text-ki" : "bg-rosa/15 text-rosa"
                   }`}
                 >
+                  {estado === "falta" ? <TriangleAlert size={14} /> : <CircleCheck size={14} />}
                   {estado === "justo" ? "Justo" : estado === "sobra" ? `+${formatearPrecio(diferencia)}` : `−${formatearPrecio(-diferencia)}`}
                 </span>
                 {faltaRepartidores > 0 && (

@@ -115,11 +115,11 @@ export function PuertaPersonal({ titulo, soloGestion = false, children }: Props)
         </p>
         <div className="mt-6 flex justify-center gap-3">
           {sinRol && (
-            <Link href="/cocina" className="rounded-lg border border-ki/40 px-5 py-2 hover:bg-ki/10">
+            <Link href="/cocina" className="boton boton-borde">
               Ir a la cocina
             </Link>
           )}
-          <button type="button" onClick={salir} className="rounded-lg border border-ki/40 px-5 py-2 hover:bg-ki/10">
+          <button type="button" onClick={salir} className="boton boton-borde">
             Salir
           </button>
         </div>

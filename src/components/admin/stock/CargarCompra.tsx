@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { ShoppingCart, TrendingDown, TrendingUp, X } from "lucide-react";
+import { IconoAgregar } from "@/components/ui/iconos";
 import { leerNumero, textoPesos } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import { textoStock, type InsumoStock } from "@/lib/stock";
 import { registrarCompra, type DatosStock } from "@/lib/stock-datos";
 import { Aviso, Campo, claseCampo } from "../campos";
-import { claseBotonPrincipal, claseBotonSecundario, Encabezado, hoyArgentina, SelectorInsumo } from "./comun";
+import { claseBotonPrincipal, Encabezado, hoyArgentina, SelectorInsumo } from "./comun";
 
 // Cargar una compra: suma al stock y, si cambió el precio, actualiza el costo del insumo
 // (y con eso los costos de todas las recetas que lo usan).
@@ -102,8 +104,8 @@ export function CargarCompra({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-      <Encabezado titulo="🛒 Cargar compra" onVolver={() => onTerminar(null)} />
+    <div className="panel flex flex-col gap-4 p-5">
+      <Encabezado titulo="Cargar compra" icono={ShoppingCart} onVolver={() => onTerminar(null)} />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Campo etiqueta="Proveedor">
@@ -145,9 +147,9 @@ export function CargarCompra({
                   type="button"
                   onClick={() => setLineas((lista) => lista.filter((l) => l.clave !== linea.clave))}
                   aria-label="Quitar fila"
-                  className="rounded-lg border border-rosa/30 px-2.5 py-2 text-rosa hover:bg-rosa/10"
+                  className="boton boton-peligro boton-icono"
                 >
-                  ✕
+                  <X size={18} aria-hidden />
                 </button>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -184,7 +186,13 @@ export function CargarCompra({
                       {cambioPrecio !== null && Math.abs(cambioPrecio) >= 0.005 && (
                         <strong className={cambioPrecio > 0 ? "text-rosa" : "text-green-300"}>
                           {" "}
-                          · {cambioPrecio > 0 ? "▲ +" : "▼ "}
+                          ·{" "}
+                          {cambioPrecio > 0 ? (
+                            <TrendingUp size={14} className="inline align-[-2px]" aria-label="subió" />
+                          ) : (
+                            <TrendingDown size={14} className="inline align-[-2px]" aria-label="bajó" />
+                          )}{" "}
+                          {cambioPrecio > 0 ? "+" : ""}
                           {Math.round(cambioPrecio * 100)}%
                         </strong>
                       )}
@@ -209,9 +217,9 @@ export function CargarCompra({
         <button
           type="button"
           onClick={() => setLineas((lista) => [...lista, nuevaLineaCompra()])}
-          className="self-start rounded-lg border border-dashed border-ki/40 px-3 py-1.5 text-sm hover:bg-ki/10"
+          className="boton boton-borde boton-chico self-start border-dashed"
         >
-          + Agregar producto
+          <IconoAgregar size={16} aria-hidden /> Agregar producto
         </button>
       </div>
 
@@ -224,7 +232,7 @@ export function CargarCompra({
         <button type="button" onClick={() => void guardar()} disabled={guardando} className={claseBotonPrincipal}>
           {guardando ? "Guardando…" : "Guardar compra"}
         </button>
-        <button type="button" onClick={() => onTerminar(null)} className={claseBotonSecundario}>
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma">
           Cancelar
         </button>
       </div>
