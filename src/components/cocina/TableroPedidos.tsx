@@ -503,7 +503,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/8 bg-fondo/90 px-4 py-2.5 backdrop-blur">
+      <header className="z-10 sm:sticky sm:top-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/8 bg-fondo/90 px-4 py-2.5 backdrop-blur">
         <h1 className="flex items-center gap-2 font-titulos text-lg font-black text-ki">
           <ChefHat size={22} /> Cocina
         </h1>
@@ -587,7 +587,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           onClick={activar}
           className="mx-4 mt-4 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-ki bg-ki/10 px-4 py-4 text-lg font-bold text-ki"
         >
-          <BellRing size={24} /> Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
+          <BellRing size={24} className="shrink-0" /> Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
       )}
 

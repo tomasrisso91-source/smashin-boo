@@ -147,7 +147,7 @@ export function PanelAdmin() {
                   <LogOut size={16} />
                 </button>
               </div>
-              <nav className="flex gap-1 overflow-x-auto px-3 py-2" aria-label="Secciones">
+              <nav className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none]" aria-label="Secciones">
                 {visibles.map((p) => (
                   <button
                     key={p.id}
