@@ -8,11 +8,16 @@
 
 export const CANTIDAD_MAXIMA_POR_LINEA = 20;
 
-/** Extra elegido para un producto (ej.: Bacon $1.500). */
+/**
+ * Extra elegido para un producto. Puede ser:
+ *   - para sumar algo (ej.: Bacon $1.500);
+ *   - para sacar algo (ej.: "Sin cebolla", gratis): esos llevan `quitar: true`.
+ */
 export interface ExtraElegido {
   id: number;
   nombre: string;
   precio: number;
+  quitar?: boolean;
 }
 
 export interface LineaCarrito {
@@ -92,10 +97,38 @@ export function textoExtras(extras: { nombre: string }[]): string {
   return extras.map((e) => e.nombre).join(", ");
 }
 
+/** Lo mínimo que hace falta de un extra para mostrarlo (sirve para el carrito, la cocina y las métricas). */
+type ExtraParaMostrar = { nombre: string; quitar?: boolean };
+
+/** Separa los extras de una línea: lo que se saca ("Sin cebolla") y lo que se suma ("Bacon"). */
+export function separarModificadores<T extends ExtraParaMostrar>(extras: T[]): { quitados: T[]; agregados: T[] } {
+  return {
+    quitados: extras.filter((e) => e.quitar === true),
+    agregados: extras.filter((e) => e.quitar !== true),
+  };
+}
+
+/**
+ * Texto corto de los modificadores de una línea, primero lo que se saca:
+ * "Sin cebolla · + Bacon, Cheddar". Vacío si no tiene.
+ */
+export function textoModificadores(extras: ExtraParaMostrar[]): string {
+  const { quitados, agregados } = separarModificadores(extras);
+  const partes: string[] = [];
+  if (quitados.length > 0) partes.push(textoExtras(quitados));
+  if (agregados.length > 0) partes.push(`+ ${textoExtras(agregados)}`);
+  return partes.join(" · ");
+}
+
 function esExtraValido(dato: unknown): dato is ExtraElegido {
   if (typeof dato !== "object" || dato === null) return false;
   const e = dato as Record<string, unknown>;
-  return typeof e.id === "number" && typeof e.nombre === "string" && typeof e.precio === "number";
+  return (
+    typeof e.id === "number" &&
+    typeof e.nombre === "string" &&
+    typeof e.precio === "number" &&
+    (e.quitar === undefined || typeof e.quitar === "boolean")
+  );
 }
 
 /**

@@ -133,19 +133,21 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - Mismo ingreso que la cocina (`components/personal/PuertaPersonal.tsx`), pero solo para el rol **admin**. Los permisos los controla la base (función `es_admin()` en las políticas RLS de `0004_administracion.sql`).
 - **Local**: la tabla `configuracion` (una sola fila) guarda horario, abierto/cerrado, alias, envío, WhatsApp y dirección. La tienda la lee con caché de 1 minuto para mostrar (`obtenerConfiguracion()`), pero el checkout la lee **al momento** al guardar (`leerConfiguracion()`): si se cierra el local, no entran más pedidos.
 - **Productos**: se editan directo desde el navegador (RLS). Las fotos se achican a 800 px y se pasan a WebP en el navegador (`lib/fotos.ts`) y se suben a Supabase Storage (carpeta `productos`).
-- **Extras**: tabla `extras` con las categorías donde se ofrecen.
+- **Extras**: tabla `extras` con las categorías donde se ofrecen. Columna `tipo` (`0012_modificadores.sql`):
+  - `agregar` (Bacon, Medallón extra): con precio y, si tiene receta, descuenta sus insumos.
+  - `quitar` ("Sin cebolla"): siempre gratis (lo controla la base). En la tienda son botones de un toque; en la cocina se ven en rosa ("✕ SIN CEBOLLA") y en la comanda, en un recuadro. Si tiene `quita_insumo_id` (el ingrediente tal como figura en la receta: un insumo o una preparación), ese ingrediente no se descuenta del stock en esa línea (`consumo_pedido` usa la columna `ingrediente_id` de `receta_explotada`).
 
 ### Cómo viajan los extras
 
 ```
- ModalProducto: el cliente marca "Bacon" → línea del carrito con extras [{id, nombre, precio}]
+ ModalProducto: el cliente marca "Bacon" o toca "Sin cebolla" → línea del carrito con extras [{id, nombre, precio, quitar?}]
  (mismo producto + mismos extras + mismo comentario = misma línea)
         ↓ al confirmar se mandan solo los ids
  crearPedido (servidor): busca cada extra en la base → ¿disponible? ¿se ofrece en esa categoría?
         → precio_unitario = producto + extras (precios de la base)
-        → pedido_items.extras guarda la "foto" [{nombre, precio}]
+        → pedido_items.extras guarda la "foto" [{id, nombre, precio, quitar?}]
         ↓
- Cocina y comanda muestran "+ BACON" debajo del producto
+ Cocina y comanda muestran primero "✕ SIN CEBOLLA" (destacado) y después "+ BACON"
 ```
 
 ## Las métricas (`/admin` → 📊 Métricas)

@@ -12,7 +12,7 @@ const LARGO_MAXIMO_COMENTARIO = 140;
 
 interface Props {
   producto: Producto;
-  /** Extras que se ofrecen para este producto. */
+  /** Modificadores que se ofrecen para este producto: los que suman (Bacon) y los que sacan (Sin cebolla). */
   extras: Extra[];
   alCerrar: () => void;
 }
@@ -20,7 +20,8 @@ interface Props {
 /**
  * Ventana que se abre al tocar un producto (estilo apps de delivery):
  *   - En el celular sube desde abajo como una "hoja"; en la compu aparece centrada.
- *   - Arriba la foto, en el medio extras y comentario (se desliza si no entra),
+ *   - Arriba la foto; en el medio "¿Le sacamos algo?" (Sin cebolla…), los extras
+ *     y el comentario (se desliza si no entra);
  *     y abajo, siempre visible, la cantidad + "Agregar" con el precio total.
  * Usa el elemento <dialog> del navegador, que ya resuelve solo:
  * cerrar con Escape, oscurecer el fondo y no dejar tocar lo de atrás.
@@ -33,6 +34,9 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
   const [elegidos, setElegidos] = useState<number[]>([]);
   const { agregar } = useCarrito();
 
+  // Los "Sin …" van como botones de un toque; los extras con precio, en lista.
+  const paraQuitar = extras.filter((e) => e.tipo === "quitar");
+  const paraSumar = extras.filter((e) => e.tipo !== "quitar");
   const extrasElegidos = extras.filter((e) => elegidos.includes(e.id));
   const precioUnitario = producto.precio + extrasElegidos.reduce((suma, e) => suma + e.precio, 0);
 
@@ -59,7 +63,12 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
       imagen: producto.imagen,
       cantidad,
       comentario: verComentario ? comentario : "",
-      extras: extrasElegidos.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio })),
+      extras: extrasElegidos.map((e) => ({
+        id: e.id,
+        nombre: e.nombre,
+        precio: e.precio,
+        ...(e.tipo === "quitar" ? { quitar: true } : {}),
+      })),
     });
     cerrar();
     lanzarDragon(origen, producto.imagen);
@@ -112,13 +121,41 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
           <p className="mt-2 font-titulos text-lg font-bold text-ki">{formatearPrecio(producto.precio)}</p>
         </div>
 
-        {extras.length > 0 && (
+        {paraQuitar.length > 0 && (
+          <fieldset>
+            <legend className="mb-2 flex w-full items-baseline justify-between">
+              <span className="font-titulos font-bold">¿Le sacamos algo?</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-texto-suave">Un toque</span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {paraQuitar.map((extra) => {
+                const marcado = elegidos.includes(extra.id);
+                return (
+                  <button
+                    key={extra.id}
+                    type="button"
+                    onClick={() => alternarExtra(extra.id)}
+                    aria-pressed={marcado}
+                    className={`min-h-11 rounded-full border-2 px-4 py-2 font-semibold transition active:scale-95 ${
+                      marcado ? "border-rosa bg-rosa/15 text-rosa" : "border-white/15 bg-black/20 hover:border-rosa/50"
+                    }`}
+                  >
+                    {marcado ? "✕ " : ""}
+                    {extra.nombre}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
+        {paraSumar.length > 0 && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 flex w-full items-baseline justify-between">
               <span className="font-titulos font-bold">Sumale extras</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-texto-suave">Opcional</span>
             </legend>
-            {extras.map((extra) => {
+            {paraSumar.map((extra) => {
               const marcado = elegidos.includes(extra.id);
               return (
                 <label
@@ -166,7 +203,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
               onChange={(evento) => setComentario(evento.target.value)}
               maxLength={LARGO_MAXIMO_COMENTARIO}
               rows={2}
-              placeholder="Ej.: sin cebolla, bien cocida…"
+              placeholder={paraQuitar.length > 0 ? "Ej.: bien cocida, cortada al medio…" : "Ej.: sin cebolla, bien cocida…"}
               className="resize-none rounded-2xl border border-white/10 bg-black/30 px-4 py-3 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
             />
           </label>
@@ -176,7 +213,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
             onClick={() => setVerComentario(true)}
             className="flex items-center gap-2 self-start rounded-full border border-dashed border-white/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
           >
-            ✎ Agregar un comentario <span className="text-xs">(ej.: sin cebolla)</span>
+            ✎ Agregar un comentario <span className="text-xs">{paraQuitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
           </button>
         )}
       </div>

@@ -4,7 +4,7 @@
 
 import { LOCAL } from "@/data/local";
 import type { ConfigLocal } from "@/lib/configuracion";
-import type { Carrito } from "@/lib/carrito";
+import { textoModificadores, type Carrito } from "@/lib/carrito";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
 
@@ -173,7 +173,7 @@ export function armarMensajeWhatsApp(
   lineas.push("", "*Pedido:*");
   for (const linea of carrito) {
     lineas.push(`• ${linea.cantidad} × ${linea.nombre} — ${formatearPrecio(linea.precioUnitario * linea.cantidad)}`);
-    if (linea.extras.length > 0) lineas.push(`   + ${linea.extras.map((e) => e.nombre).join(", ")}`);
+    if (linea.extras.length > 0) lineas.push(`   ${textoModificadores(linea.extras)}`);
     if (linea.comentario) lineas.push(`   ↳ _${linea.comentario}_`);
   }
 

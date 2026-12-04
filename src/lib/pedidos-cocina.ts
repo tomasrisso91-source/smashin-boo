@@ -10,8 +10,8 @@ export interface ItemCocina {
   cantidad: number;
   precioUnitario: number;
   comentario: string | null;
-  /** Extras elegidos (foto del momento de la compra). */
-  extras: { nombre: string; precio: number }[];
+  /** Extras elegidos (foto del momento de la compra). quitar = "Sin …" (se saca un ingrediente). */
+  extras: { nombre: string; precio: number; quitar?: boolean }[];
 }
 
 export interface PedidoCocina {
@@ -174,7 +174,7 @@ interface FilaItem {
   cantidad: number;
   precio_unitario: number;
   comentario: string | null;
-  extras?: { nombre: string; precio: number }[] | null;
+  extras?: { nombre: string; precio: number; quitar?: boolean }[] | null;
 }
 
 export interface FilaPedido {

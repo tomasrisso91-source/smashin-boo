@@ -3,6 +3,7 @@
 //   - estaciones: en qué puesto se prepara cada producto (plancha, freidora, bebidas);
 //   - resumen de producción: cuántas unidades de cada cosa hay que hacer ahora.
 
+import { separarModificadores } from "@/lib/carrito";
 import type { EstadoPedido, ItemCocina, PedidoCocina } from "@/lib/pedidos-cocina";
 
 // =========================================================
@@ -129,8 +130,15 @@ export function limpiarHechos(hechos: Set<string>, pedidosActivos: number[]): Se
 /** Estados en los que todavía hay que preparar algo. */
 const ESTADOS_A_PREPARAR: EstadoPedido[] = ["nuevo", "en_preparacion"];
 
+/** "Gohan + Bacon (sin cebolla, sin pepinos)": lo que se suma con "+", lo que se saca entre paréntesis. */
+export function nombreConModificadores(item: Pick<ItemCocina, "nombre" | "extras">): string {
+  const { quitados, agregados } = separarModificadores(item.extras);
+  const nombre = [item.nombre, ...agregados.map((e) => e.nombre)].join(" + ");
+  return quitados.length > 0 ? `${nombre} (${quitados.map((e) => e.nombre.toLowerCase()).join(", ")})` : nombre;
+}
+
 export interface LineaProduccion {
-  /** Nombre del producto con sus extras, ej.: "Vegeta Fase 2 + Bacon". */
+  /** Nombre del producto con sus extras, ej.: "Vegeta Fase 2 + Bacon (sin cebolla)". */
   nombre: string;
   cantidad: number;
   estacion: Estacion;
@@ -154,7 +162,7 @@ export function resumenProduccion(
       if (hechos.has(claveItem(pedido.id, item.id))) continue;
       const deEstacion = estacionDeItem(item, estacionPorProducto);
       if (estacion !== "todas" && deEstacion !== estacion) continue;
-      const nombre = [item.nombre, ...item.extras.map((e) => e.nombre)].join(" + ");
+      const nombre = nombreConModificadores(item);
       const linea = lineas.get(nombre) ?? { nombre, cantidad: 0, estacion: deEstacion };
       linea.cantidad += item.cantidad;
       lineas.set(nombre, linea);

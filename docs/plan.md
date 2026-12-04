@@ -121,6 +121,7 @@ Decisiones del dueño:
 - [x] Local: horario, cerrar/abrir en el momento (con mensaje), alias, envío, WhatsApp y dirección (tabla `configuracion`)
 - [x] Productos: agotado con un toque, editar, crear, borrar y subir fotos (Supabase Storage)
 - [x] Extras con precio por categoría, elegidos en la ventana del producto; el servidor recalcula su precio
+- [x] Modificadores de un toque ("Sin cebolla"): extras de tipo "quitar", gratis, destacados en la cocina y la comanda, y que no descuentan el insumo que sacan (`0012_modificadores.sql`)
 - [ ] Probarlo y cargar los extras reales
 
 ### Etapa 3 — detalle

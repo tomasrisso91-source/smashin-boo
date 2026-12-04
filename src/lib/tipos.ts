@@ -25,11 +25,13 @@ export interface Producto {
   disponible: boolean;
 }
 
-/** Extra con precio que se puede sumar a un producto (ej.: Bacon). */
+/** Modificador de un producto: algo que se suma con precio (ej.: Bacon) o que se saca gratis (ej.: Sin cebolla). */
 export interface Extra {
   id: number;
   nombre: string;
   precio: number;
+  /** "agregar" = suma algo (con precio); "quitar" = saca un ingrediente (gratis). */
+  tipo: "agregar" | "quitar";
   /** Categorías donde se ofrece (ej.: las tres fases). */
   categorias: IdCategoria[];
 }

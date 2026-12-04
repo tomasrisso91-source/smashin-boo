@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
-import { textoExtras } from "@/lib/carrito";
+import { textoModificadores } from "@/lib/carrito";
 import { formatearPrecio } from "@/lib/formato";
 import { ControlCantidad } from "./ControlCantidad";
 import { usePanelCarrito } from "./PanelCarritoContexto";
@@ -52,7 +52,7 @@ export function PanelCarrito() {
                 <div className="carrito-item__info">
                   <h4 className="carrito-item__titulo">{linea.nombre}</h4>
                   {linea.extras.length > 0 && (
-                    <p className="carrito-item__detalle">+ {textoExtras(linea.extras)}</p>
+                    <p className="carrito-item__detalle">{textoModificadores(linea.extras)}</p>
                   )}
                   {linea.comentario && <p className="carrito-item__detalle italic">“{linea.comentario}”</p>}
                   <div className="mt-2">

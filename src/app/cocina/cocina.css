@@ -98,6 +98,13 @@
   font-weight: 900;
 }
 
+/* "SIN CEBOLLA": en recuadro, para que se vea aunque la impresora no tenga colores. */
+.comanda__extra.comanda__quitar {
+  width: fit-content;
+  border: 0.5mm solid #000;
+  padding: 0 1mm;
+}
+
 .comanda__extra {
   display: block;
   margin-top: 0.5mm;

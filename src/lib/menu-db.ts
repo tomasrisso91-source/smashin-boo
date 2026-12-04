@@ -57,6 +57,8 @@ export async function obtenerMenu(): Promise<Menu> {
       id: fila.id as number,
       nombre: fila.nombre as string,
       precio: fila.precio as number,
+      // Si todavía no se corrió 0012_modificadores.sql no hay columna "tipo": todos suman.
+      tipo: fila.tipo === "quitar" ? ("quitar" as const) : ("agregar" as const),
       categorias: fila.categorias as IdCategoria[],
     })),
   };

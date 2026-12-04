@@ -44,6 +44,8 @@ La foto se achica y se convierte sola (no hace falta prepararla).
 `/admin` → **➕ Extras** → **+ Nuevo extra**: nombre, precio y en qué categorías se ofrece (ej.: las tres fases).
 El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda sin borrarlos.
 
+**"Sin cebolla" y parecidos:** en **+ Nuevo extra** elegí **✕ Saca algo**. Son gratis y en la tienda aparecen como botones de un toque ("¿Le sacamos algo?"). En "¿Qué insumo saca?" elegí el ingrediente tal como está en la receta (ej.: Cebolla): así ese pedido no lo descuenta del stock. Si lo dejás en "Ninguno", solo le avisa a la cocina.
+
 ## Ver las métricas de ventas
 
 `/admin` → **📊 Métricas** (es la primera pestaña). Elegí el período: **Hoy**, **Ayer**, **7 días**, **30 días**, **Este mes**, **Mes pasado** o **Elegir fechas**.

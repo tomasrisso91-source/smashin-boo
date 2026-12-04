@@ -153,7 +153,13 @@ export async function crearPedido(
     for (const id of item.extraIds) {
       const extra = extraPorId.get(id);
       if (!aLaVenta(extra) || !(extra.categorias as string[]).includes(categoria)) return null;
-      elegidos.push({ id, nombre: extra.nombre as string, precio: extra.precio as number });
+      elegidos.push({
+        id,
+        nombre: extra.nombre as string,
+        // Un "Sin …" siempre es gratis (también lo controla la base).
+        precio: extra.tipo === "quitar" ? 0 : (extra.precio as number),
+        ...(extra.tipo === "quitar" ? { quitar: true } : {}),
+      });
     }
     return elegidos;
   };
@@ -268,8 +274,9 @@ export async function crearPedido(
       precio_unitario: linea.precioUnitario,
       cantidad: linea.cantidad,
       comentario: linea.comentario || null,
-      // El id sirve para descontar del stock los insumos del extra.
-      extras: linea.extras.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio })),
+      // El id sirve para descontar del stock los insumos del extra (o no descontar lo que se saca).
+      // "quitar" marca los "Sin …" para que la cocina los vea destacados.
+      extras: linea.extras.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio, ...(e.quitar ? { quitar: true } : {}) })),
     })),
   );
 

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { LOCAL } from "@/data/local";
+import { separarModificadores } from "@/lib/carrito";
 import type { FormatoImpresion } from "@/lib/formatos-impresion";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora, minutosDelDiaEnElLocal } from "@/lib/horarios";
@@ -46,7 +47,13 @@ export function ComandaImpresion({ pedido, formato }: { pedido: PedidoCocina; fo
             <span className="comanda__cantidad">{item.cantidad}x</span>
             <span className="comanda__producto">
               {item.nombre.toUpperCase()}
-              {item.extras.map((extra) => (
+              {/* Primero lo que se saca, en un recuadro para que no se pase por alto. */}
+              {separarModificadores(item.extras).quitados.map((extra) => (
+                <span key={extra.nombre} className="comanda__extra comanda__quitar">
+                  {extra.nombre.toUpperCase()}
+                </span>
+              ))}
+              {separarModificadores(item.extras).agregados.map((extra) => (
                 <span key={extra.nombre} className="comanda__extra">
                   + {extra.nombre.toUpperCase()}
                 </span>

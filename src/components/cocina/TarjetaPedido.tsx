@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
+import { separarModificadores } from "@/lib/carrito";
 import { claveItem, estacionDeItem, type ColorSemaforo, type Estacion, type Semaforo } from "@/lib/cocina";
 import { formatearHora } from "@/lib/horarios";
 import {
@@ -117,7 +118,13 @@ export function TarjetaPedido({
                 {sePuedeTachar && <span aria-hidden className="mr-2">{hecho ? "✅" : "⬜"}</span>}
                 {item.cantidad} × {item.nombre}
               </span>
-              {item.extras.map((extra) => (
+              {/* Primero lo que se saca ("Sin cebolla"), destacado: es lo que más se olvida. */}
+              {separarModificadores(item.extras).quitados.map((extra) => (
+                <span key={extra.nombre} className="block pl-4 font-bold text-rosa uppercase">
+                  ✕ {extra.nombre}
+                </span>
+              ))}
+              {separarModificadores(item.extras).agregados.map((extra) => (
                 <span key={extra.nombre} className="block pl-4 font-semibold">
                   + {extra.nombre}
                 </span>
