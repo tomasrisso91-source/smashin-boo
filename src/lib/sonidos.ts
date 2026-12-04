@@ -1,10 +1,10 @@
 // Efectos de sonido de la tienda. Los escucha el CLIENTE, así que son pocos y suaves:
-// - "agregado": campanita cuando el dragón llega a "Mi pedido".
+// - "agregado": un "pop" corto y limpio cuando el dragón llega a "Mi pedido".
 // - "confirmado": cuerda de koto cuando el pedido quedó hecho.
 // Nada más: los botones del menú no suenan (se tocan muchas veces y cansaría).
 //
 // Los archivos están en public/sonidos/ (de Pixabay: uso comercial gratis, sin atribución).
-// Se reproduce solo el comienzo de cada uno (DURACION_*), con un final suave.
+// De cada archivo suena solo un tramo (desde / duracion), con un final suave.
 //
 // Reglas para no molestar:
 // - Solo suenan cuando el cliente toca algo (los navegadores igual no dejan antes).
@@ -19,11 +19,12 @@
 const CLAVE_ALMACENAMIENTO = "smashingbuu:sonido:v1";
 const VOLUMEN_GENERAL = 0.6; // de 0 a 1
 
+// desde: segundo del archivo donde arranca (saltea el silencio del principio).
 // duracion: segundos que suena. volumen: empareja los archivos entre sí
-// (la campana viene grabada muy baja y el koto fuerte; así quedan parejos).
+// (el pop viene grabado al máximo, por eso se baja a la mitad).
 const SONIDOS = {
-  agregado: { archivo: "/sonidos/campana.mp3", duracion: 1.0, volumen: 2.5 },
-  confirmado: { archivo: "/sonidos/koto.mp3", duracion: 1.0, volumen: 0.6 },
+  agregado: { archivo: "/sonidos/pop.mp3", desde: 0.12, duracion: 0.4, volumen: 0.5 },
+  confirmado: { archivo: "/sonidos/koto.mp3", desde: 0, duracion: 1.0, volumen: 0.6 },
 } as const;
 
 type NombreSonido = keyof typeof SONIDOS;
@@ -127,23 +128,25 @@ async function reproducir(nombre: NombreSonido) {
   const buffer = await cargar(a, nombre);
   if (!buffer) return;
 
-  const { duracion, volumen } = SONIDOS[nombre];
+  const { desde, duracion, volumen } = SONIDOS[nombre];
   const t = a.contexto.currentTime;
   const fuente = a.contexto.createBufferSource();
   fuente.buffer = buffer;
 
-  // final suave: los últimos 0,3 s bajan el volumen hasta cero (así no se corta de golpe)
+  // final suave: el volumen baja hasta cero al final (así no se corta de golpe).
+  // Dura 0,3 s, o la mitad del sonido si es más corto.
+  const fundido = Math.min(0.3, duracion / 2);
   const envolvente = a.contexto.createGain();
   envolvente.gain.setValueAtTime(volumen, t);
-  envolvente.gain.setValueAtTime(volumen, t + duracion - 0.3);
+  envolvente.gain.setValueAtTime(volumen, t + duracion - fundido);
   envolvente.gain.linearRampToValueAtTime(0, t + duracion);
 
   fuente.connect(envolvente).connect(a.salida);
-  fuente.start(t);
+  fuente.start(t, desde); // arranca en el segundo "desde" del archivo
   fuente.stop(t + duracion);
 }
 
-/** Campanita: el producto llegó a "Mi pedido". */
+/** Pop: el producto llegó a "Mi pedido". */
 export function sonarAgregado() {
   void reproducir("agregado");
 }

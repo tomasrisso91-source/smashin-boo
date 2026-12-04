@@ -29,7 +29,7 @@ export function BotonSonido() {
 
   function alternar() {
     cambiarSonido(!prendido);
-    if (!prendido) sonarAgregado(); // al prenderlo, la campanita confirma que suena
+    if (!prendido) sonarAgregado(); // al prenderlo, el pop confirma que suena
   }
 
   return (

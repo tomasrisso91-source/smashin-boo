@@ -256,7 +256,7 @@ Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver
 
 ## Sonidos y animaciones de la tienda
 
-- **Sonidos:** son 2 archivos en `public/sonidos/` (de Pixabay, uso comercial gratis): `campana.mp3` (se agregó un producto) y `koto.mp3` (pedido confirmado). Para cambiar uno, se reemplaza el archivo manteniendo el nombre. En `src/lib/sonidos.ts`: `VOLUMEN_GENERAL` (de 0 a 1; hoy 0.6) y en `SONIDOS`, para cada uno, la `duracion` (segundos que suena) y el `volumen` (empareja los archivos entre sí).
+- **Sonidos:** son 2 archivos en `public/sonidos/` (de Pixabay, uso comercial gratis): `pop.mp3` (se agregó un producto) y `koto.mp3` (pedido confirmado). Para cambiar uno, se reemplaza el archivo manteniendo el nombre. En `src/lib/sonidos.ts`: `VOLUMEN_GENERAL` (de 0 a 1; hoy 0.6) y en `SONIDOS`, para cada uno, `desde` (segundo del archivo donde arranca), la `duracion` (segundos que suena) y el `volumen` (empareja los archivos entre sí).
 - **Prendidos por defecto:** cada cliente los apaga con el parlante del menú, y la elección queda guardada en su navegador.
 - **Duración del dragón:** `DURACION_LARGA` (primer vuelo, con la vuelta en el aire) y `DURACION_CORTA` (los siguientes) en `src/lib/dragon/dragon.ts`.
 - **Auras de ki:** colores, alto y velocidad de cada Fase en `.ki--1`, `.ki--2` y `.ki--3` de `src/app/estilos-marca.css`.
