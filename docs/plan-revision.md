@@ -110,7 +110,10 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Dueño: se escribe **Saiyajin**. Cambiar en /admin → Productos "Papas Sayajin" y "Papas Súper Sayajin".
   - Dueño, revisar descripciones: "carne smash" contra "medallón smash"; ¿el Broly Fase 1 lleva papas?; ¿el Broly Fase 3 es doble y no triple?
   - Descartado por ahora: "Retiro en el local" en vez de "Take away".
-- [ ] **8. Pulido visual** (`top-design` + `frontend-design`): estados de carga, pantallas vacías, foco visible. `top-design` choca en parte con el estilo del sitio (prohíbe emojis, prefiere el minimalismo): se toma como inspiración y no se tocan las llamas de ki ni el dragón.
+- [x] **8. Pulido visual** (`top-design` + `frontend-design`): estados de carga, pantallas vacías, foco visible. `top-design` choca en parte con el estilo del sitio (prohíbe emojis, prefiere el minimalismo): se toma como inspiración y no se tocan las llamas de ki ni el dragón.
+  - ✅ Hecho (4/12/2026), junto con el rediseño de la otra sesión (commit 978ba78: íconos lucide, clases `boton`/`panel`/`chip`, foco visible en todo el sitio, "Ver el menú" en el checkout vacío).
+  - ✅ Categorías del menú: zona táctil invisible de 44 px de alto (el texto mide ~27 px), sin cambiar el dibujo ni las llamas de ki. En el celular hay 18 px entre renglones, así no se pisan.
+  - ✅ Panel "Mi pedido" vacío: ícono, texto y botón "Ver el menú" (en el menú cierra el panel; desde el checkout vuelve al menú).
 
 ## Bloque 3: operación interna (cocina, reparto, admin)
 

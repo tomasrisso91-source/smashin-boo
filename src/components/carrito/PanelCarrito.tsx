@@ -1,8 +1,9 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { ShoppingCart, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { textoModificadores } from "@/lib/carrito";
 import { ID_BOTON_CARRITO } from "@/lib/dragon/dragon";
@@ -18,6 +19,7 @@ const SEGUNDOS_CONFIRMAR_VACIAR = 4;
 /** Panel lateral "Mi pedido" (mismo diseño que el sitio original + cantidades y comentarios). */
 export function PanelCarrito() {
   const { lineas, total, cambiarCantidad, quitar, vaciar } = useCarrito();
+  const enElMenu = usePathname() === "/";
   const { abierto, cerrar } = usePanelCarrito();
   const panel = useRef<HTMLElement>(null);
   /** "Vaciar pedido" pide un segundo toque: así un toque sin querer no borra todo. */
@@ -108,7 +110,20 @@ export function PanelCarrito() {
 
         <div className="carrito-panel__lista">
           {lineas.length === 0 ? (
-            <p className="vacio">Tu pedido está vacío.</p>
+            <div className="vacio flex flex-col items-center gap-4">
+              <ShoppingCart size={40} className="text-texto-suave/60" aria-hidden />
+              <p>Tu pedido está vacío.</p>
+              {/* En el menú alcanza con cerrar el panel; desde otra pantalla (checkout) se vuelve al menú. */}
+              {enElMenu ? (
+                <button type="button" onClick={cerrar} className="boton boton-borde min-h-11">
+                  Ver el menú
+                </button>
+              ) : (
+                <Link href="/" onClick={cerrar} className="boton boton-borde min-h-11">
+                  Ver el menú
+                </Link>
+              )}
+            </div>
           ) : (
             lineas.map((linea) => (
               <div key={linea.id} className="carrito-item">

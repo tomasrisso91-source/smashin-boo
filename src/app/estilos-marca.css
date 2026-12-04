@@ -97,6 +97,19 @@ body {
     transition: color var(--transicion), text-shadow var(--transicion);
 }
 
+/* Zona táctil de 44 px de alto: el texto mide ~27 px. Es un área invisible
+   que se estira arriba y abajo sin mover nada (las llamas de ki se miden con
+   el alto del botón, por eso no se le agrega padding). */
+.nav button.nav__enlace:not(.nav__carrito)::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+}
+
 /* línea de neón que crece debajo del enlace */
 .nav .nav__enlace::after {
     content: '';
@@ -1428,7 +1441,8 @@ body {
 
     .nav {
         justify-content: center;
-        gap: 14px;
+        /* 18 px entre renglones: así las zonas táctiles de 44 px no se pisan. */
+        gap: 18px 14px;
     }
 
     .hero {
