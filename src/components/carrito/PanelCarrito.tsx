@@ -2,27 +2,87 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { textoModificadores } from "@/lib/carrito";
+import { ID_BOTON_CARRITO } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
+import { ID_BARRA_PEDIDO } from "./BarraPedidoMovil";
 import { ControlCantidad } from "./ControlCantidad";
 import { usePanelCarrito } from "./PanelCarritoContexto";
 import { useCarrito } from "./useCarrito";
+
+/** Cuánto espera "Vaciar pedido" el segundo toque antes de volver a la normalidad. */
+const SEGUNDOS_CONFIRMAR_VACIAR = 4;
 
 /** Panel lateral "Mi pedido" (mismo diseño que el sitio original + cantidades y comentarios). */
 export function PanelCarrito() {
   const { lineas, total, cambiarCantidad, quitar, vaciar } = useCarrito();
   const { abierto, cerrar } = usePanelCarrito();
+  const panel = useRef<HTMLElement>(null);
+  /** "Vaciar pedido" pide un segundo toque: así un toque sin querer no borra todo. */
+  const [confirmandoVaciar, setConfirmandoVaciar] = useState(false);
 
-  // Cerrar con la tecla Escape mientras está abierto.
+  // Mientras está abierto se comporta como una ventana (para teclado y lectores de pantalla):
+  //   - el foco entra al panel (a la ✕ de cerrar);
+  //   - Tab da vueltas adentro del panel, sin irse al menú de atrás;
+  //   - Escape lo cierra;
+  //   - al cerrar, el foco vuelve al botón que lo abrió.
   useEffect(() => {
-    if (!abierto) return;
+    if (!abierto || !panel.current) return;
+    const contenedor = panel.current;
+    const anterior = document.activeElement as HTMLElement | null;
+    // Se espera un instante: el panel aparece con una transición (estilos-marca.css) y en el
+    // primerísimo momento sigue "oculto" (visibility: hidden), así que todavía no acepta el foco.
+    const esperaFoco = window.setTimeout(() => contenedor.querySelector<HTMLElement>("button")?.focus(), 60);
+
     function alApretarTecla(evento: KeyboardEvent) {
-      if (evento.key === "Escape") cerrar();
+      if (evento.key === "Escape") {
+        cerrar();
+        return;
+      }
+      if (evento.key !== "Tab") return;
+      const enfocables = contenedor.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]");
+      if (enfocables.length === 0) return;
+      const primero = enfocables[0];
+      const ultimo = enfocables[enfocables.length - 1];
+      if (evento.shiftKey && document.activeElement === primero) {
+        evento.preventDefault();
+        ultimo.focus();
+      } else if (!evento.shiftKey && document.activeElement === ultimo) {
+        evento.preventDefault();
+        primero.focus();
+      }
     }
     window.addEventListener("keydown", alApretarTecla);
-    return () => window.removeEventListener("keydown", alApretarTecla);
+    return () => {
+      window.clearTimeout(esperaFoco);
+      window.removeEventListener("keydown", alApretarTecla);
+      // La barra "Ver mi pedido" del celular se esconde con el panel abierto y vuelve a aparecer
+      // recién al cerrar: por eso se busca de nuevo después de ese cambio.
+      requestAnimationFrame(() => {
+        const destino = anterior?.isConnected
+          ? anterior
+          : (document.getElementById(ID_BARRA_PEDIDO) ?? document.getElementById(ID_BOTON_CARRITO));
+        destino?.focus();
+      });
+    };
   }, [abierto, cerrar]);
+
+  // Si no llega el segundo toque, "Vaciar pedido" vuelve a la normalidad.
+  useEffect(() => {
+    if (!confirmandoVaciar) return;
+    const temporizador = window.setTimeout(() => setConfirmandoVaciar(false), SEGUNDOS_CONFIRMAR_VACIAR * 1000);
+    return () => window.clearTimeout(temporizador);
+  }, [confirmandoVaciar]);
+
+  function tocarVaciar() {
+    if (!confirmandoVaciar) {
+      setConfirmandoVaciar(true);
+      return;
+    }
+    setConfirmandoVaciar(false);
+    vaciar();
+  }
 
   return (
     <>
@@ -30,13 +90,16 @@ export function PanelCarrito() {
       <div onClick={cerrar} aria-hidden="true" className={`overlay ${abierto ? "visible" : ""}`} />
 
       <aside
-        aria-label="Mi pedido"
+        ref={panel}
+        role="dialog"
+        aria-modal={abierto}
+        aria-labelledby="titulo-mi-pedido"
         // inert: cuando está cerrado, no se puede enfocar ni tocar nada adentro.
         inert={!abierto}
         className={`carrito-panel ${abierto ? "abierto" : ""}`}
       >
         <div className="carrito-panel__header">
-          <h2>Mi pedido</h2>
+          <h2 id="titulo-mi-pedido">Mi pedido</h2>
           <button type="button" onClick={cerrar} className="carrito-panel__cerrar" aria-label="Cerrar">
             ✕
           </button>
@@ -50,7 +113,7 @@ export function PanelCarrito() {
               <div key={linea.id} className="carrito-item">
                 <Image src={linea.imagen} alt="" width={56} height={56} className="carrito-item__imagen" />
                 <div className="carrito-item__info">
-                  <h4 className="carrito-item__titulo">{linea.nombre}</h4>
+                  <h3 className="carrito-item__titulo">{linea.nombre}</h3>
                   {linea.extras.length > 0 && (
                     <p className="carrito-item__detalle">{textoModificadores(linea.extras)}</p>
                   )}
@@ -60,7 +123,7 @@ export function PanelCarrito() {
                       cantidad={linea.cantidad}
                       alCambiar={(nueva) => cambiarCantidad(linea.id, nueva)}
                       minimo={0}
-                      tamano="chico"
+                      nombre={linea.nombre}
                     />
                   </div>
                 </div>
@@ -90,8 +153,12 @@ export function PanelCarrito() {
               <Link href="/checkout" onClick={cerrar} className="producto__boton block text-center">
                 Confirmar pedido
               </Link>
-              <button type="button" onClick={vaciar} className="boton-secundario">
-                Vaciar pedido
+              <button
+                type="button"
+                onClick={tocarVaciar}
+                className={`boton-secundario ${confirmandoVaciar ? "border-rosa! text-rosa!" : ""}`}
+              >
+                {confirmandoVaciar ? "¿Seguro? Tocá de nuevo para vaciar" : "Vaciar pedido"}
               </button>
             </>
           )}

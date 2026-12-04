@@ -99,6 +99,12 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Descartado por ahora: aclarar la zona de delivery; que la pantalla final destaque el seguimiento en vez del WhatsApp.
   - Para después del piloto: link a Instagram en el pie; medir visitas → pedido (Vercel Analytics gratis, consultar antes); pruebas A/B.
 - [ ] **6. Uso en celular y accesibilidad** (`web-design-guidelines` + `accessibility-review`): tamaño de botones, contraste sobre el fondo holograma, uso con teclado.
+  - Revisión (4/12/2026, `web-design-guidelines`): contraste bien (texto suave 7,3:1; rosa 7,7:1); los campos no hacen zoom en iPhone; la ventana del producto ya maneja bien el teclado; "reducir movimiento" respetado.
+  - ✅ Panel "Mi pedido": − / + de 44 px (antes 32) y con el nombre del producto para el lector de pantalla; ✕ de quitar y de cerrar con zona táctil de 44 px; "Vaciar pedido" pide un segundo toque; el cartel de sugerencia se esconde con el panel abierto; el panel se comporta como ventana (el foco entra, Tab da vueltas adentro, Escape cierra y el foco vuelve); la lista no arrastra la página de atrás.
+  - Descartado: espacio para la rayita del iPhone (sin `viewport-fit=cover`, Safari ya deja el lugar).
+  - Pendiente (menú): categorías (~27 px) y "✎ Extras y comentarios" (~22 px) más fáciles de tocar; las tarjetas tardan hasta 3 s en aparecer al bajar rápido (tope a la espera y sin espera con "reducir movimiento"); el aviso de pausa tapa el encabezado.
+  - Pendiente (foco visible): anillo amarillo al navegar con teclado en todo el sitio; los campos con error del checkout y los extras del producto no muestran el foco.
+  - Pendiente (detalles): ✕ del producto (40 px), links de texto chicos, texto de categoría de 10 px, efectos de "pasar el mouse" que quedan pegados al tocar, `color-scheme: dark` para el desplegable de hora, autocompletado de referencia y monto.
 - [ ] **7. Textos** (`copywriting` → `humanizer` → `ux-copy`): descripciones de productos, botones del checkout, mensajes de error y confirmación, mensaje de WhatsApp.
 - [ ] **8. Pulido visual** (`top-design` + `frontend-design`): estados de carga, pantallas vacías, foco visible. `top-design` choca en parte con el estilo del sitio (prohíbe emojis, prefiere el minimalismo): se toma como inspiración y no se tocan las llamas de ki ni el dragón.
 

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { MouseEvent } from "react";
+import { usePanelCarrito } from "@/components/carrito/PanelCarritoContexto";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
@@ -19,6 +20,8 @@ interface Props {
 
 export function SugerenciaAcompanamiento({ productos, alCerrar }: Props) {
   const { agregar } = useCarrito();
+  // Con "Mi pedido" abierto no se muestra: quedaría encima del total y de "Confirmar pedido".
+  const { abierto: panelAbierto } = usePanelCarrito();
 
   function sumar(producto: Producto, evento: MouseEvent<HTMLButtonElement>) {
     const origen = evento.currentTarget.getBoundingClientRect();
@@ -35,6 +38,8 @@ export function SugerenciaAcompanamiento({ productos, alCerrar }: Props) {
     // No se cierra: si sumó papas, queda ofreciendo la bebida (la lista se recalcula
     // con el pedido nuevo) y desaparece sola cuando ya no hay nada para sugerir.
   }
+
+  if (panelAbierto) return null;
 
   const hayPapas = productos.some((p) => p.categoriaId === "papas");
   const hayBebidas = productos.some((p) => p.categoriaId === "bebidas");
