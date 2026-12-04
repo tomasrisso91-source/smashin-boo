@@ -18,6 +18,7 @@ import {
   type DatosPedido,
   type ErroresPedido,
 } from "@/lib/checkout";
+import { ipDeLaConexion } from "@/lib/conexion";
 import { leerConfiguracion } from "@/lib/configuracion-db";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
@@ -184,12 +185,36 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
     return { ok: false, errores, mensaje: "Revisá los datos marcados en rosa." };
   }
 
-  // 3) Guardar el pedido.
+  // 3) Límite contra pedidos falsos en masa (por teléfono y por conexión).
+  // Si la función todavía no existe en la base (falta correr 0009_seguridad.sql)
+  // o falla, el pedido igual entra: vender es más importante que este freno.
+  const telefono = soloNumeros(datos.telefono);
+  const { data: frenado, error: errorLimite } = await supabase.rpc("registrar_envio_pedido", {
+    p_ip: await ipDeLaConexion(),
+    p_telefono: telefono,
+  });
+  if (errorLimite) {
+    console.error("crearPedido: no se pudo revisar el límite de pedidos", errorLimite);
+  } else if (frenado === "telefono") {
+    return {
+      ok: false,
+      errores: {},
+      mensaje: "Ya tenés 3 pedidos esperando que el local los confirme. Si querés cambiar algo, escribinos por WhatsApp.",
+    };
+  } else if (frenado === "conexion") {
+    return {
+      ok: false,
+      errores: {},
+      mensaje: "Se mandaron muchos pedidos desde esta conexión. Esperá unos minutos o escribinos por WhatsApp.",
+    };
+  }
+
+  // 4) Guardar el pedido.
   const { data: pedido, error: errorPedido } = await supabase
     .from("pedidos")
     .insert({
       cliente_nombre: datos.nombre.trim(),
-      cliente_telefono: soloNumeros(datos.telefono),
+      cliente_telefono: telefono,
       entrega: datos.entrega,
       direccion: datos.entrega === "delivery" ? datos.direccion.trim() : null,
       referencia: datos.entrega === "delivery" ? datos.referencia.trim() || null : null,

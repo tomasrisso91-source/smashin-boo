@@ -2,8 +2,9 @@
 
 import { useState, useTransition, type SubmitEvent } from "react";
 import { ingresarConPin } from "@/app/reparto/acciones";
+import { LARGO_PIN } from "@/lib/reparto/pin";
 
-// Ingreso del repartidor con su PIN de 4 números.
+// Ingreso del repartidor con su PIN (LARGO_PIN números).
 export function FormularioPin() {
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -30,13 +31,13 @@ export function FormularioPin() {
         <input
           type="password"
           inputMode="numeric"
-          pattern="[0-9]{4}"
-          maxLength={4}
+          pattern={`[0-9]{${LARGO_PIN}}`}
+          maxLength={LARGO_PIN}
           autoComplete="off"
-          aria-label="PIN de 4 números"
+          aria-label={`PIN de ${LARGO_PIN} números`}
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="rounded-xl border-2 border-ki/40 bg-fondo-2 py-4 text-center font-titulos text-4xl tracking-[0.5em] outline-none focus:border-ki"
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, LARGO_PIN))}
+          className="rounded-xl border-2 border-ki/40 bg-fondo-2 py-4 text-center font-titulos text-3xl tracking-[0.4em] outline-none focus:border-ki"
         />
 
         {error && (
@@ -47,7 +48,7 @@ export function FormularioPin() {
 
         <button
           type="submit"
-          disabled={enviando || pin.length !== 4}
+          disabled={enviando || pin.length !== LARGO_PIN}
           className="rounded-xl bg-ki py-4 font-titulos text-lg font-bold text-fondo disabled:opacity-50"
         >
           {enviando ? "Ingresando…" : "Ingresar"}

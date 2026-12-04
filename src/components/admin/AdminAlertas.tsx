@@ -6,6 +6,7 @@ import {
   cocinaDesconectada,
   haceCuanto,
   ICONO_ALERTA,
+  intentosDePin,
   noAlcanzaParaHoy,
   pedidosDemorados,
   separarAlertas,
@@ -20,6 +21,7 @@ import {
   traerAjustesAlertas,
   traerAlertas,
   traerDatosAhora,
+  traerIntentosPin,
   traerMargenBajo,
 } from "@/lib/alertas-datos";
 import type { CostoProducto } from "@/lib/costos";
@@ -73,11 +75,16 @@ export function AdminAlertas({ onCambioSinVer }: { onCambioSinVer?: (sinVer: num
   const cargarAlertas = useCallback(async () => {
     const momento = new Date();
     const fallas: string[] = [];
-    const [guardadas, datos, umbrales] = await Promise.allSettled([
+    const [guardadas, datos, umbrales, intentos] = await Promise.allSettled([
       traerAlertas(),
       traerDatosAhora(momento),
       traerAjustesAlertas(),
+      traerIntentosPin(),
     ]);
+    const pin =
+      intentos.status === "fulfilled" && intentos.value
+        ? intentosDePin(intentos.value.fallidos, intentos.value.bloqueado)
+        : null;
     const demora = umbrales.status === "fulfilled" ? umbrales.value : AJUSTES_POR_DEFECTO;
     if (umbrales.status === "fulfilled") setAjustes(umbrales.value);
 
@@ -94,6 +101,7 @@ export function AdminAlertas({ onCambioSinVer }: { onCambioSinVer?: (sinVer: num
       const dia = NOMBRE_DIA[diaSemana(jornadaDe(momento))];
       setEnVivo([
         ...(cocina ? [cocina] : []),
+        ...(pin ? [pin] : []),
         ...pedidosDemorados(d.pedidosActivos, momento, minutos, demora.demoraPedidoMin),
         ...noAlcanzaParaHoy(d.insumos, d.esperado, d.yaUsado, dia),
       ]);

@@ -51,6 +51,7 @@ export const MOTIVOS_CANCELACION = [
   "No hay stock",
   "No se pudo entregar",
   "Pedido duplicado o de prueba",
+  "Pedido falso",
   "Otro motivo",
 ] as const;
 

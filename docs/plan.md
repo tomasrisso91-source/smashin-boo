@@ -16,7 +16,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | Costos | Planes gratuitos al principio; solo se paga el dominio |
 | Impresora | Térmica de rollo (80 o 58 mm), impresa desde el navegador; el formato se cambia desde el panel |
 | Bot de WhatsApp | Responde con el link de la tienda y avisa el estado del pedido. Tomar pedidos escritos por chat queda para el futuro |
-| Repartidores | Varios y rotativos → entran con un PIN de 4 números |
+| Repartidores | Varios y rotativos → entran con un PIN de 6 números |
 | Número de WhatsApp | El mismo de WhatsApp Business (2273421475) |
 
 ## Funciones de Fudo que hay que igualar
@@ -125,8 +125,8 @@ Decisiones del dueño:
 
 ### Etapa 3 — detalle
 
-- [x] Repartidores con PIN de 4 dígitos (cifrado), alta/baja/PIN nuevo desde el panel (solo admin)
-- [x] Bloqueo contra los que prueban PIN al azar (5 fallidos en 15 min, o 20 en total por hora)
+- [x] Repartidores con PIN de 6 dígitos (cifrado; eran 4 hasta `0009_seguridad.sql`), alta/baja/PIN nuevo desde el panel (solo admin)
+- [x] Bloqueo contra los que prueban PIN al azar (5 fallidos en 15 min, o 20 en total por hora), sin bloquear a los celulares de confianza
 - [x] Asignar repartidor a cada pedido delivery desde la cocina
 - [x] Vista celular `/reparto`: sus pedidos, mapa, llamar, "Salgo" y "Entregado", efectivo a rendir
 - [x] Probado el recorrido completo (cocina → repartidor → entregado)

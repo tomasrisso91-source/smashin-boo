@@ -126,7 +126,7 @@ Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
 - **Se olvidó el PIN**: **PIN nuevo** (el anterior deja de funcionar y se le cierra la sesión).
 - **Ya no trabaja**: **Desactivar**. Si vuelve: **Reactivar** (recibe un PIN nuevo).
 
-El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN.
+El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 números. El celular donde ya entró queda "de confianza" por 60 días: si alguien prueba PIN al azar, a ese celular no lo bloquean. Si en 🔔 Alertas aparece "PIN de reparto equivocados", puede ser un repartidor que se olvidó el PIN (dale uno nuevo) o alguien probando.
 
 ## Dar acceso a la cocina o a la administración a una persona nueva
 

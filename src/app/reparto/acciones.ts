@@ -5,22 +5,32 @@
 // y que el cambio de estado tenga sentido.
 
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
-import { cerrarSesion, crearSesion, repartidorActual } from "@/lib/reparto/sesion";
+import { ipDeLaConexion } from "@/lib/conexion";
+import { esPinValido, LARGO_PIN } from "@/lib/reparto/pin";
+import {
+  cerrarSesion,
+  crearSesion,
+  dispositivoActual,
+  recordarDispositivo,
+  repartidorActual,
+} from "@/lib/reparto/sesion";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 
 export type Resultado = { ok: true } | { ok: false; mensaje: string };
 
 export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
   const pin = typeof pinEntrada === "string" ? pinEntrada.trim() : "";
-  if (!/^[0-9]{4}$/.test(pin)) {
-    return { ok: false, mensaje: "El PIN tiene 4 números." };
+  if (!esPinValido(pin)) {
+    return { ok: false, mensaje: `El PIN tiene ${LARGO_PIN} números.` };
   }
 
-  // Desde dónde se conecta (para bloquear a quien prueba PIN al azar).
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "desconocida";
-
-  const { data, error } = await supabaseAdmin().rpc("ingresar_reparto", { p_pin: pin, p_ip: ip });
+  // Desde dónde se conecta y si es un celular de confianza
+  // (para bloquear a quien prueba PIN al azar sin dejar afuera a los repartidores).
+  const { data, error } = await supabaseAdmin().rpc("ingresar_reparto", {
+    p_pin: pin,
+    p_ip: await ipDeLaConexion(),
+    p_dispositivo: await dispositivoActual(),
+  });
   if (error) {
     return {
       ok: false,
@@ -36,6 +46,7 @@ export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
   }
 
   await crearSesion(fila.id_repartidor);
+  await recordarDispositivo(fila.id_repartidor);
   refresh();
   return { ok: true };
 }

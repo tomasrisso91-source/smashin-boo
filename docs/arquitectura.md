@@ -67,8 +67,9 @@ Los estilos están en `app/estilos-marca.css` (clases `dragon-…`). Si el clien
    crearPedido(datos, items) ───────────────→  1. revisa la forma de los datos
                                                2. trae los PRECIOS REALES de Supabase
                                                3. validarPedido() con la hora del servidor
-                                               4. guarda pedido + productos
-   pantalla "Pedido #N"     ←────────────────  5. devuelve el número y el mensaje
+                                               4. límite contra pedidos falsos (registrar_envio_pedido)
+                                               5. guarda pedido + productos
+   pantalla "Pedido #N"     ←────────────────  6. devuelve el número y el mensaje
    botón "Avisar por WhatsApp"
 ```
 
@@ -76,6 +77,7 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 
 - **`lib/horarios.ts`**: todo en "minutos desde la medianoche" y en hora argentina. Si el local está cerrado, solo se puede programar.
 - **`lib/checkout.ts`**: la validación y el armado del mensaje. La misma validación corre en el navegador y en el servidor.
+- **Límite de pedidos** (`0009_seguridad.sql`, función `registrar_envio_pedido`): como máximo 3 pedidos esperando que la cocina los acepte por teléfono, y 6 pedidos cada 15 minutos por conexión (la IP sale de `lib/conexion.ts` y se guarda un día en `envios_pedido`). Si la función falla, el pedido igual entra: vender va primero. Si llegan pedidos falsos, la cocina los cancela con el motivo "Pedido falso".
 
 ## El panel de cocina (`/cocina`)
 
@@ -100,16 +102,19 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 ## El reparto (`/reparto`)
 
 ```
- Celular: PIN ──→ ingresarConPin (servidor) ──→ base: ingresar_reparto(pin, ip)
+ Celular: PIN ──→ ingresarConPin (servidor) ──→ base: ingresar_reparto(pin, ip, celular)
                                                   ├─ ¿muchos intentos fallidos? → bloquea
                                                   └─ compara con el PIN cifrado
                ←── cookie httpOnly con una llave de sesión al azar (en la base se guarda cifrada)
+               ←── cookie "celular de confianza" (60 días, también cifrada en la base)
 
  /reparto ──→ repartidorActual() ──→ datosDelRepartidor(id) ──→ sus pedidos + efectivo a rendir
  "Salgo" / "Entregado" ──→ avanzarPedido (servidor): revisa sesión, que el pedido sea suyo y el estado
 ```
 
 - Los repartidores **no** usan Supabase Auth: tienen su propia sesión (`lib/reparto/sesion.ts`), más simple para un PIN.
+- **PIN de 6 números** (`LARGO_PIN` en `lib/reparto/pin.ts`; en la base, `generar_pin_unico` e `ingresar_reparto` de `0009_seguridad.sql`).
+- **Bloqueo contra los que prueban PIN al azar:** desde un celular desconocido, 5 fallidos por conexión en 15 minutos o 20 fallidos en total en una hora. Un **celular de confianza** (uno donde un repartidor ya entró, tabla `dispositivos_reparto`) no lo frena ese bloqueo general: solo se bloquea con 5 fallidos propios en 15 minutos. Así, alguien probando al azar no deja afuera a los repartidores de siempre. Salir de la sesión no le saca la confianza al celular.
 - Todo lo del repartidor pasa por el servidor con la llave secreta, por eso **siempre** se filtra por el repartidor de la sesión.
 - La cocina asigna el repartidor desde la tarjeta del pedido. El admin da de alta repartidores en "🛵 Repartidores": la base genera un PIN al azar, lo devuelve **una sola vez** y guarda solo su versión cifrada.
 - Al **reactivar** un repartidor se le da un PIN nuevo (los PIN cifrados no se pueden comparar entre sí, y así dos activos nunca comparten PIN).
@@ -216,6 +221,7 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
   2. **En vivo** (`lib/alertas.ts`, no se guardan): se calculan cada minuto en la pantalla.
      - **pedido demorado**: "lo antes posible" con más de N minutos desde que entró (N en los ajustes, 45 por defecto) o programado con más de 15 minutos de atraso;
      - **cocina desconectada**: el panel de cocina llama a `latido_cocina()` cada minuto (tabla `latidos`); si el local está abierto y no llegó un latido en 3 minutos, avisa;
+     - **intentos de PIN**: 5 o más PIN de reparto equivocados en la última hora (función `intentos_pin_recientes()`, solo admin); urgente si el ingreso de celulares nuevos quedó bloqueado;
      - **no alcanza para hoy**: lo que se usa una noche como la de hoy (promedio de las últimas 4 del mismo día de la semana que tuvieron ventas) menos lo que ya se usó esta noche, comparado con el stock.
 - **Ajustes** (tabla `ajustes_alertas`, una fila): % de suba de costo, pesos de diferencia de conteo y minutos de demora.
 - **Además** muestra el resumen de la noche anterior (con las funciones de las métricas) y los productos con food cost por encima del objetivo (con las de costos).

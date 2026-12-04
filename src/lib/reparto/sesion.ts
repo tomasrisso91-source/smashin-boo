@@ -7,6 +7,9 @@
 //      en una cookie del celular (httpOnly: el JavaScript de la página no la puede leer).
 //   3. En la base guardamos solo la llave CIFRADA (sha256): si alguien viera
 //      la tabla, no podría usarla.
+//   4. Además, el celular queda como "de confianza" (otra cookie, dura 60 días):
+//      el bloqueo general contra los que prueban PIN al azar no lo frena.
+//      Salir de la sesión NO le saca la confianza al celular.
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
@@ -14,6 +17,8 @@ import { supabaseAdmin } from "@/lib/supabase/servidor";
 
 const COOKIE = "smashingbuu_reparto";
 const HORAS_SESION = 14;
+const COOKIE_DISPOSITIVO = "smashingbuu_reparto_dispositivo";
+const DIAS_DISPOSITIVO = 60;
 
 export interface Repartidor {
   id: string;
@@ -58,6 +63,53 @@ export async function repartidorActual(): Promise<Repartidor | null> {
   if (!repartidor?.activo || new Date(data.expira_en as string) < new Date()) return null;
 
   return { id: repartidor.id, nombre: repartidor.nombre };
+}
+
+/** La llave cifrada del celular de confianza (si tiene la cookie), para mandarla a ingresar_reparto. */
+export async function dispositivoActual(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE_DISPOSITIVO)?.value;
+  return token ? cifrar(token) : null;
+}
+
+/**
+ * Después de un ingreso correcto: deja este celular como de confianza.
+ * Si ya lo era, solo renueva la fecha de uso; si no, crea una llave nueva.
+ */
+export async function recordarDispositivo(repartidorId: string) {
+  const almacen = await cookies();
+  const tokenActual = almacen.get(COOKIE_DISPOSITIVO)?.value;
+  let token: string | null = null;
+
+  if (tokenActual) {
+    const { data } = await supabaseAdmin()
+      .from("dispositivos_reparto")
+      .update({ repartidor_id: repartidorId, usado_en: new Date().toISOString() })
+      .eq("token_hash", cifrar(tokenActual))
+      .select("token_hash");
+    if (data && data.length > 0) token = tokenActual; // ya era de confianza
+  }
+
+  if (!token) {
+    const nuevo = randomBytes(32).toString("base64url");
+    const { error } = await supabaseAdmin()
+      .from("dispositivos_reparto")
+      .insert({ token_hash: cifrar(nuevo), repartidor_id: repartidorId });
+    // Si falla, el repartidor igual entra: solo que el celular no queda de confianza.
+    if (error) {
+      console.error("recordarDispositivo: no se pudo guardar el celular", error);
+      return;
+    }
+    token = nuevo;
+  }
+
+  // Se vuelve a guardar la cookie para que sus 60 días cuenten desde hoy.
+  almacen.set(COOKIE_DISPOSITIVO, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/reparto",
+    expires: new Date(Date.now() + DIAS_DISPOSITIVO * 86_400_000),
+  });
 }
 
 export async function cerrarSesion() {

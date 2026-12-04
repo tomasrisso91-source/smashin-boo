@@ -187,6 +187,17 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
   };
 }
 
+/**
+ * PIN de reparto equivocados en la última hora (función de 0009_seguridad.sql).
+ * Devuelve null si falla (por ejemplo, si todavía no se corrió ese SQL): así no rompe las demás alertas.
+ */
+export async function traerIntentosPin(): Promise<{ fallidos: number; bloqueado: boolean } | null> {
+  const { data, error } = await supabaseNavegador().rpc("intentos_pin_recientes");
+  const fila = (data as { fallidos: number; bloqueado: boolean }[] | null)?.[0];
+  if (error || !fila) return null;
+  return { fallidos: fila.fallidos, bloqueado: fila.bloqueado };
+}
+
 /** Productos a la venta, con receta completa, cuyo food cost pasa el objetivo (para revisar el precio). */
 export async function traerMargenBajo(): Promise<{ productos: CostoProducto[]; objetivo: number }> {
   const datos = await traerDatosCostos();

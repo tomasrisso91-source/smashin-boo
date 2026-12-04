@@ -4,7 +4,7 @@
 //   1) GUARDADAS: las crea la base de datos cuando pasa algo (0008_alertas.sql):
 //      stock bajo, sin stock, producto agotado solo, suba de costo y diferencia de conteo.
 //   2) EN VIVO: se calculan acá cada vez que se abre la pantalla (no se guardan):
-//      pedido demorado, cocina desconectada y "no alcanza para hoy".
+//      pedido demorado, cocina desconectada, "no alcanza para hoy" e intentos de PIN.
 
 import type { EstadoPedido } from "@/lib/pedidos-cocina";
 import { textoStock, type InsumoStock } from "@/lib/stock";
@@ -141,6 +141,34 @@ const NOMBRE_ESTADO_CORTO: Record<EstadoPedido, string> = {
 function textoHora(minutos: number): string {
   const hora = Math.floor(minutos / 60) % 24;
   return `${String(hora).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
+}
+
+// =========================================================
+// Intentos fallidos de PIN en /reparto (última hora)
+// =========================================================
+
+/** Desde cuántos PIN equivocados en una hora se avisa. */
+export const INTENTOS_PIN_PARA_AVISAR = 5;
+
+export function intentosDePin(fallidos: number, bloqueado: boolean): AlertaEnVivo | null {
+  if (bloqueado) {
+    return {
+      clave: "pin",
+      icono: "🔒",
+      nivel: "urgente",
+      titulo: `Alguien está probando PIN de reparto (${fallidos} fallidos en la última hora)`,
+      detalle:
+        "El ingreso quedó bloqueado para celulares nuevos durante un rato. Los repartidores que ya entraron antes desde su celular pueden seguir entrando.",
+    };
+  }
+  if (fallidos < INTENTOS_PIN_PARA_AVISAR) return null;
+  return {
+    clave: "pin",
+    icono: "🔒",
+    nivel: "aviso",
+    titulo: `${fallidos} PIN de reparto equivocados en la última hora`,
+    detalle: "Puede ser un repartidor que se olvidó el PIN (dale uno nuevo en /cocina) o alguien probando al azar.",
+  };
 }
 
 // =========================================================
