@@ -291,6 +291,24 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
   - por repartidor: efectivo cobrado en la calle, envíos y lo que tiene que rendir (efectivo, o efectivo − envíos si se quedan el envío);
   - efectivo esperado = cambio al abrir + efectivo de los que retiraron + lo que rindieron los repartidores − salidas. Se usa lo que **de verdad** rindió cada uno, así un faltante de un repartidor se ve en su fila y no como faltante de la caja.
 
+## Bot de WhatsApp (`/admin` → WhatsApp, `0018_whatsapp.sql`)
+
+- **Mismo número** que la app WhatsApp Business del local ("coexistencia" de Meta): la persona sigue chateando desde el celular y el bot usa la API de Meta (Cloud API, `graph.facebook.com`, versión en `VERSION_API` de `lib/whatsapp/servidor.ts`).
+- **Solo mensajes gratis:** Meta no cobra lo que se le manda a quien escribió en las últimas 24 h. `whatsapp_chats.ultimo_entrante` guarda cuándo escribió cada uno; `ventanaAbierta()` decide (24 h menos 10 min de margen). Nunca se manda a quien no escribió (eso requeriría plantillas pagas).
+- **Cómo sabe de qué pedido es un chat:** el mensaje de "Avisar por WhatsApp" trae el link de seguimiento (`/pedido/<código>`). El webhook saca el código (`codigoDeSeguimiento()`), busca el pedido y guarda el teléfono en `pedidos.whatsapp_cliente`.
+- **Llegan mensajes** a `app/api/whatsapp/route.ts`:
+  - GET: Meta comprueba la dirección con `WHATSAPP_VERIFICACION`;
+  - POST: se comprueba la firma `X-Hub-Signature-256` con `WHATSAPP_APP_SECRET` (`lib/whatsapp/firma.ts`), se responde OK enseguida y `procesarEntrante()` corre después con `after()`;
+  - cada mensaje se anota en `whatsapp_mensajes` (el `wa_id` único evita procesar dos veces el mismo) y el bot responde: confirmación si es un pedido, aviso de "alertas activadas" si es el celular del dueño (`whatsapp_ajustes.telefono_alertas`) o saludo con el link (como mucho cada 12 h por persona, `ultima_respuesta_auto`).
+- **Avisos y alertas salen cada minuto:** `pg_cron` llama a `whatsapp_llamar_tarea()`, que con `pg_net` hace un POST a `/api/whatsapp/tarea` con la clave `WHATSAPP_TAREA_CLAVE`. La dirección y la clave están en el **Vault** de Supabase; si no están, no hace nada. `procesarPendientes()`:
+  - avisa el estado **actual** de cada pedido de las últimas 24 h que tenga `whatsapp_cliente` (`avisoDeEstado()`: en preparación, listo solo si es para retirar, en camino, cancelado);
+  - al dueño, si escribió en las últimas 24 h: cocina desconectada (como mucho cada 60 min), pedidos urgentes por demora (`pedidosDemorados()`) y alertas urgentes de la tabla `alertas` (marca `enviada_en`).
+  - Así no hace falta tocar la cocina ni el reparto: avisa aunque la tablet se quede sin Internet justo después de tocar el botón.
+- **Nunca dos veces lo mismo:** cada salida se anota primero como `enviando`. El índice único `whatsapp_aviso_unico` (pedido + tipo) rechaza la segunda. Si Meta da error, queda `error` y se puede reintentar.
+- **Modo prueba:** sin `WHATSAPP_TOKEN` o `WHATSAPP_NUMERO_ID`, `mandar()` anota el mensaje con estado `prueba` y no llama a Meta.
+- **Seguridad:** las tres tablas tienen RLS; solo el admin las lee (y cambia `whatsapp_ajustes`, que queda en el registro de cambios). Lo demás lo escribe el servidor con la llave secreta. El celular del dueño no va en `configuracion` porque esa tabla es pública.
+- **Pasos para conectarlo:** `docs/cambios-comunes.md` → "Conectar WhatsApp".
+
 ## Datos de prueba
 
 `scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):

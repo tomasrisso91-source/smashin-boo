@@ -180,6 +180,53 @@ update public.personal set rol = 'encargado' where nombre = 'Nombre';
 
 Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
 
+## Bot de WhatsApp: qué hace y cómo se ajusta
+
+`/admin` → **WhatsApp** (solo el admin). El bot usa el **mismo número del local**: seguís chateando desde la app del celular y el bot se suma. Hace tres cosas, y cada una se puede apagar:
+
+- **Avisa a los clientes cómo va su pedido**: cuando lo empiezan a preparar, cuando sale (o está listo para retirar) y si se cancela. Solo a quienes tocaron "Avisar por WhatsApp" al terminar el pedido, porque Meta no cobra los mensajes a quien escribió en las últimas 24 horas.
+- **Contesta con el link de la tienda** a quien escribe sin un pedido, y le dice si están abiertos. Como mucho una vez cada 12 horas por persona (para no molestar si estás chateando vos).
+- **Te manda las alertas urgentes** (cocina desconectada, pedido muy demorado, insumo agotado) a tu celular personal. Para que sea gratis, cada noche mandá un mensaje cualquiera (por ejemplo "hola") al número del local desde tu celular: el bot te confirma y te avisa durante 24 horas.
+
+Abajo de todo está el historial de mensajes. "Modo prueba" quiere decir que todavía no están las llaves de Meta: el bot anota lo que mandaría, pero no lo manda.
+
+Reglas de Meta para usar el mismo número en la app y en el bot: abrir la app WhatsApp Business al menos una vez cada 13 días, y al conectarlo se desvinculan los otros dispositivos (WhatsApp Web, por ejemplo); después se vuelven a vincular.
+
+## Conectar WhatsApp (una sola vez, cuando la tienda esté publicada)
+
+Hace falta que la tienda ya esté en Internet (ver `docs/checklist-publicacion.md`), porque Meta le avisa a la tienda cuando llega un mensaje. Las cuentas las creás vos; Claude te puede acompañar mirando la pantalla (Meta cambia sus pantallas seguido).
+
+1. **Base de datos:** correr `supabase/migrations/0018_whatsapp.sql` en el SQL Editor de Supabase.
+2. **Meta:** en [developers.facebook.com](https://developers.facebook.com) → **Crear app** → tipo "Empresa" → sumarle el producto **WhatsApp**. Elegí **conectar el número que ya usás en la app WhatsApp Business** (Meta lo llama "coexistencia"). Puede que pida una tarjeta: con el bot como está (solo mensajes gratis) no debería cobrar nada.
+3. **Llaves de Meta** (son secretas: no las mandes por chat ni las pegues en el código):
+   - **Token permanente:** Configuración del negocio → Usuarios del sistema → crear uno con rol administrador → asignarle la app y la cuenta de WhatsApp → "Generar token" con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+   - **Id del número:** en la app → WhatsApp → Configuración de la API → "Identificador del número de teléfono" (es un número largo; no es tu teléfono).
+   - **Clave secreta de la app:** en la app → Configuración → Básica → "Clave secreta de la app".
+4. **Inventá dos claves:**
+   - una **palabra de verificación** cualquiera (ej.: `buu-webhook-2026`);
+   - una **clave larga al azar** para la tarea de cada minuto. Para generarla, en la terminal: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
+5. **Vercel** → el proyecto → Settings → Environment Variables. Cargá las 5 llaves y después hacé "Redeploy":
+   - `WHATSAPP_TOKEN` (el token permanente)
+   - `WHATSAPP_NUMERO_ID` (el id del número)
+   - `WHATSAPP_APP_SECRET` (la clave secreta de la app)
+   - `WHATSAPP_VERIFICACION` (la palabra de verificación)
+   - `WHATSAPP_TAREA_CLAVE` (la clave larga al azar)
+6. **Webhook en Meta:** en la app → WhatsApp → Configuración → Webhook:
+   - "URL de devolución de llamada": `https://<tu dominio>/api/whatsapp`;
+   - "Token de verificación": la palabra del paso 4;
+   - después, suscribite al campo **messages**.
+7. **Supabase** → SQL Editor: guardar la dirección y la clave de la tarea en el Vault, que es la caja fuerte de Supabase. Cambiá los dos valores y corrélo:
+   ```sql
+   select vault.create_secret('https://<tu dominio>/api/whatsapp/tarea', 'whatsapp_tarea_url');
+   select vault.create_secret('<la misma clave larga del paso 4>', 'whatsapp_tarea_clave');
+   ```
+8. **Probar:** `/admin` → WhatsApp tiene que mostrar los tres tildes. Cargá tu celular para las alertas y guardá. Desde otro celular mandale "hola" al local: tiene que llegar el saludo con el link y verse en el historial.
+
+Si cambiás de dominio, actualizá la URL del webhook en Meta y la del Vault:
+```sql
+select vault.update_secret((select id from vault.secrets where name = 'whatsapp_tarea_url'), 'https://<nuevo dominio>/api/whatsapp/tarea');
+```
+
 ## Ver quién cambió qué
 
 `/admin` → **🕵 Registro** (solo el admin). Ahí queda anotado, con día y hora, cada cambio que hace alguien del local: precios, agotados, pedidos cancelados o marcados como pagados, insumos, recetas, gastos, cierres de caja, repartidores y accesos. Muestra el valor de antes y el de después. Se puede filtrar por tipo y por persona. Nadie lo puede borrar desde la app.

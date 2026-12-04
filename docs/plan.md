@@ -50,7 +50,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 3 | Delivery | Repartidores con PIN, vista celular, envío gratis | ✅ Listo |
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⏸ Se deja para el final (decisión del dueño) |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | 🔨 En curso |
-| 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | ⬜ |
+| 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | 🔨 Código listo; falta conectarlo a Meta al publicar |
 | 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
 | 8 | Back office | Métricas, recetas y costos, stock con alertas, gastos y ganancia | 🔨 En curso (antes del piloto) |
 
@@ -100,6 +100,20 @@ Decisiones del dueño:
 - [x] Rol **encargado** y **registro de cambios** (M6, `0016_roles_auditoria.sql`): el encargado hace el día a día en `/admin` sin ver la plata; el admin ve en Registro de cambios quién cambió qué y cuándo.
 - [x] **Rediseño visual**: los emojis usados como íconos se cambiaron por íconos SVG de `lucide-react` (`components/ui/iconos.tsx`); botones, cajas y etiquetas compartidos en `globals.css`; el admin con columna lateral agrupada (en el celular, fila deslizable); foco visible con teclado. La tienda conserva el diseño original.
 - [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
+
+### Etapa 6 — detalle
+
+Decisiones del dueño (4/12/2026):
+- El **mismo número** del local (2273421475), con la app WhatsApp Business funcionando a la vez ("coexistencia" de Meta).
+- **Solo mensajes gratis**: el bot le escribe solo a quien escribió en las últimas 24 h. No se usan plantillas pagas.
+- El bot avisa el estado del pedido, contesta con el link de la tienda y le manda las alertas urgentes al dueño.
+
+- [x] Base: `0018_whatsapp.sql` (chats, historial, ajustes, tarea de cada minuto con pg_cron y el Vault).
+- [x] Webhook `/api/whatsapp` con firma de Meta; une el chat al pedido por el link de seguimiento.
+- [x] Avisos de estado (en preparación, listo para retirar, en camino, cancelado) y alertas al dueño, cada minuto (`/api/whatsapp/tarea`).
+- [x] `/admin` → WhatsApp: ajustes, estado de la conexión e historial. Modo prueba sin las llaves de Meta.
+- [ ] Conectar: cuenta de Meta, llaves en Vercel, webhook y Vault (pasos en `cambios-comunes.md` → "Conectar WhatsApp"). Necesita la tienda publicada.
+- [ ] Pendiente para el futuro: mandar alertas aunque el dueño no haya escrito (plantillas pagas) y tomar pedidos escritos por chat.
 
 ### Etapa 1 — detalle
 

@@ -33,6 +33,7 @@ export const NOMBRE_TABLA: Record<string, string> = {
   gastos: "Gasto",
   gastos_recurrentes: "Gasto que se repite",
   cierres_dia: "Cierre de caja",
+  whatsapp_ajustes: "WhatsApp",
 };
 
 /** Nombres de los campos que más se ven. Los demás se muestran con espacios en vez de "_". */
@@ -78,6 +79,10 @@ const NOMBRE_CAMPO: Record<string, string> = {
   nota: "Nota",
   cantidad: "Cantidad",
   insumo_id: "Insumo",
+  telefono_alertas: "Celular para alertas",
+  avisos_pedidos: "Avisar a los clientes",
+  respuesta_auto: "Contestar con el link",
+  alertas_dueno: "Alertas al dueño",
 };
 
 /** Campos que son plata. */
@@ -123,6 +128,7 @@ export function tituloCambio(c: Pick<CambioRegistro, "tabla" | "registro" | "eti
   const tipo = NOMBRE_TABLA[c.tabla] ?? c.tabla;
   if (c.tabla === "pedidos") return `Pedido #${c.registro}${c.etiqueta ? ` (${c.etiqueta})` : ""}`;
   if (c.tabla === "configuracion") return "Datos del local";
+  if (c.tabla === "whatsapp_ajustes") return "Ajustes de WhatsApp";
   return c.etiqueta ? `${tipo} «${c.etiqueta}»` : tipo;
 }
 
