@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useState, type ReactNode, type SubmitEvent } from "react";
+import { ArrowLeft, ChefHat, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   CATEGORIAS_INSUMO,
   costosUnitarios,
@@ -81,9 +82,9 @@ export function AdminInsumos() {
               setAviso(null);
               setEditando({ nuevo: "compra" });
             }}
-            className="rounded-lg bg-ki px-4 py-2 font-titulos text-sm font-bold text-fondo"
+            className="boton boton-principal"
           >
-            + Insumo
+            <Plus size={18} aria-hidden /> Insumo
           </button>
           <button
             type="button"
@@ -91,9 +92,9 @@ export function AdminInsumos() {
               setAviso(null);
               setEditando({ nuevo: "preparacion" });
             }}
-            className="rounded-lg border border-ki/40 px-4 py-2 font-titulos text-sm font-bold hover:bg-ki/10"
+            className="boton boton-borde"
           >
-            + Preparación
+            <Plus size={18} aria-hidden /> Preparación
           </button>
         </div>
       </div>
@@ -101,14 +102,15 @@ export function AdminInsumos() {
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
       {datos.insumos.length === 0 && (
-        <p className="rounded-xl bg-fondo-2/60 p-4 text-texto-suave">
+        <p className="panel p-4 text-texto-suave">
           Todavía no hay insumos. Empezá por los 10 o 15 más caros: carne, panes, cheddar, bacon, papas, bebidas y packaging.
         </p>
       )}
 
       {preparaciones.length > 0 && (
         <GrupoInsumos
-          titulo="🍳 Preparaciones"
+          titulo="Preparaciones"
+          icono={<ChefHat size={20} className="text-ki" aria-hidden />}
           insumos={preparaciones}
           costos={costos}
           usos={usos}
@@ -144,6 +146,7 @@ export function AdminInsumos() {
 
 function GrupoInsumos({
   titulo,
+  icono,
   insumos,
   costos,
   usos,
@@ -151,6 +154,8 @@ function GrupoInsumos({
   onBorrar,
 }: {
   titulo: string;
+  /** Ícono opcional a la izquierda del título. */
+  icono?: ReactNode;
   insumos: Insumo[];
   costos: Map<number, CostoUnitario>;
   usos: Map<number, number>;
@@ -158,8 +163,11 @@ function GrupoInsumos({
   onBorrar: (insumo: Insumo) => void;
 }) {
   return (
-    <section className="flex flex-col gap-1 rounded-xl bg-fondo-2/60 p-3">
-      <h2 className="font-titulos font-bold">{titulo}</h2>
+    <section className="panel flex flex-col gap-1 p-4">
+      <h2 className="flex items-center gap-2 font-titulos font-bold">
+        {icono}
+        {titulo}
+      </h2>
       <ul className="divide-y divide-ki/10">
         {insumos.map((insumo) => {
           const costo = costos.get(insumo.id);
@@ -183,18 +191,18 @@ function GrupoInsumos({
               <button
                 type="button"
                 onClick={() => onEditar(insumo)}
-                className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                className="boton boton-borde boton-chico"
               >
-                ✎ Editar
+                <Pencil size={16} aria-hidden /> Editar
               </button>
               <button
                 type="button"
                 onClick={() => onBorrar(insumo)}
                 disabled={enUso > 0}
                 title={enUso > 0 ? "Está en recetas: sacalo de ellas para poder borrarlo" : undefined}
-                className="rounded-lg border border-rosa/40 px-3 py-1 text-sm text-rosa hover:bg-rosa/10 disabled:opacity-40"
+                className="boton boton-peligro boton-chico"
               >
-                Borrar
+                <Trash2 size={16} aria-hidden /> Borrar
               </button>
             </li>
           );
@@ -323,12 +331,12 @@ function EditorInsumo({
   const usado = insumo ? items.some((i) => i.insumoId === insumo.id) : false;
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
+    <form onSubmit={guardar} className="panel flex flex-col gap-4 p-5">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => onTerminar(null)} className="text-texto-suave hover:text-texto">
-          ← Volver
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma boton-chico">
+          <ArrowLeft size={16} aria-hidden /> Volver
         </button>
-        <h2 className="font-titulos font-bold">
+        <h2 className="font-titulos text-lg font-bold">
           {insumo ? "Editar" : "Nuevo"} {tipo === "compra" ? "insumo" : "preparación"}
         </h2>
       </div>
@@ -433,7 +441,7 @@ function EditorInsumo({
         Activo (si lo desactivás, no aparece para elegir en recetas nuevas)
       </label>
 
-      <p className="rounded-lg bg-black/20 px-4 py-3">
+      <p className="rounded-lg border border-white/5 bg-black/20 px-4 py-3">
         Costo por unidad:{" "}
         <strong className="font-titulos text-ki">
           {vistaPrevia === null ? "—" : textoCostoUnitario(vistaPrevia, borrador.unidad)}
@@ -449,11 +457,11 @@ function EditorInsumo({
         <button
           type="submit"
           disabled={guardando}
-          className="rounded-lg bg-ki px-6 py-2.5 font-titulos font-bold text-fondo disabled:opacity-60"
+          className="boton boton-principal"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>
-        <button type="button" onClick={() => onTerminar(null)} className="rounded-lg border border-ki/30 px-4 py-2.5 hover:bg-ki/10">
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma">
           Cancelar
         </button>
       </div>

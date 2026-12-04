@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CircleCheck, Copy, ListChecks, ShoppingCart } from "lucide-react";
 import { formatearPrecio } from "@/lib/formato";
 import { listaDeCompras, textoListaCompras, textoPaquetes, textoStock, type GrupoListaCompras } from "@/lib/stock";
 import type { DatosStock } from "@/lib/stock-datos";
@@ -46,8 +47,8 @@ export function ListaCompras({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-      <Encabezado titulo="🧾 Lista de compras" onVolver={onVolver} />
+    <div className="panel flex flex-col gap-4 p-5">
+      <Encabezado titulo="Lista de compras" icono={ListChecks} onVolver={onVolver} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-texto-suave">Comprar para:</span>
         {OPCIONES_DIAS.map((d) => (
@@ -59,7 +60,7 @@ export function ListaCompras({
               setCopiado(null);
             }}
             aria-pressed={dias === d}
-            className={`rounded-full px-3 py-1 text-sm ${dias === d ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"}`}
+            className={`boton boton-chico rounded-full ${dias === d ? "boton-principal" : "boton-borde"}`}
           >
             {d} días
           </button>
@@ -81,17 +82,17 @@ export function ListaCompras({
       ) : (
         <>
           {grupos.map((grupo) => (
-            <section key={grupo.proveedor} className="flex flex-col gap-2 rounded-lg bg-black/20 p-3">
+            <section key={grupo.proveedor} className="flex flex-col gap-2 rounded-lg border border-white/5 bg-black/20 p-3">
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="font-titulos font-bold">{grupo.proveedor}</h3>
                 <span className="text-sm text-texto-suave tabular-nums">aprox. {formatearPrecio(Math.round(grupo.total))}</span>
                 <button
                   type="button"
                   onClick={() => cargar(grupo)}
-                  className="ml-auto rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                  className="boton boton-borde boton-chico ml-auto"
                   title="Abre la carga de compra con esta lista; ajustás cantidades y precios reales"
                 >
-                  🛒 Ya lo compré: cargar
+                  <ShoppingCart size={16} aria-hidden /> Ya lo compré: cargar
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -125,9 +126,11 @@ export function ListaCompras({
           <p className="font-titulos text-lg font-bold tabular-nums">Total aprox.: {formatearPrecio(Math.round(total))}</p>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => void copiar()} className={claseBotonSecundario}>
-              📋 Copiar para WhatsApp
+              <Copy size={18} aria-hidden /> Copiar para WhatsApp
             </button>
-            {copiado === "ok" && <span className="text-sm text-green-300">✔ Copiada. Pegala en el chat del proveedor.</span>}
+            {copiado === "ok" && <span className="flex items-center gap-1.5 text-sm text-green-300">
+                <CircleCheck size={16} aria-hidden /> Copiada. Pegala en el chat del proveedor.
+              </span>}
             {copiado === "error" && <span className="text-sm text-rosa">No se pudo copiar en este navegador.</span>}
           </div>
         </>

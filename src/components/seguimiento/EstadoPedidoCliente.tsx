@@ -1,5 +1,6 @@
 "use client";
 
+import { AlarmClock, Check, CircleX, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { formatearPrecio } from "@/lib/formato";
@@ -41,13 +42,16 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
           Pedido <span className="text-ki">#{pedido.numero}</span>
         </h1>
         {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
-          <p className="mt-1 font-semibold text-ki">⏰ Programado para las {formatearHora(pedido.horarioProgramado)}</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold text-ki">
+            <AlarmClock size={18} aria-hidden /> Programado para las {formatearHora(pedido.horarioProgramado)}
+          </p>
         )}
       </section>
 
       {pedido.estado === "cancelado" ? (
         <section role="status" className="rounded-2xl border border-rosa/60 bg-rosa/10 p-5 text-center">
-          <h2 className="font-titulos text-xl font-black text-rosa">Pedido cancelado</h2>
+          <CircleX size={36} className="mx-auto text-rosa" aria-hidden />
+          <h2 className="mt-2 font-titulos text-xl font-black text-rosa">Pedido cancelado</h2>
           <p className="mt-2">Si no sabés por qué, escribinos por WhatsApp y lo vemos.</p>
         </section>
       ) : (
@@ -68,7 +72,7 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
                           : "border-white/20 text-texto-suave"
                     }`}
                   >
-                    {hecho ? "✓" : i + 1}
+                    {hecho ? <Check size={18} strokeWidth={3} aria-hidden /> : i + 1}
                   </span>
                   {i < pasos.length - 1 && <span className={`w-0.5 flex-1 ${hecho ? "bg-ki" : "bg-white/15"}`} />}
                 </div>
@@ -85,7 +89,9 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
       )}
 
       <section className="rounded-2xl border border-white/10 bg-fondo-2/60 p-5">
-        <h2 className="mb-2 font-titulos font-bold">Tu pedido</h2>
+        <h2 className="mb-2 flex items-center gap-2 font-titulos font-bold">
+          <ShoppingBag size={20} className="text-ki" aria-hidden /> Tu pedido
+        </h2>
         <ul className="flex flex-col gap-1">
           {pedido.items.map((item, i) => (
             <li key={i}>

@@ -1,5 +1,6 @@
 // Piezas chicas reutilizadas en las pantallas de administración.
 import type { ReactNode } from "react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 
 export const claseCampo =
   "rounded-lg border border-ki/30 bg-fondo-2 px-3 py-2 outline-none focus:border-ki disabled:opacity-60";
@@ -14,15 +15,19 @@ export function Campo({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?:
   );
 }
 
+/** Mensaje de resultado: verde con tilde si salió bien, rosa con triángulo si hubo un problema. */
 export function Aviso({ tipo, children }: { tipo: "ok" | "error"; children: ReactNode }) {
+  const Icono = tipo === "ok" ? CircleCheck : TriangleAlert;
   return (
     <p
       role={tipo === "error" ? "alert" : "status"}
-      className={`rounded-lg px-4 py-3 ${
+      className={`flex items-start gap-2 rounded-lg px-4 py-3 ${
         tipo === "ok" ? "border border-green-500/40 bg-green-500/10 text-green-300" : "border border-rosa/60 bg-rosa/10 text-rosa"
       }`}
     >
-      {children}
+      {/* mt-0.5: alinea el ícono con la primera línea del texto */}
+      <Icono size={18} className="mt-0.5 shrink-0" aria-hidden />
+      <span>{children}</span>
     </p>
   );
 }

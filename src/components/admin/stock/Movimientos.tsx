@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { History } from "lucide-react";
+import { ICONO_MOVIMIENTO } from "@/components/ui/iconos";
 import { formatearPrecio } from "@/lib/formato";
 import { NOMBRE_MOVIMIENTO, textoCambio, textoStock, type Movimiento, type TipoMovimiento } from "@/lib/stock";
 import { mensajeErrorStock, proveedoresDeCompras, traerMovimientos, type DatosStock } from "@/lib/stock-datos";
@@ -62,8 +64,8 @@ export function Movimientos({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-      <Encabezado titulo="📜 Movimientos de stock" onVolver={onVolver} />
+    <div className="panel flex flex-col gap-4 p-5">
+      <Encabezado titulo="Movimientos de stock" icono={History} onVolver={onVolver} />
       <div className="grid gap-2 sm:grid-cols-2">
         <select value={tipo} onChange={(e) => setTipo(e.target.value as FiltroTipo)} aria-label="Tipo de movimiento" className={claseCampo}>
           <option value="sin-ventas">Todo menos ventas</option>
@@ -104,10 +106,16 @@ export function Movimientos({
               {lista.map((m) => {
                 const insumo = porId.get(m.insumoId);
                 const unidad = insumo?.unidad ?? "u";
+                const IconoTipo = ICONO_MOVIMIENTO[m.tipo];
                 return (
                   <tr key={m.id}>
                     <td className="whitespace-nowrap py-1.5 pr-3 text-texto-suave">{textoFechaHora(m.creadoEn)}</td>
-                    <td className="whitespace-nowrap py-1.5 pr-3">{NOMBRE_MOVIMIENTO[m.tipo]}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3">
+                      <span className="inline-flex items-center gap-1.5">
+                        <IconoTipo size={16} className="text-texto-suave" aria-hidden />
+                        {NOMBRE_MOVIMIENTO[m.tipo]}
+                      </span>
+                    </td>
                     <td className="py-1.5 pr-3">{insumo?.nombre ?? "—"}</td>
                     <td className={`whitespace-nowrap py-1.5 pr-3 text-right ${m.cantidad < 0 ? "text-rosa" : "text-green-300"}`}>
                       {m.tipo === "inicial" ? textoStock(m.stockDespues ?? 0, unidad) : textoCambio(m.cantidad, unidad)}

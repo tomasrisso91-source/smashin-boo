@@ -1,5 +1,6 @@
 "use client";
 
+import { Banknote, Bike, CreditCard, Footprints, Landmark, Minus, Phone, Plus, Store, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -133,9 +134,11 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
   const nombreProducto = new Map(productos.map((p) => [p.id, p]));
 
   return (
-    <section className="mx-4 mt-4 rounded-xl border border-ki/40 bg-fondo-2/80 p-4">
+    <section className="panel mx-4 mt-4 border-ki/40 p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-titulos font-bold">Nuevo pedido</h2>
+        <h2 className="flex items-center gap-2 font-titulos font-bold">
+          <Plus size={20} className="text-ki" /> Nuevo pedido
+        </h2>
         <div className="flex gap-1" role="group" aria-label="Origen">
           {(["mostrador", "telefono"] as const).map((o) => (
             <button
@@ -143,14 +146,15 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
               type="button"
               onClick={() => setOrigen(o)}
               aria-pressed={origen === o}
-              className={`rounded-full px-3 py-1 text-sm ${origen === o ? "bg-ki font-semibold text-fondo" : "border border-ki/30"}`}
+              className={`boton boton-chico rounded-full ${origen === o ? "boton-principal" : "boton-borde"}`}
             >
-              {o === "mostrador" ? "🧾 Mostrador" : "📞 Teléfono"}
+              {o === "mostrador" ? <Store size={16} /> : <Phone size={16} />}
+              {o === "mostrador" ? "Mostrador" : "Teléfono"}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onCerrar} className="ml-auto text-texto-suave hover:text-texto" aria-label="Cerrar">
-          ✕
+        <button type="button" onClick={onCerrar} className="boton boton-fantasma boton-icono ml-auto" aria-label="Cerrar">
+          <X size={20} />
         </button>
       </div>
 
@@ -199,19 +203,19 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
                       <button
                         type="button"
                         onClick={() => setLineas((l) => cambiarCantidad(l, linea.clave, linea.cantidad - 1))}
-                        className="size-9 rounded-lg border border-ki/30 text-lg"
+                        className="boton boton-borde boton-icono"
                         aria-label={`Uno menos de ${producto.nombre}`}
                       >
-                        −
+                        <Minus size={16} />
                       </button>
                       <span className="w-6 text-center font-bold">{linea.cantidad}</span>
                       <button
                         type="button"
                         onClick={() => setLineas((l) => cambiarCantidad(l, linea.clave, linea.cantidad + 1))}
-                        className="size-9 rounded-lg border border-ki/30 text-lg"
+                        className="boton boton-borde boton-icono"
                         aria-label={`Uno más de ${producto.nombre}`}
                       >
-                        +
+                        <Plus size={16} />
                       </button>
                       <span className="flex-1 font-semibold">{producto.nombre}</span>
                       <span className="text-sm">{formatearPrecio(precioLinea(linea, productos, extras) * linea.cantidad)}</span>
@@ -226,7 +230,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
                               type="button"
                               onClick={() => setLineas((l) => alternarExtra(l, linea.clave, extra.id))}
                               aria-pressed={elegido}
-                              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 elegido
                                   ? extra.tipo === "quitar"
                                     ? "bg-rosa text-white"
@@ -234,7 +238,8 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
                                   : "border border-white/20"
                               }`}
                             >
-                              {extra.tipo === "quitar" ? `✕ ${extra.nombre}` : `+ ${extra.nombre}`}
+                              {extra.tipo === "quitar" ? <Minus size={13} strokeWidth={3} /> : <Plus size={13} strokeWidth={3} />}
+                              {extra.nombre}
                             </button>
                           );
                         })}
@@ -268,8 +273,8 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
             valor={entrega}
             alElegir={setEntrega}
             opciones={[
-              ["take-away", "🏃 Retira"],
-              ["delivery", "🛵 Delivery"],
+              ["take-away", "Retira", Footprints],
+              ["delivery", "Delivery", Bike],
             ]}
           />
           {entrega === "delivery" && (
@@ -286,9 +291,9 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
             valor={pago}
             alElegir={setPago}
             opciones={[
-              ["efectivo", "💵 Efectivo"],
-              ["transferencia", "🏦 Transf."],
-              ["mercadopago", "MP"],
+              ["efectivo", "Efectivo", Banknote],
+              ["transferencia", "Transf.", Landmark],
+              ["mercadopago", "MP", CreditCard],
             ]}
           />
           <label className="flex items-center gap-2 text-sm">
@@ -314,7 +319,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
             type="button"
             onClick={() => void cargarPedido()}
             disabled={enviando || lineas.length === 0}
-            className="min-h-12 rounded-lg bg-ki px-4 py-3 font-titulos font-bold text-fondo disabled:opacity-50"
+            className="boton boton-principal min-h-12 font-titulos text-base"
           >
             {enviando ? "Cargando…" : `Cargar pedido · ${formatearPrecio(subtotal + envio)}`}
           </button>
@@ -332,19 +337,19 @@ function Opciones<T extends string>({
 }: {
   valor: T;
   alElegir: (valor: T) => void;
-  opciones: [T, string][];
+  opciones: [T, string, LucideIcon][];
 }) {
   return (
     <div className="flex gap-1.5">
-      {opciones.map(([id, texto]) => (
+      {opciones.map(([id, texto, Icono]) => (
         <button
           key={id}
           type="button"
           onClick={() => alElegir(id)}
           aria-pressed={valor === id}
-          className={`flex-1 rounded-lg px-2 py-2 text-sm ${valor === id ? "bg-ki font-semibold text-fondo" : "border border-white/20"}`}
+          className={`boton flex-1 px-2 ${valor === id ? "boton-principal" : "boton-borde"}`}
         >
-          {texto}
+          <Icono size={16} /> {texto}
         </button>
       ))}
     </div>

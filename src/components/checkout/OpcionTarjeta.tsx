@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -7,12 +8,13 @@ interface Props {
   alElegir: () => void;
   titulo: string;
   descripcion?: ReactNode;
-  icono: string;
+  /** Ícono de lucide-react (ej.: Bike). */
+  icono: LucideIcon;
   deshabilitada?: boolean;
 }
 
 /** Opción grande para elegir (es un radio button con forma de tarjeta). */
-export function OpcionTarjeta({ nombre, valor, elegida, alElegir, titulo, descripcion, icono, deshabilitada }: Props) {
+export function OpcionTarjeta({ nombre, valor, elegida, alElegir, titulo, descripcion, icono: Icono, deshabilitada }: Props) {
   return (
     <label
       // has-[:focus-visible]: marca la opción cuando se navega con el teclado
@@ -33,8 +35,12 @@ export function OpcionTarjeta({ nombre, valor, elegida, alElegir, titulo, descri
         disabled={deshabilitada}
         className="sr-only"
       />
-      <span className="text-2xl" aria-hidden="true">
-        {icono}
+      <span
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${
+          elegida ? "bg-ki text-fondo" : "bg-white/5 text-ki"
+        }`}
+      >
+        <Icono size={22} aria-hidden />
       </span>
       <span className="flex flex-col">
         <span className="font-semibold">{titulo}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Volume2, VolumeX } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   cambiarSonido,
@@ -38,9 +39,9 @@ export function BotonSonido() {
       aria-pressed={!prendido}
       aria-label={prendido ? "Silenciar sonidos" : "Activar sonidos"}
       title={prendido ? "Silenciar sonidos" : "Activar sonidos"}
-      className="nav__enlace nav__sonido"
+      className="nav__enlace nav__sonido inline-flex items-center"
     >
-      <span aria-hidden="true">{prendido ? "🔊" : "🔇"}</span>
+      {prendido ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
     </button>
   );
 }

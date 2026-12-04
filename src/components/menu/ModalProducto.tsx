@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, MessageSquarePlus, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ControlCantidad } from "@/components/carrito/ControlCantidad";
@@ -106,9 +107,9 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
           type="button"
           onClick={cerrar}
           aria-label="Cerrar"
-          className="absolute top-3 right-3 size-10 rounded-full bg-black/60 text-xl text-white backdrop-blur hover:bg-black/80"
+          className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur hover:bg-black/80"
         >
-          ✕
+          <X size={22} aria-hidden />
         </button>
         {/* Rayita de "arrastrar" típica de las hojas del celular (decorativa) */}
         <span className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/60 sm:hidden" aria-hidden="true" />
@@ -139,11 +140,11 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
                     type="button"
                     onClick={() => alternarExtra(extra.id)}
                     aria-pressed={marcado}
-                    className={`min-h-11 rounded-full border-2 px-4 py-2 font-semibold transition active:scale-95 ${
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 py-2 font-semibold transition active:scale-95 ${
                       marcado ? "border-rosa bg-rosa/15 text-rosa" : "border-white/15 bg-black/20 hover:border-rosa/50"
                     }`}
                   >
-                    {marcado ? "✕ " : ""}
+                    {marcado && <X size={16} strokeWidth={3} aria-hidden />}
                     {extra.nombre}
                   </button>
                 );
@@ -163,7 +164,7 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
               return (
                 <label
                   key={extra.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 transition active:scale-[0.98] ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 transition active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ki ${
                     marcado ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
                   }`}
                 >
@@ -180,7 +181,7 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
                       marcado ? "border-ki bg-ki text-fondo" : "border-white/30"
                     }`}
                   >
-                    {marcado && "✓"}
+                    {marcado && <Check size={16} strokeWidth={3} />}
                   </span>
                   <span className="flex-1 font-semibold">{extra.nombre}</span>
                   <span className={`font-titulos text-sm ${marcado ? "text-ki" : "text-texto-suave"}`}>
@@ -216,7 +217,7 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
             onClick={() => setVerComentario(true)}
             className="flex items-center gap-2 self-start rounded-full border border-dashed border-white/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
           >
-            ✎ Agregar un comentario <span className="text-xs">{paraQuitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
+            <MessageSquarePlus size={18} aria-hidden /> Agregar un comentario <span className="text-xs">{paraQuitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
           </button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { Camera, Clock, MapPin, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import { EstadoLocal } from "@/components/menu/EstadoLocal";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
@@ -24,7 +25,9 @@ export default async function PaginaMenu() {
               <IconoCohete />
               {config.costoEnvio === 0 ? "Delivery gratis" : "Delivery"} &amp; Take Away
             </span>
-            <span>📍 Carmen de Areco</span>
+            <span>
+              <MapPin size={16} className="text-rosa" /> Carmen de Areco
+            </span>
             <EstadoLocal
               apertura={config.apertura}
               cierre={config.cierre}
@@ -37,15 +40,17 @@ export default async function PaginaMenu() {
 
       <footer className="footer">
         <div className="footer__datos">
-          <span>📍 {config.direccion}</span>
-          <span>
-            🕗 Todos los días de {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin size={15} /> {config.direccion}
           </span>
-          <a href={`https://wa.me/${config.whatsapp}`} target="_blank" rel="noopener">
-            💬 WhatsApp {config.whatsapp.replace(/^54/, "")}
+          <span className="inline-flex items-center gap-1.5">
+            <Clock size={15} /> Todos los días de {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+          </span>
+          <a href={`https://wa.me/${config.whatsapp}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5">
+            <MessageCircle size={15} /> WhatsApp {config.whatsapp.replace(/^54/, "")}
           </a>
-          <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener">
-            📸 @smashingbuu_
+          <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5">
+            <Camera size={15} /> @smashingbuu_
           </a>
         </div>
         <p>© 2026 Smashing Buu — Smash Burgers</p>

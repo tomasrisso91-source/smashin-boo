@@ -1,5 +1,6 @@
 "use client";
 
+import { Bike } from "lucide-react";
 import { useState, useTransition, type SubmitEvent } from "react";
 import { ingresarConPin } from "@/app/reparto/acciones";
 import { LARGO_PIN } from "@/lib/reparto/pin";
@@ -25,7 +26,10 @@ export function FormularioPin() {
 
   return (
     <div className="py-10">
-      <h1 className="text-center font-titulos text-2xl font-black text-ki">Reparto</h1>
+      <span className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-ki/30 bg-ki/10 text-ki">
+        <Bike size={28} />
+      </span>
+      <h1 className="mt-4 text-center font-titulos text-2xl font-black text-ki">Reparto</h1>
       <p className="mt-2 text-center text-texto-suave">Smashing Buu — ingresá tu PIN</p>
 
       <form onSubmit={ingresar} className="mx-auto mt-8 flex max-w-xs flex-col gap-4">
@@ -50,7 +54,7 @@ export function FormularioPin() {
         <button
           type="submit"
           disabled={enviando || pin.length !== LARGO_PIN}
-          className="rounded-xl bg-ki py-4 font-titulos text-lg font-bold text-fondo disabled:opacity-50"
+          className="boton boton-principal min-h-14 rounded-xl font-titulos text-lg"
         >
           {enviando ? "Ingresando…" : "Ingresar"}
         </button>

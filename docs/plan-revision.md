@@ -124,7 +124,8 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - ✅ Hecho (4/12/2026): imagen de vista previa de 1200 × 630 en PNG (`src/app/opengraph-image.tsx`), con el logo, "Smash burgers en Carmen de Areco" y "Pedí online · Delivery y retiro". Antes era el logo cuadrado en .webp, que WhatsApp muchas veces no muestra.
   - Descartado por ahora: datos estructurados del local para Google, robots y sitemap, sacar el checkout de Google, guía del Perfil de Empresa de Google.
   - Para el punto 13: al publicar, cargar `NEXT_PUBLIC_URL_SITIO` con la dirección real (si no, la vista previa apunta a localhost).
-- [ ] **13. Checklist de publicación** (`deploy-checklist`): hosting comercial (el plan gratis de Vercel no permite vender), copias de seguridad de la base, aviso de errores, dominio propio.
+- [x] **13. Checklist de publicación** (`deploy-checklist`): hosting comercial (el plan gratis de Vercel no permite vender), copias de seguridad de la base, aviso de errores, dominio propio.
+  - ✅ Hecho (4/12/2026): [checklist-publicacion.md](checklist-publicacion.md). Decisiones pendientes del dueño: hosting (recomendado Vercel Pro, ~US$ 20/mes), copias de seguridad (recomendado: copia nocturna gratis con GitHub Actions y pasar a Supabase Pro más adelante), aviso de errores (recomendado Sentry gratis), dominio y consultas legales (botón de arrepentimiento, datos personales).
 
 ## Bloque 5: etapa 4 (cobros)
 

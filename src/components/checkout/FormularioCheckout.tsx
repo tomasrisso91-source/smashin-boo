@@ -1,5 +1,7 @@
 "use client";
 
+import { Banknote, Bike, CircleCheck, Clock, CreditCard, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
@@ -212,7 +214,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="entrega"
             valor="delivery"
-            icono="🛵"
+            icono={Bike}
             titulo="Delivery"
             descripcion={config.costoEnvio === 0 ? "Envío gratis" : `Envío ${formatearPrecio(config.costoEnvio)}`}
             elegida={datos.entrega === "delivery"}
@@ -221,7 +223,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="entrega"
             valor="take-away"
-            icono="🏃"
+            icono={Footprints}
             titulo="Take away"
             descripcion={`Retirás en ${config.direccion}`}
             elegida={datos.entrega === "take-away"}
@@ -257,9 +259,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-titulos text-lg font-bold">¿Cuándo?</legend>
         {cerradoAMano ? (
-          <p className="rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
-            🔒 En este momento no estamos tomando pedidos.
-            {config.mensajeCerrado && <> {config.mensajeCerrado}</>}
+          <p className="flex items-start gap-2 rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
+            <Lock size={16} className="mt-0.5 shrink-0 text-rosa" />
+            <span>
+              En este momento no estamos tomando pedidos.
+              {config.mensajeCerrado && <> {config.mensajeCerrado}</>}
+            </span>
           </p>
         ) : (
           !abierto && (
@@ -273,7 +278,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="cuando"
             valor="ya"
-            icono="⚡"
+            icono={Zap}
             titulo="Lo antes posible"
             descripcion={abierto ? textoDemora(datos.entrega, config.demoraMinima) : "Disponible cuando abrimos"}
             elegida={cuando === "ya"}
@@ -283,7 +288,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="cuando"
             valor="programado"
-            icono="🕗"
+            icono={Clock}
             titulo="Programar"
             descripcion="Elegí la hora"
             elegida={cuando === "programado"}
@@ -332,7 +337,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="pago"
             valor="efectivo"
-            icono="💵"
+            icono={Banknote}
             titulo="Efectivo"
             descripcion="Al recibir"
             elegida={datos.pago === "efectivo"}
@@ -341,7 +346,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="pago"
             valor="transferencia"
-            icono="🏦"
+            icono={Landmark}
             titulo="Transferencia"
             descripcion={config.aliasTransferencia ? `Alias: ${config.aliasTransferencia}` : "Te pasamos el alias"}
             elegida={datos.pago === "transferencia"}
@@ -350,7 +355,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="pago"
             valor="mercadopago"
-            icono="💳"
+            icono={CreditCard}
             titulo="MercadoPago"
             descripcion="Próximamente"
             elegida={datos.pago === "mercadopago"}
@@ -410,9 +415,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
               href={linkWhatsApp(armarMensajeWhatsApp({ ...datos, cuando }, lineas, config), config.whatsapp)}
               target="_blank"
               rel="noopener"
-              className="font-semibold text-ki underline"
+              className="inline-flex items-center justify-center gap-2 font-semibold text-ki underline"
             >
-              💬 Pedir por WhatsApp
+              <MessageCircle size={18} /> Pedir por WhatsApp
             </a>
           )}
         </div>
@@ -447,8 +452,13 @@ function PedidoEnviado({
 }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
-      <span className="text-5xl" aria-hidden="true">
-        🐉
+      <span className="relative">
+        <Image src="/img/logo.webp" alt="" width={88} height={88} className="rounded-full" />
+        <CircleCheck
+          size={30}
+          className="absolute -right-1 -bottom-1 rounded-full bg-fondo text-green-400"
+          aria-hidden
+        />
       </span>
       <h2 className="font-titulos text-xl font-bold">¡Recibimos tu pedido!</h2>
       <p className="font-titulos text-3xl font-black text-ki">#{numero}</p>
@@ -456,12 +466,20 @@ function PedidoEnviado({
         Ya está en nuestra cocina. Para que lo confirmemos más rápido,{" "}
         <strong className="text-texto">avisanos por WhatsApp</strong> (el mensaje ya está escrito).
       </p>
-      <a href={linkWhatsApp(mensaje, whatsapp)} target="_blank" rel="noopener" className="producto__boton block w-full">
-        Avisar por WhatsApp
+      <a
+        href={linkWhatsApp(mensaje, whatsapp)}
+        target="_blank"
+        rel="noopener"
+        className="producto__boton flex w-full items-center justify-center gap-2"
+      >
+        <MessageCircle size={20} aria-hidden /> Avisar por WhatsApp
       </a>
       {link && (
-        <a href={link} className="w-full rounded-xl border-2 border-ki px-4 py-3 font-titulos font-bold text-ki hover:bg-ki/10">
-          📍 Seguir mi pedido
+        <a
+          href={link}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-ki px-4 py-3 font-titulos font-bold text-ki hover:bg-ki/10"
+        >
+          <MapPin size={20} aria-hidden /> Seguir mi pedido
         </a>
       )}
       <Link href="/" className="text-ki hover:underline">

@@ -1,10 +1,17 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { leerNumero } from "@/lib/costos";
 import { CATEGORIAS_GASTO, datosCategoria, NOMBRE_TIPO_GASTO, type CategoriaGasto, type TipoGasto } from "@/lib/gastos";
+import { ICONO_GASTO } from "@/components/ui/iconos";
 import { Aviso, Campo, claseCampo } from "../campos";
-import { claseBotonPrincipal, claseBotonSecundario } from "../stock/comun";
+
+// Botón de opción (categoría o tipo): el elegido queda marcado en amarillo suave,
+// para no competir con "Guardar", que es la acción principal del formulario.
+function claseOpcion(elegida: boolean): string {
+  return `boton boton-chico rounded-full ${elegida ? "border-ki bg-ki/15 text-ki" : "boton-borde"}`;
+}
 
 // Formulario de un gasto. Sirve para los dos casos:
 //   - gasto suelto: pide la fecha;
@@ -77,23 +84,24 @@ export function FormularioGasto({
   }
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo/60 p-4">
+    <form onSubmit={guardar} className="panel flex flex-col gap-4 border-ki/30 p-4">
       <div className="flex flex-col gap-2">
         <span className="font-semibold">Categoría</span>
         <div className="flex flex-wrap gap-2">
-          {CATEGORIAS_GASTO.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => elegirCategoria(c.id)}
-              aria-pressed={categoria === c.id}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                categoria === c.id ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"
-              }`}
-            >
-              {c.icono} {c.titulo.replace(/ \(.*\)$/, "")}
-            </button>
-          ))}
+          {CATEGORIAS_GASTO.map((c) => {
+            const Icono = ICONO_GASTO[c.id];
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => elegirCategoria(c.id)}
+                aria-pressed={categoria === c.id}
+                className={claseOpcion(categoria === c.id)}
+              >
+                <Icono size={16} /> {c.titulo.replace(/ \(.*\)$/, "")}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -137,9 +145,7 @@ export function FormularioGasto({
               type="button"
               onClick={() => setTipo(t)}
               aria-pressed={tipo === t}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                tipo === t ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"
-              }`}
+              className={claseOpcion(tipo === t)}
             >
               {NOMBRE_TIPO_GASTO[t]}
             </button>
@@ -152,10 +158,10 @@ export function FormularioGasto({
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={guardando} className={claseBotonPrincipal}>
-          {guardando ? "Guardando…" : "Guardar"}
+        <button type="submit" disabled={guardando} className="boton boton-principal">
+          <Check size={18} /> {guardando ? "Guardando…" : "Guardar"}
         </button>
-        <button type="button" onClick={onCancelar} className={claseBotonSecundario}>
+        <button type="button" onClick={onCancelar} className="boton boton-fantasma">
           Cancelar
         </button>
       </div>

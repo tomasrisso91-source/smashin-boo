@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowLeft, ChevronRight, CirclePlus } from "lucide-react";
 import {
   costosDeProductos,
   costosUnitarios,
@@ -75,7 +76,7 @@ export function AdminRecetas() {
         en <strong className="text-texto">Costos</strong>).
       </p>
       {datos.insumos.length === 0 && (
-        <Aviso tipo="error">Primero cargá los insumos (pestaña 🥩 Insumos) para poder armar las recetas.</Aviso>
+        <Aviso tipo="error">Primero cargá los insumos (pestaña Insumos) para poder armar las recetas.</Aviso>
       )}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
       {sinReceta > 0 && (
@@ -88,7 +89,7 @@ export function AdminRecetas() {
         const lista = productos.filter((p) => p.categoriaId === categoria.id);
         if (lista.length === 0) return null;
         return (
-          <section key={categoria.id} className="flex flex-col gap-1 rounded-xl bg-fondo-2/60 p-3">
+          <section key={categoria.id} className="panel flex flex-col gap-1 p-4">
             <h2 className="font-titulos font-bold">{categoria.nombre}</h2>
             <ul className="divide-y divide-ki/10">
               {lista.map((p) => (
@@ -109,8 +110,10 @@ export function AdminRecetas() {
                     {p.tieneReceta && p.foodCost !== null ? (
                       <EtiquetaFoodCost foodCost={p.foodCost} objetivo={datos.objetivo} incompleto={!p.completo} />
                     ) : (
-                      <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm text-texto-suave">Sin receta</span>
+                      <span className="chip bg-white/10 text-texto-suave">Sin receta</span>
                     )}
+                    {/* Flechita: indica que la fila se toca para abrir la receta */}
+                    <ChevronRight size={18} className="text-texto-suave" aria-hidden />
                   </button>
                 </li>
               ))}
@@ -120,8 +123,10 @@ export function AdminRecetas() {
       })}
 
       {datos.extras.length > 0 && (
-        <section className="flex flex-col gap-1 rounded-xl bg-fondo-2/60 p-3">
-          <h2 className="font-titulos font-bold">➕ Extras</h2>
+        <section className="panel flex flex-col gap-1 p-4">
+          <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
+            <CirclePlus size={20} className="text-ki" aria-hidden /> Extras
+          </h2>
           <ul className="divide-y divide-ki/10">
             {datos.extras.map((extra) => {
               const receta = costoReceta(itemsDe(datos.items, { tipo: "extra", id: extra.id }), costos);
@@ -144,8 +149,10 @@ export function AdminRecetas() {
                     {tiene && extra.precio > 0 ? (
                       <EtiquetaFoodCost foodCost={receta.costo / extra.precio} objetivo={datos.objetivo} incompleto={!receta.completo} />
                     ) : (
-                      <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm text-texto-suave">Sin receta</span>
+                      <span className="chip bg-white/10 text-texto-suave">Sin receta</span>
                     )}
+                    {/* Flechita: indica que la fila se toca para abrir la receta */}
+                    <ChevronRight size={18} className="text-texto-suave" aria-hidden />
                   </button>
                 </li>
               );
@@ -213,12 +220,12 @@ function EditorRecetaProducto({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
+    <div className="panel flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => onTerminar(null)} className="text-texto-suave hover:text-texto">
-          ← Volver
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma boton-chico">
+          <ArrowLeft size={16} aria-hidden /> Volver
         </button>
-        <h2 className="font-titulos font-bold">
+        <h2 className="font-titulos text-lg font-bold">
           {seleccion.dueno.tipo === "extra" ? "Extra: " : ""}
           {seleccion.nombre}
         </h2>
@@ -246,7 +253,7 @@ function EditorRecetaProducto({
       <EditorReceta lineas={lineas} opciones={opciones} costos={costos} onCambiar={setLineas} />
 
       {/* Resultado, calculado mientras se edita */}
-      <div className="grid grid-cols-2 gap-3 rounded-lg bg-black/20 p-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 rounded-lg border border-white/5 bg-black/20 p-4 sm:grid-cols-4">
         <Dato titulo="Costo" valor={textoPesos(Math.round(costo))} />
         <div className="flex flex-col gap-1">
           <span className="text-sm text-texto-suave">Food cost</span>
@@ -271,11 +278,11 @@ function EditorRecetaProducto({
           type="button"
           onClick={() => void guardar()}
           disabled={guardando}
-          className="rounded-lg bg-ki px-6 py-2.5 font-titulos font-bold text-fondo disabled:opacity-60"
+          className="boton boton-principal"
         >
           {guardando ? "Guardando…" : "Guardar receta"}
         </button>
-        <button type="button" onClick={() => onTerminar(null)} className="rounded-lg border border-ki/30 px-4 py-2.5 hover:bg-ki/10">
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma">
           Cancelar
         </button>
       </div>

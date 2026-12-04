@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
+import { ArrowLeft, Camera, ImageOff, Trash2 } from "lucide-react";
 import { soloNumeros } from "@/lib/checkout";
 import { aSlug, prepararFoto } from "@/lib/fotos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
@@ -111,11 +112,11 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
   }
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-4 rounded-xl bg-fondo-2/60 p-4">
+    <form onSubmit={guardar} className="panel flex flex-col gap-4 p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-titulos text-lg font-bold">{producto ? `Editar: ${producto.nombre}` : "Nuevo producto"}</h2>
-        <button type="button" onClick={() => onTerminar(null)} className="text-texto-suave hover:text-texto">
-          ← Volver
+        <button type="button" onClick={() => onTerminar(null)} className="boton boton-fantasma boton-chico">
+          <ArrowLeft size={16} aria-hidden /> Volver
         </button>
       </div>
 
@@ -127,12 +128,15 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
             // eslint-disable-next-line @next/next/no-img-element -- vista previa del panel
             <img src={imagen} alt="Foto del producto" className="aspect-square w-40 rounded-xl object-cover" />
           ) : (
-            <div className="flex aspect-square w-40 items-center justify-center rounded-xl border border-dashed border-ki/40 text-sm text-texto-suave">
+            <div className="flex aspect-square w-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-ki/40 text-sm text-texto-suave">
+              <ImageOff size={24} aria-hidden />
               Sin foto
             </div>
           )}
           {esAdmin && (
-          <label className="cursor-pointer rounded-lg border border-ki/40 px-3 py-2 text-center text-sm hover:bg-ki/10">
+          // Es un <label> con el campo de archivo escondido adentro: tocarlo abre el selector de fotos.
+          <label className="boton boton-borde boton-chico w-40">
+            <Camera size={16} aria-hidden />
             {subiendo ? "Subiendo…" : imagen ? "Cambiar foto" : "Subir foto"}
             <input
               type="file"
@@ -186,7 +190,7 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
         <button
           type="submit"
           disabled={guardando || subiendo}
-          className="rounded-lg bg-ki px-6 py-2.5 font-titulos font-bold text-fondo disabled:opacity-60"
+          className="boton boton-principal"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>
@@ -195,9 +199,9 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
             type="button"
             disabled={guardando}
             onClick={() => void borrar()}
-            className="ml-auto rounded-lg border border-rosa/50 px-4 py-2.5 text-rosa hover:bg-rosa/10"
+            className="boton boton-peligro ml-auto"
           >
-            Borrar producto
+            <Trash2 size={18} aria-hidden /> Borrar producto
           </button>
         )}
       </div>

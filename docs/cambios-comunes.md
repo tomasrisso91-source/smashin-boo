@@ -194,6 +194,13 @@ Si la impresora nueva tiene otra medida, agregá una línea en [`src/lib/formato
 
 Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
+## Cambiar un ícono o agregar una sección al admin
+
+- Los íconos son de **lucide-react**: buscá el que quieras en https://lucide.dev (están en inglés: "bike", "flame"…) y usalo con su nombre en mayúscula (`<Bike size={18} />`).
+- Para cambiar el ícono de una estación, forma de pago, alerta o categoría de gasto: `src/components/ui/iconos.tsx` (un solo lugar para todo el sistema).
+- Para sumar una sección al admin: una línea en `PESTANAS` de `src/components/admin/PanelAdmin.tsx` (`titulo`, `icono`, `grupo` y `soloAdmin: true` si el encargado no la tiene que ver) y su caso en el `<main>`.
+- No usar emojis como íconos en pantalla (sí en los mensajes de WhatsApp). Para los botones, usar las clases `boton boton-principal` / `boton-borde` / `boton-peligro` / `boton-fantasma` de `globals.css`.
+
 ## Correr las pruebas automáticas
 
 - `npm test`: revisa en un par de segundos que los cálculos sigan dando bien (precios con extras, horarios en hora argentina, validación del checkout, pasos del pedido, costos de recetas). Si algo sale con ✖, la prueba dice qué esperaba y qué obtuvo.

@@ -31,3 +31,120 @@
     transform: translateY(0);
   }
 }
+
+/* =========================================================
+   Piezas de interfaz compartidas (cocina, admin, reparto, checkout)
+   Un solo juego de botones y paneles para que todas las pantallas se vean iguales.
+   Van en la capa "components": cualquier clase de Tailwind puesta al lado las ajusta
+   (ej.: class="boton boton-principal w-full").
+   Los íconos son de lucide-react (dibujos SVG de línea fina); no usar emojis como íconos.
+   ========================================================= */
+@layer components {
+  /* Base de todos los botones: alto mínimo cómodo para el dedo, ícono + texto alineados. */
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.6rem;
+    border: 1px solid transparent;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      color 150ms,
+      box-shadow 150ms;
+  }
+  .boton:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .boton svg {
+    flex-shrink: 0;
+  }
+
+  /* La acción importante de la pantalla (una por zona). */
+  .boton-principal {
+    background-color: var(--color-ki);
+    color: var(--color-fondo);
+    font-weight: 700;
+  }
+  .boton-principal:hover:not(:disabled) {
+    background-color: #ffd35e;
+    box-shadow: var(--shadow-brillo-ki);
+  }
+
+  /* Acciones comunes: borde suave, se ilumina al pasar el mouse. */
+  .boton-borde {
+    border-color: rgb(255 255 255 / 0.14);
+    background-color: rgb(255 255 255 / 0.03);
+    color: var(--color-texto);
+  }
+  .boton-borde:hover:not(:disabled) {
+    border-color: rgb(255 197 49 / 0.55);
+    background-color: rgb(255 197 49 / 0.08);
+  }
+
+  /* Borrar, cancelar, salir de algo que no se puede deshacer. */
+  .boton-peligro {
+    border-color: rgb(250 113 171 / 0.45);
+    color: var(--color-rosa);
+  }
+  .boton-peligro:hover:not(:disabled) {
+    background-color: rgb(250 113 171 / 0.12);
+  }
+
+  /* Sin borde: acciones secundarias dentro de una tarjeta. */
+  .boton-fantasma {
+    color: var(--color-texto-suave);
+  }
+  .boton-fantasma:hover:not(:disabled) {
+    color: var(--color-texto);
+    background-color: rgb(255 255 255 / 0.06);
+  }
+
+  .boton-chico {
+    min-height: 2rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.8rem;
+    border-radius: 0.5rem;
+  }
+
+  /* Botón cuadrado con solo un ícono (lleva aria-label). */
+  .boton-icono {
+    padding: 0;
+    width: 2.5rem;
+  }
+
+  /* Caja de contenido: secciones del admin, columnas de la cocina. */
+  .panel {
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 0.9rem;
+    background-color: rgb(11 14 36 / 0.7);
+  }
+
+  /* Etiqueta chica con ícono: "Delivery", "Sin pagar", "Mostrador". */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+}
+
+/* Foco visible con teclado en todo el sitio (no aparece al tocar con el dedo o el mouse). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ki);
+  outline-offset: 2px;
+}

@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  ChartColumn,
+  CircleX,
+  Clock,
+  Download,
+  FlaskConical,
+  RefreshCw,
+  ShoppingBag,
+  Truck,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -23,6 +35,7 @@ import {
 } from "@/lib/metricas";
 import { traerDatosMetricas, type DatosMetricas } from "@/lib/metricas-datos";
 import { NOMBRE_PAGO } from "@/lib/pedidos-cocina";
+import { ICONO_ENTREGA, ICONO_PAGO, IconoAgregar } from "@/components/ui/iconos";
 import { Aviso, claseCampo } from "./campos";
 import { BarrasHorizontales, BarrasVerticales, Indicador, Seccion, VerComoTabla } from "./metricas/Graficos";
 
@@ -120,9 +133,8 @@ export function AdminMetricas() {
             type="button"
             onClick={() => elegirRango(r.id)}
             aria-pressed={idRango === r.id}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
-              idRango === r.id ? "bg-ki text-fondo" : "border border-ki/30 hover:bg-ki/10"
-            }`}
+            // El rango elegido se pinta como botón principal; los demás, con borde.
+            className={`boton boton-chico ${idRango === r.id ? "boton-principal" : "boton-borde"}`}
           >
             {r.titulo}
           </button>
@@ -132,17 +144,17 @@ export function AdminMetricas() {
             type="button"
             onClick={() => void cargar(idRango, fechas)}
             disabled={cargando}
-            className="rounded-lg border border-ki/30 px-3 py-1.5 text-sm hover:bg-ki/10 disabled:opacity-60"
+            className="boton boton-fantasma boton-chico"
           >
-            ↻ Actualizar
+            <RefreshCw size={16} /> Actualizar
           </button>
           <button
             type="button"
             onClick={exportar}
             disabled={!resultado || resultado.datos.pedidos.length === 0}
-            className="rounded-lg border border-ki/30 px-3 py-1.5 text-sm hover:bg-ki/10 disabled:opacity-60"
+            className="boton boton-borde boton-chico"
           >
-            ⬇ Excel
+            <Download size={16} /> Excel
           </button>
         </div>
       </div>
@@ -173,7 +185,7 @@ export function AdminMetricas() {
               className={claseCampo}
             />
           </label>
-          <button type="submit" className="rounded-lg bg-ki px-4 py-2 font-titulos text-sm font-bold text-fondo">
+          <button type="submit" className="boton boton-principal">
             Ver
           </button>
         </form>
@@ -201,9 +213,12 @@ export function AdminMetricas() {
 function AvisoPrueba({ cantidad }: { cantidad: number }) {
   if (cantidad === 0) return null;
   return (
-    <p role="status" className="rounded-lg border border-violeta/50 bg-violeta/10 px-4 py-2 text-sm">
-      🧪 Incluye {cantidad} {cantidad === 1 ? "pedido de prueba" : "pedidos de prueba"} (inventados para probar el sistema).
-      Se borran antes de abrir al público.
+    <p role="status" className="flex items-start gap-2 rounded-lg border border-violeta/50 bg-violeta/10 px-4 py-2 text-sm">
+      <FlaskConical size={16} className="mt-0.5 shrink-0 text-violeta" />
+      <span>
+        Incluye {cantidad} {cantidad === 1 ? "pedido de prueba" : "pedidos de prueba"} (inventados para probar el sistema).
+        Se borran antes de abrir al público.
+      </span>
     </p>
   );
 }
@@ -219,6 +234,16 @@ function plural(n: number, uno: string, varios: string): string {
   return `${n} ${n === 1 ? uno : varios}`;
 }
 
+/** Etiqueta de una barra con su ícono a la izquierda (ej.: Delivery, Efectivo). */
+function ConIcono({ icono: Icono, texto }: { icono: LucideIcon; texto: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icono size={16} className="shrink-0 text-texto-suave" />
+      {texto}
+    </span>
+  );
+}
+
 function textoTiempo(tiempo: Tiempo | null): string {
   return tiempo === null ? "—" : `${tiempo.mediana} min`;
 }
@@ -231,7 +256,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
 
   if (resumen.pedidos === 0 && resumen.cancelados === 0) {
     return (
-      <p className="rounded-xl border border-ki/20 bg-fondo-2/60 p-6 text-center text-texto-suave">
+      <p className="panel p-6 text-center text-texto-suave">
         No hay pedidos en este período.
       </p>
     );
@@ -274,7 +299,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
       </div>
 
       {/* ---------- Cuándo se vende ---------- */}
-      <Seccion titulo="Cuándo se vende" ayuda="Pasá el mouse por una barra para ver el detalle.">
+      <Seccion icono={ChartColumn} titulo="Cuándo se vende" ayuda="Pasá el mouse por una barra para ver el detalle.">
         {variosDias && (
           <BarrasVerticales
             titulo="Ventas por noche"
@@ -316,7 +341,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
 
       {/* ---------- Qué se vende ---------- */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Seccion titulo="Productos más vendidos" ayuda="Unidades e importe (con extras incluidos).">
+        <Seccion icono={ShoppingBag} titulo="Productos más vendidos" ayuda="Unidades e importe (con extras incluidos).">
           <BarrasHorizontales
             vacio="Todavía no hay ventas."
             filas={m.productos.slice(0, 10).map((p) => ({
@@ -333,6 +358,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
         </Seccion>
 
         <Seccion
+          icono={IconoAgregar}
           titulo="Extras"
           ayuda={`${porcentaje.format(m.pedidosConExtras)} de los pedidos sumaron al menos un extra.`}
         >
@@ -350,23 +376,25 @@ function Tablero({ resultado }: { resultado: Resultado }) {
 
       {/* ---------- Cómo se vende ---------- */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Seccion titulo="Delivery o retiro">
+        <Seccion icono={Truck} titulo="Delivery o retiro">
           <BarrasHorizontales
             vacio="Sin pedidos."
             filas={m.entrega.map((e) => ({
               clave: e.tipo,
-              etiqueta: e.tipo === "delivery" ? "🛵 Delivery" : "🏃 Retira",
+              etiqueta: (
+                <ConIcono icono={ICONO_ENTREGA[e.tipo]} texto={e.tipo === "delivery" ? "Delivery" : "Retira"} />
+              ),
               valor: e.pedidos,
               texto: `${e.pedidos} · ${porcentaje.format(e.pedidos / Math.max(1, totalPedidos))}`,
             }))}
           />
         </Seccion>
-        <Seccion titulo="Formas de pago">
+        <Seccion icono={ICONO_PAGO.efectivo} titulo="Formas de pago">
           <BarrasHorizontales
             vacio="Sin pedidos."
             filas={m.pagos.map((p) => ({
               clave: p.pago,
-              etiqueta: NOMBRE_PAGO[p.pago],
+              etiqueta: <ConIcono icono={ICONO_PAGO[p.pago]} texto={NOMBRE_PAGO[p.pago]} />,
               valor: p.ventas,
               texto: `${formatearPrecio(p.ventas)} · ${p.pedidos}`,
             }))}
@@ -376,6 +404,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
 
       {/* ---------- Tiempos ---------- */}
       <Seccion
+        icono={Clock}
         titulo="Tiempos"
         ayuda="Tiempo típico: la mitad de los pedidos tarda menos que esto y la otra mitad más. Los programados no cuentan para la espera."
       >
@@ -401,6 +430,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
       {/* ---------- Clientes y cancelaciones ---------- */}
       <div className="grid gap-4 md:grid-cols-2">
         <Seccion
+          icono={Users}
           titulo="Clientes"
           ayuda={`${plural(m.clientes.unicos, "cliente", "clientes distintos")}: ${m.clientes.nuevos} ${m.clientes.nuevos === 1 ? "pidió" : "pidieron"} por primera vez y ${m.clientes.vuelven} ya ${m.clientes.vuelven === 1 ? "había" : "habían"} pedido antes.`}
         >
@@ -415,6 +445,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
           />
         </Seccion>
         <Seccion
+          icono={CircleX}
           titulo="Cancelaciones"
           ayuda={
             resumen.cancelados === 0

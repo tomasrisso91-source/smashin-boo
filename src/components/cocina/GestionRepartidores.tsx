@@ -1,5 +1,6 @@
 "use client";
 
+import { Bike, KeyRound, UserCheck, UserPlus, UserX, X } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import { soloNumeros } from "@/lib/checkout";
 import type { RepartidorCocina } from "@/lib/pedidos-cocina";
@@ -68,11 +69,13 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
   }
 
   return (
-    <section className="mx-4 mt-4 rounded-xl border border-ki/30 bg-fondo-2/80 p-4">
+    <section className="panel mx-4 mt-4 p-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-titulos font-bold">Repartidores</h2>
-        <button type="button" onClick={onCerrar} className="text-texto-suave hover:text-texto" aria-label="Cerrar">
-          ✕
+        <h2 className="flex items-center gap-2 font-titulos font-bold">
+          <Bike size={20} className="text-ki" /> Repartidores
+        </h2>
+        <button type="button" onClick={onCerrar} className="boton boton-fantasma boton-icono" aria-label="Cerrar">
+          <X size={20} />
         </button>
       </div>
 
@@ -104,17 +107,18 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
                   type="button"
                   disabled={ocupado}
                   onClick={() => nuevoPin(r)}
-                  className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                  className="boton boton-borde boton-chico"
                 >
-                  PIN nuevo
+                  <KeyRound size={15} /> PIN nuevo
                 </button>
               )}
               <button
                 type="button"
                 disabled={ocupado}
                 onClick={() => cambiarActivo(r)}
-                className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10"
+                className={`boton boton-chico ${r.activo ? "boton-peligro" : "boton-borde"}`}
               >
+                {r.activo ? <UserX size={15} /> : <UserCheck size={15} />}
                 {r.activo ? "Desactivar" : "Reactivar"}
               </button>
             </span>
@@ -145,9 +149,9 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
         <button
           type="submit"
           disabled={ocupado}
-          className="rounded-lg bg-ki px-4 py-2 font-titulos text-sm font-bold text-fondo disabled:opacity-60"
+          className="boton boton-principal"
         >
-          + Agregar repartidor
+          <UserPlus size={18} /> Agregar repartidor
         </button>
       </form>
     </section>

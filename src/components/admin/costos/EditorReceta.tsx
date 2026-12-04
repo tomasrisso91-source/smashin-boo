@@ -1,5 +1,7 @@
 "use client";
 
+import { X } from "lucide-react";
+import { IconoAgregar } from "@/components/ui/iconos";
 import { CATEGORIAS_INSUMO, leerNumero, textoPesos, type CostoUnitario, type Insumo } from "@/lib/costos";
 import { claseCampo } from "../campos";
 
@@ -126,9 +128,9 @@ export function EditorReceta({
               type="button"
               onClick={() => onCambiar(lineas.filter((l) => l.clave !== linea.clave))}
               aria-label="Quitar fila"
-              className="rounded-lg border border-rosa/30 px-2.5 py-2 text-rosa hover:bg-rosa/10"
+              className="boton boton-peligro boton-icono"
             >
-              ✕
+              <X size={18} aria-hidden />
             </button>
           </div>
         );
@@ -136,9 +138,9 @@ export function EditorReceta({
       <button
         type="button"
         onClick={() => onCambiar([...lineas, nuevaLinea()])}
-        className="self-start rounded-lg border border-dashed border-ki/40 px-3 py-1.5 text-sm hover:bg-ki/10"
+        className="boton boton-borde boton-chico self-start border-dashed"
       >
-        + Agregar insumo
+        <IconoAgregar size={16} aria-hidden /> Agregar insumo
       </button>
     </div>
   );

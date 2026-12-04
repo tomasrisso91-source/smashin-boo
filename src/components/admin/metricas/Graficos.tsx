@@ -2,6 +2,7 @@
 // Reglas: un solo color (el amarillo ki), barras finas con la punta redondeada,
 // el detalle aparece al pasar el mouse y siempre se puede ver como tabla.
 
+import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface Barra {
@@ -139,19 +140,25 @@ export function VerComoTabla({ columnas, filas }: { columnas: string[]; filas: (
 /** Número grande con su comparación (ventas, pedidos, ticket…). */
 export function Indicador({
   titulo,
+  icono: Icono,
   valor,
   cambio,
   textoComparacion,
 }: {
   titulo: string;
+  /** Ícono chico al lado del título (opcional). */
+  icono?: LucideIcon;
   valor: string;
   /** 0.12 = +12%. null = no hay con qué comparar. undefined = no mostrar. */
   cambio?: number | null;
   textoComparacion?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-ki/20 bg-fondo-2/60 p-4">
-      <span className="text-sm text-texto-suave">{titulo}</span>
+    <div className="panel flex flex-col gap-1 p-4">
+      <span className="flex items-center gap-1.5 text-sm text-texto-suave">
+        {Icono && <Icono size={16} className="shrink-0" />}
+        {titulo}
+      </span>
       <span className="font-titulos text-2xl font-black tabular-nums">{valor}</span>
       {cambio !== undefined && (
         <span className="text-xs text-texto-suave">
@@ -159,8 +166,12 @@ export function Indicador({
             "Sin datos para comparar"
           ) : (
             <>
-              <span className={cambio >= 0 ? "font-semibold text-green-300" : "font-semibold text-rosa"}>
-                {cambio >= 0 ? "▲" : "▼"} {Math.abs(Math.round(cambio * 100))}%
+              {/* Flecha para arriba (verde) si subió, para abajo (rosa) si bajó. */}
+              <span
+                className={`inline-flex items-center gap-0.5 font-semibold ${cambio >= 0 ? "text-green-300" : "text-rosa"}`}
+              >
+                {cambio >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                {Math.abs(Math.round(cambio * 100))}%
               </span>{" "}
               {textoComparacion}
             </>
@@ -171,13 +182,32 @@ export function Indicador({
   );
 }
 
-/** Caja con título para cada sección. */
-export function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: ReactNode }) {
+/** Caja con título para cada sección. `icono` (opcional) va a la izquierda del título, en amarillo. */
+export function Seccion({
+  titulo,
+  ayuda,
+  icono: Icono,
+  acciones,
+  children,
+}: {
+  titulo: string;
+  ayuda?: string;
+  icono?: LucideIcon;
+  /** Botones a la derecha del título (opcional). */
+  acciones?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-ki/20 bg-fondo-2/60 p-4">
-      <div>
-        <h2 className="font-titulos font-bold">{titulo}</h2>
-        {ayuda && <p className="text-sm text-texto-suave">{ayuda}</p>}
+    <section className="panel flex flex-col gap-3 p-4 md:p-5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
+            {Icono && <Icono size={20} className="shrink-0 text-ki" />}
+            {titulo}
+          </h2>
+          {ayuda && <p className="text-sm text-texto-suave">{ayuda}</p>}
+        </div>
+        {acciones}
       </div>
       {children}
     </section>

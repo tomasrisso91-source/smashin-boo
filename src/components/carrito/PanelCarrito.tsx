@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -100,8 +101,8 @@ export function PanelCarrito() {
       >
         <div className="carrito-panel__header">
           <h2 id="titulo-mi-pedido">Mi pedido</h2>
-          <button type="button" onClick={cerrar} className="carrito-panel__cerrar" aria-label="Cerrar">
-            ✕
+          <button type="button" onClick={cerrar} className="carrito-panel__cerrar inline-flex items-center justify-center" aria-label="Cerrar">
+            <X size={18} aria-hidden />
           </button>
         </div>
 
@@ -132,10 +133,10 @@ export function PanelCarrito() {
                   <button
                     type="button"
                     onClick={() => quitar(linea.id)}
-                    className="carrito-item__quitar"
+                    className="carrito-item__quitar inline-flex items-center justify-center"
                     aria-label={`Quitar ${linea.nombre}`}
                   >
-                    ✕
+                    <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
               </div>

@@ -202,22 +202,22 @@ export type ClaseMenu = "estrella" | "caballo" | "rompecabezas" | "perro";
 
 export const CLASES_MENU: Record<ClaseMenu, { titulo: string; descripcion: string; consejo: string }> = {
   estrella: {
-    titulo: "⭐ Estrellas",
+    titulo: "Estrellas",
     descripcion: "Se venden mucho y dejan buen margen.",
     consejo: "Cuidalas: mantené la calidad y destacalas en el menú.",
   },
   caballo: {
-    titulo: "🐴 Caballos de batalla",
+    titulo: "Caballos de batalla",
     descripcion: "Se venden mucho pero dejan poco margen.",
     consejo: "Probá subir un poco el precio o bajar el costo de la receta.",
   },
   rompecabezas: {
-    titulo: "🧩 Rompecabezas",
+    titulo: "Rompecabezas",
     descripcion: "Dejan buen margen pero se venden poco.",
     consejo: "Destacalas: mejor foto, primer lugar en la categoría, promo.",
   },
   perro: {
-    titulo: "🐶 Perros",
+    titulo: "Perros",
     descripcion: "Se venden poco y dejan poco margen.",
     consejo: "Pensá en rediseñarlas o sacarlas del menú.",
   },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { costosUnitarios, leerNumero } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import { desdeVisible, MOTIVOS_MERMA, textoStock, unidadVisible, type Movimiento } from "@/lib/stock";
@@ -73,8 +74,8 @@ export function CargarMerma({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-ki/30 bg-fondo-2/60 p-4">
-      <Encabezado titulo="🗑 Cargar merma" onVolver={onVolver} />
+    <div className="panel flex flex-col gap-4 p-5">
+      <Encabezado titulo="Cargar merma" icono={Trash2} onVolver={onVolver} />
       <p className="text-sm text-texto-suave">
         Lo que se tira y no se vendió. Si elegís una preparación (ej.: medallón), se descuentan los insumos que lleva.
       </p>
@@ -103,7 +104,7 @@ export function CargarMerma({
               type="button"
               onClick={() => setMotivo(m)}
               aria-pressed={motivo === m}
-              className={`rounded-full px-3 py-1 text-sm ${motivo === m ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"}`}
+              className={`boton boton-chico rounded-full ${motivo === m ? "boton-principal" : "boton-borde"}`}
             >
               {m}
             </button>

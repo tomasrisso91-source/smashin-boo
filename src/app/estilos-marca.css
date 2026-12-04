@@ -138,7 +138,6 @@ body {
 
 /* botón del parlante (prende/apaga los sonidos): sin la línea de neón */
 .nav .nav__sonido {
-    font-size: 1.05rem;
     letter-spacing: 0;
     line-height: 1;
 }

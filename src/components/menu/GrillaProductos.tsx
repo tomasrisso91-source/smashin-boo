@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageSquarePlus, SlidersHorizontal } from "lucide-react";
 import Image from "next/image";
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { useCarrito } from "@/components/carrito/useCarrito";
@@ -78,10 +79,19 @@ export function GrillaProductos({ productos, categorias, extras, alAgregar }: Pr
               <h3 className="producto__titulo">{producto.nombre}</h3>
               <p className="producto__descripcion">{producto.descripcion}</p>
               {!agotado && (
-                <button type="button" className="producto__detalle" onClick={() => setSeleccionado(producto)}>
+                <button
+                  type="button"
+                  className="producto__detalle inline-flex min-h-11 items-center gap-1.5"
+                  onClick={() => setSeleccionado(producto)}
+                >
+                  {extras.some((e) => e.categorias.includes(producto.categoriaId)) ? (
+                    <SlidersHorizontal size={16} aria-hidden />
+                  ) : (
+                    <MessageSquarePlus size={16} aria-hidden />
+                  )}
                   {extras.some((e) => e.categorias.includes(producto.categoriaId))
-                    ? "✎ Extras y comentarios"
-                    : "✎ Agregar un comentario"}
+                    ? "Extras y comentarios"
+                    : "Agregar un comentario"}
                 </button>
               )}
               <div className="producto__precio">{formatearPrecio(producto.precio)}</div>

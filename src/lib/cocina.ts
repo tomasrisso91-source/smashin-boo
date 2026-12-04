@@ -89,11 +89,11 @@ export function semaforo(
 
 export type Estacion = "plancha" | "freidora" | "bebidas" | "otros";
 
-export const ESTACIONES: { id: Estacion; titulo: string; icono: string }[] = [
-  { id: "plancha", titulo: "Plancha", icono: "🔥" },
-  { id: "freidora", titulo: "Freidora", icono: "🍟" },
-  { id: "bebidas", titulo: "Bebidas", icono: "🥤" },
-  { id: "otros", titulo: "Otros", icono: "📦" },
+export const ESTACIONES: { id: Estacion; titulo: string }[] = [
+  { id: "plancha", titulo: "Plancha" },
+  { id: "freidora", titulo: "Freidora" },
+  { id: "bebidas", titulo: "Bebidas" },
+  { id: "otros", titulo: "Otros" },
 ];
 
 /** Si todavía no se corrió 0011b_estaciones.sql: se deduce por la categoría (y si no, plancha). */
