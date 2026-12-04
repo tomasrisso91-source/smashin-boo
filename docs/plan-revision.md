@@ -47,10 +47,19 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Para tener en cuenta: el bloqueo por conexión usa `x-forwarded-for`, que es confiable en Vercel; si se cambia de hosting, revisarlo.
   - Prolijidad: `.env.example` tiene la URL y la llave pública reales. No son secretas (ya llegan al navegador), pero conviene dejar valores de ejemplo.
 
-- [ ] **2. Auditoría de la base de datos** (skills de Supabase):
+- [x] **2. Auditoría de la base de datos** (skills de Supabase). Revisado el 4/12/2026 sobre `0001` a `0010` (resultados abajo; arreglos pendientes de decisión):
   - permisos de cada tabla y funciones (`es_personal()`, `ingresar_reparto()`, stock);
   - índices para que las métricas no se pongan lentas con meses de pedidos;
   - que el modelo permita sumar una segunda sucursal.
+  **Resultados del punto 2:**
+  - Bien: las políticas RLS llaman a `es_personal()`/`es_admin()` dentro de `(select …)` (se calcula una vez por consulta, no por fila); muchas reglas en las tablas (estados válidos, teléfono, totales ≥ 0, delivery con dirección); montos en enteros, fechas con zona horaria (`timestamptz`); índices para las consultas frecuentes (pedidos por fecha, estado, teléfono y repartidor; movimientos por insumo, fecha y pedido); bloqueo `for update` en el stock; funciones con `search_path` fijo; todas las funciones con permisos elevados controlan el rol o no se pueden llamar desde afuera.
+  - ✅ Arreglado (`0011_ajustes_base.sql`): descuento en orden por `insumo_id`. Medio: **posible traba cruzada al descontar stock.** `stock_por_pedido` descuenta los insumos sin un orden fijo. Si se aceptan dos pedidos en el mismo instante (dos tablets, o cocina y admin), cada uno puede quedar esperando al otro y la base cancela uno: la cocina vería "no se pudo guardar". Poco probable con una sola tablet; se arregla ordenando por `insumo_id`.
+  - ✅ Arreglado (`0011_ajustes_base.sql`), junto con los dos del punto siguiente. Medio: **índices faltantes en tablas que crecen.** `movimientos_stock.compra_id` y `conteo_id` (cada venta suma una fila por insumo: en un año, decenas de miles; cada conteo y cada borrado de compra recorre toda la tabla) y `pedido_items.producto_id` (borrar un producto recorre todos los pedidos históricos).
+  - Bajo: `sesiones_reparto.repartidor_id` y `dispositivos_reparto.repartidor_id` sin índice (tablas chicas, por prolijidad).
+  - Antes del piloto: la base real tiene los datos de prueba (600 clientes, 60 noches). Borrarlos con `scripts/datos-prueba.mts borrar` y, más adelante, usar un proyecto de Supabase aparte para pruebas.
+  - Otra sucursal: la puerta queda abierta (los SQL anotan qué agregar), pero hay datos de "una sola fila" (`configuracion`, ajustes, `latidos`) y el stock se guarda en `insumos`. Cuando haga falta: tabla `sucursales` y columna `sucursal_id` con 1 por defecto. Ahora no hace falta nada; solo evitar sumar más tablas de "una sola fila".
+  - Copias de seguridad: el plan gratis de Supabase no las hace (punto 13). Con ventas reales en la base, conviene resolverlo antes del piloto.
+
 - [ ] **3. Revisión del código** (`code-review`, después las de buenas prácticas y al final `simplify`). Prioridad: checkout, cocina y descuento de stock.
 - [ ] **4. Pruebas automáticas** (`testing-strategy` + `playwright-cli`):
   - precios con extras;
