@@ -20,9 +20,11 @@ npm run dev      # sitio en http://localhost:3000 (si ya hay uno corriendo, usar
 npm run lint     # revisor de código
 npx tsc --noEmit # chequeo de tipos
 npm run build    # versión final; tiene que pasar sin errores
+npm test         # pruebas automáticas de las funciones puras (src/lib/*.test.ts), sin base ni navegador
+npm run test:base # pruebas contra Supabase (descuento de stock): crea datos temporales y los borra; fuera del horario de servicio
 ```
 
-Antes de dar algo por terminado: `lint`, `tsc` y `build` sin errores. Probar en el navegador lo que cambie en pantalla.
+Antes de dar algo por terminado: `lint`, `tsc`, `npm test` y `build` sin errores. Si se cambia una función de `src/lib/`, agregar o ajustar su prueba en el `.test.ts` de al lado. Probar en el navegador lo que cambie en pantalla.
 
 Para probar funciones puras sin pantalla: un script en el scratchpad corrido con `npx -y tsx --tsconfig tsconfig.json <archivo>` (respeta el alias `@/`).
 
@@ -92,7 +94,7 @@ Etapa 1 lista: menú desde Supabase con el diseño original, carrito, dragón, c
 Etapa 2 lista: panel de cocina en `/cocina` (login de Supabase Auth en el navegador, tabla `personal` + función `es_personal()` en RLS, Realtime sobre `pedidos`, comanda para impresora térmica de rollo; formatos de papel en `lib/formatos-impresion.ts`). 
 Etapa 3 lista: `/reparto` para repartidores (PIN validado en la base con `ingresar_reparto()`, sesión propia en cookie httpOnly + tabla `sesiones_reparto`, datos leídos con la llave secreta SIEMPRE filtrando por el repartidor de la sesión). La cocina asigna `repartidor_id`; el admin gestiona repartidores con funciones RPC (`crear_repartidor`, `nuevo_pin_repartidor`, `cambiar_activo_repartidor`). Ver `docs/plan.md`.
 
-Etapa 4 (cobros) se deja para el final. Etapa 5 en curso: `/admin` (solo rol admin, `PuertaPersonal soloAdmin`): configuración del local en la tabla `configuracion` (lib/configuracion.ts; `leerConfiguracion()` sin caché en el checkout, `obtenerConfiguracion()` con caché para mostrar), productos con fotos en Supabase Storage (bucket `productos`, `images.remotePatterns` en next.config.ts) y extras (tabla `extras`; el carrito guarda `extras` por línea y el servidor recalcula su precio; `pedido_items.extras` guarda la foto).
+Etapa 4 (cobros) se deja para el final. Etapa 5 en curso: `/admin` (admin y encargado, `PuertaPersonal soloGestion`; pestañas de plata y 🕵 Registro solo admin): configuración del local en la tabla `configuracion` (lib/configuracion.ts; `leerConfiguracion()` sin caché en el checkout, `obtenerConfiguracion()` con caché para mostrar), productos con fotos en Supabase Storage (bucket `productos`, `images.remotePatterns` en next.config.ts) y extras (tabla `extras`; el carrito guarda `extras` por línea y el servidor recalcula su precio; `pedido_items.extras` guarda la foto).
 
 Próxima: etapa 8 (back office: métricas, recetas y costos, stock con descuento automático por receta, alertas, gastos), antes del piloto. Orden: 5 → 8 → 6 → 7 → 4. Detalle y decisiones del dueño en docs/plan.md y docs/propuesta-back-office.md (impuestos fuera del sistema; una sola sucursal pero el modelo de datos debe permitir sumar otra).
 

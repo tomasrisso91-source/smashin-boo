@@ -497,10 +497,18 @@ body {
     border-radius: 50%;
     width: 34px;
     height: 34px;
+    position: relative;
     color: var(--texto);
     font-size: 1rem;
     cursor: pointer;
     transition: transform var(--transicion), border-color var(--transicion), box-shadow var(--transicion);
+}
+
+/* Zona invisible alrededor de la ✕: 34 + 5 + 5 = 44 px para tocar con el dedo. */
+.carrito-panel__cerrar::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
 }
 
 .carrito-panel__cerrar:hover {
@@ -510,6 +518,7 @@ body {
 }
 
 .carrito-panel__lista {
+    overscroll-behavior: contain;
     flex: 1;
     overflow-y: auto;
     padding: 10px 20px;
@@ -568,8 +577,16 @@ body {
     border-radius: 50%;
     width: 28px;
     height: 28px;
+    position: relative;
     cursor: pointer;
     transition: background-color var(--transicion), box-shadow var(--transicion), transform var(--transicion);
+}
+
+/* Zona invisible alrededor de la ✕: 28 + 8 + 8 = 44 px para tocar con el dedo. */
+.carrito-item__quitar::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
 }
 
 .carrito-item__quitar:hover {
@@ -1502,7 +1519,7 @@ button.producto__foto {
     cursor: pointer;
 }
 
-/* Link chico "Agregar con comentarios" debajo de la descripción */
+/* Link chico "Agregar un comentario" debajo de la descripción */
 .producto__detalle {
     align-self: flex-start;
     background: none;

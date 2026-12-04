@@ -12,6 +12,11 @@ export interface ItemCocina {
   comentario: string | null;
   /** Extras elegidos (foto del momento de la compra). quitar = "Sin …" (se saca un ingrediente). */
   extras: { nombre: string; precio: number; quitar?: boolean }[];
+  /**
+   * Tachado por la cocina ("ya está hecho"), compartido entre tablets (0017).
+   * undefined = la base todavía no tiene la columna: se usa lo guardado en cada tablet.
+   */
+  hecho?: boolean;
 }
 
 export interface PedidoCocina {
@@ -36,7 +41,19 @@ export interface PedidoCocina {
   /** Repartidor asignado (solo delivery). null = sin asignar. */
   repartidorId: string | null;
   items: ItemCocina[];
+  /** De dónde vino: la tienda online, el mostrador o un llamado (0014). */
+  origen?: OrigenPedido;
+  /** Pedido de práctica para capacitar al personal: no se prepara ni se cobra (0014). */
+  practica?: boolean;
 }
+
+export type OrigenPedido = "tienda" | "mostrador" | "telefono";
+
+export const NOMBRE_ORIGEN: Record<OrigenPedido, string> = {
+  tienda: "🌐 Tienda",
+  mostrador: "🧾 Mostrador",
+  telefono: "📞 Teléfono",
+};
 
 /** Lo que se puede cambiar de un pedido desde el panel de cocina. */
 export type CambiosPedido = {
@@ -175,6 +192,8 @@ interface FilaItem {
   precio_unitario: number;
   comentario: string | null;
   extras?: { nombre: string; precio: number; quitar?: boolean }[] | null;
+  /** Existe si ya se corrió 0017_tachados_compartidos.sql. */
+  hecho?: boolean;
 }
 
 export interface FilaPedido {
@@ -197,6 +216,9 @@ export interface FilaPedido {
   total: number;
   repartidor_id: string | null;
   pedido_items: FilaItem[] | null;
+  /** Existen si ya se corrió 0014_seguimiento_mostrador_practica.sql. */
+  origen?: OrigenPedido;
+  practica?: boolean;
 }
 
 export function desdeFila(fila: FilaPedido): PedidoCocina {
@@ -219,6 +241,8 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
     envio: fila.envio,
     total: fila.total,
     repartidorId: fila.repartidor_id ?? null,
+    origen: fila.origen ?? "tienda",
+    practica: fila.practica ?? false,
     items: [...(fila.pedido_items ?? [])]
       .sort((a, b) => a.id - b.id)
       .map((item) => ({
@@ -229,6 +253,7 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
         precioUnitario: item.precio_unitario,
         comentario: item.comentario,
         extras: Array.isArray(item.extras) ? item.extras : [],
+        hecho: item.hecho,
       })),
   };
 }

@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import {
+  baseGuardaTachados,
   claveItem,
   ESTACIONES,
   estacionPorDefecto,
+  hechosDesdePedidos,
   limpiarHechos,
   resumenProduccion,
   semaforo,
@@ -33,6 +35,7 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ComandaImpresion } from "./ComandaImpresion";
 import { GestionRepartidores } from "./GestionRepartidores";
 import { PanelAgotados } from "./PanelAgotados";
+import { PanelMostrador } from "./PanelMostrador";
 import { TarjetaPedido } from "./TarjetaPedido";
 import { useFormatoImpresion } from "./useFormatoImpresion";
 import { useMinutoActual } from "./useMinutoActual";
@@ -68,10 +71,12 @@ function esDobleToque(ultimo: { cuando: number }): boolean {
 interface Props {
   nombre: string;
   esAdmin: boolean;
+  /** Admin o encargado: ve el botón para ir a /admin. */
+  esEncargado: boolean;
   onSalir: () => void;
 }
 
-export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
+export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props) {
   const [pedidos, setPedidos] = useState<PedidoCocina[]>([]);
   const [cargado, setCargado] = useState(false);
   const [conexion, setConexion] = useState<Conexion>("conectando");
@@ -86,9 +91,15 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   const [verRepartidores, setVerRepartidores] = useState(false);
   /** Panel "Agotados": cualquiera del personal frena la venta de un producto. */
   const [verAgotados, setVerAgotados] = useState(false);
+  /** Panel para cargar un pedido de mostrador o teléfono. */
+  const [verMostrador, setVerMostrador] = useState(false);
 
   /** Productos tachados ("ya está hecho"), como "pedido-línea". */
   const [hechos, setHechos] = useState<Set<string>>(new Set());
+  /** true si la base guarda los tachados (0017): se comparten entre tablets. Si no, quedan en esta tablet. */
+  const [tachadosEnBase, setTachadosEnBase] = useState(false);
+  /** Tachados que se están guardando ("pedido-línea" → hecho o no). */
+  const tachadosPendientes = useRef<Map<string, boolean>>(new Map());
   /** Estación que mira esta tablet ("todas" = todo). */
   const [estacionVista, setEstacionVista] = useState<Estacion | "todas">("todas");
   /** producto → estación (sale de la categoría del producto). */
@@ -113,16 +124,14 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
 
     async function recargar() {
       const desde = new Date(Date.now() - HORAS_TERMINADOS * 3_600_000).toISOString();
-      const estadosActivos = `(${ESTADOS_ACTIVOS.join(",")})`;
+      const pedidosConProductos = () => supabase.from("pedidos").select("*, pedido_items(*)");
       // Dos consultas: los activos van TODOS (son los que importan y nunca son muchos);
       // de los terminados, los más recientes. Así, en una noche enorme no queda afuera
       // justo un pedido nuevo (antes había un tope de 300 contando desde el más viejo).
       const [activos, terminados] = await Promise.all([
-        supabase.from("pedidos").select("*, pedido_items(*)").filter("estado", "in", estadosActivos),
-        supabase
-          .from("pedidos")
-          .select("*, pedido_items(*)")
-          .not("estado", "in", estadosActivos)
+        pedidosConProductos().in("estado", ESTADOS_ACTIVOS),
+        pedidosConProductos()
+          .not("estado", "in", `(${ESTADOS_ACTIVOS.join(",")})`)
           .gte("creado_en", desde)
           .order("creado_en", { ascending: false })
           .limit(MAXIMO_TERMINADOS),
@@ -147,6 +156,11 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
       setError(null);
       setPedidos(lista);
       setCargado(true);
+      // Si la base ya guarda los tachados, mandan los de la base (son los de todas las tablets).
+      if (baseGuardaTachados(lista)) {
+        setTachadosEnBase(true);
+        setHechos(hechosDesdePedidos(lista, tachadosPendientes.current));
+      }
 
       // Un pedido recién creado puede llegar un instante antes que sus productos.
       if (lista.some((p) => p.items.length === 0)) programarRecarga(2_000);
@@ -188,7 +202,7 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
     let activo = true;
     async function cargar() {
       const supabase = supabaseNavegador();
-      // "*" en categorías: funciona antes y después de correr 0011_estaciones.sql.
+      // "*" en categorías: funciona antes y después de correr 0011b_estaciones.sql.
       const [productos, categorias] = await Promise.all([
         supabase.from("productos").select("id, categoria_id"),
         supabase.from("categorias").select("*"),
@@ -229,10 +243,49 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
     return () => window.clearTimeout(espera);
   }, []);
 
+  // ---------- tachados compartidos: avisan cuando otra tablet tacha algo ----------
+  // Canal aparte y solo si la base ya guarda los tachados: si falla, no afecta el aviso de pedidos.
+  useEffect(() => {
+    if (!tachadosEnBase) return;
+    const supabase = supabaseNavegador();
+    const canal = supabase
+      .channel("cocina-tachados")
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "pedido_items" }, () => recargarRef.current())
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(canal);
+    };
+  }, [tachadosEnBase]);
+
   function tacharItem(pedidoId: number, itemId: number) {
+    const clave = claveItem(pedidoId, itemId);
+    if (tachadosEnBase) {
+      const hecho = !hechos.has(clave);
+      // Se ve al instante; se guarda en la base y les llega a las otras tablets.
+      tachadosPendientes.current.set(clave, hecho);
+      setHechos((previos) => {
+        const nuevos = new Set(previos);
+        if (hecho) nuevos.add(clave);
+        else nuevos.delete(clave);
+        return nuevos;
+      });
+      void supabaseNavegador()
+        .from("pedido_items")
+        .update({ hecho })
+        .eq("id", itemId)
+        .select("id")
+        .then(({ data, error }) => {
+          tachadosPendientes.current.delete(clave);
+          if (error || !data || data.length === 0) {
+            setErrorCambio("No se pudo guardar el producto tachado: volvió a como estaba. Revisá la conexión.");
+          }
+          recargarRef.current();
+        });
+      return;
+    }
+    // Sin la columna en la base (falta 0017): se guarda solo en esta tablet, como antes.
     setHechos((previos) => {
       const nuevos = new Set(previos);
-      const clave = claveItem(pedidoId, itemId);
       if (nuevos.has(clave)) nuevos.delete(clave);
       else nuevos.add(clave);
       // Se guardan solo los de pedidos que siguen en el tablero.
@@ -354,12 +407,14 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
       .update(fila)
       .eq("id", pedido.id)
       .select("id");
-    if (error || !data || data.length === 0) {
-      setErrorCambio(`No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`);
-    } else {
-      setErrorCambio(null);
-    }
-    if (!error && data && data.length > 0 && cambios.motivoCancelacion !== undefined) {
+    // Si RLS no deja cambiar el pedido, no hay error pero tampoco vuelve ninguna fila.
+    const guardado = !error && data !== null && data.length > 0;
+    setErrorCambio(
+      guardado
+        ? null
+        : `No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`,
+    );
+    if (guardado && cambios.motivoCancelacion !== undefined) {
       // El motivo va aparte: si falla (ej.: falta el SQL de métricas), la cancelación igual queda hecha.
       await supabaseNavegador()
         .from("pedidos")
@@ -375,6 +430,29 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
     setSonidoActivo(true);
   }
 
+  // ---------- modo práctica ----------
+  // Pedidos de mentira para capacitar: no tocan el stock ni las ventas (0014).
+  async function crearPractica() {
+    const { error } = await supabaseNavegador().rpc("crear_pedido_practica");
+    if (error) {
+      setErrorCambio(
+        /crear_pedido_practica|Could not find|PGRST202/.test(error.message)
+          ? "Falta correr 0014_seguimiento_mostrador_practica.sql en Supabase para usar el modo práctica."
+          : "No se pudo crear el pedido de práctica. Revisá la conexión.",
+      );
+      return;
+    }
+    setErrorCambio(null);
+    recargarRef.current();
+  }
+
+  async function terminarPractica() {
+    const { error } = await supabaseNavegador().rpc("borrar_pedidos_practica");
+    if (error) setErrorCambio("No se pudieron borrar los pedidos de práctica. Revisá la conexión.");
+    recargarRef.current();
+  }
+
+  const hayPractica = pedidos.some((p) => p.practica);
   const activos = pedidos.filter((p) => ESTADOS_ACTIVOS.includes(p.estado));
   const terminados = pedidos.filter((p) => !ESTADOS_ACTIVOS.includes(p.estado)).reverse();
 
@@ -389,7 +467,13 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   // Dentro de cada columna, primero lo más urgente (el que está más cerca del rojo).
   const porUrgencia = (a: PedidoCocina, b: PedidoCocina) =>
     (semaforos.get(a.id)?.margen ?? 0) - (semaforos.get(b.id)?.margen ?? 0) || a.id - b.id;
-  const produccion = resumenProduccion(activos, estacionPorProducto, hechos, estacionVista);
+  // Las prácticas no se suman: en pleno servicio, alguien podría cocinarlas de verdad.
+  const produccion = resumenProduccion(
+    activos.filter((p) => !p.practica),
+    estacionPorProducto,
+    hechos,
+    estacionVista,
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -412,13 +496,38 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         </label>
         <button
           type="button"
+          onClick={() => setVerMostrador((v) => !v)}
+          aria-expanded={verMostrador}
+          className="rounded-lg bg-ki px-3 py-1 text-sm font-bold text-fondo"
+        >
+          ➕ Pedido
+        </button>
+        <button
+          type="button"
+          onClick={() => void crearPractica()}
+          className="rounded-lg border border-dashed border-ki/60 px-3 py-1 text-sm text-ki hover:bg-ki/10"
+          title="Crea un pedido de mentira para practicar (no toca stock ni ventas)"
+        >
+          🎓 Práctica
+        </button>
+        {hayPractica && (
+          <button
+            type="button"
+            onClick={() => void terminarPractica()}
+            className="rounded-lg border border-ki/40 px-3 py-1 text-sm hover:bg-ki/10"
+          >
+            🧹 Terminar práctica
+          </button>
+        )}
+        <button
+          type="button"
           onClick={() => setVerAgotados((v) => !v)}
           aria-expanded={verAgotados}
           className="rounded-lg border border-rosa/50 px-3 py-1 text-sm text-rosa hover:bg-rosa/10"
         >
           🚫 Agotados
         </button>
-        {esAdmin && (
+        {esEncargado && (
           <Link href="/admin" className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10">
             ⚙ Admin
           </Link>
@@ -446,6 +555,16 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         >
           🔔 Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
+      )}
+
+      {verMostrador && (
+        <PanelMostrador
+          onCreado={() => {
+            setVerMostrador(false);
+            recargarRef.current();
+          }}
+          onCerrar={() => setVerMostrador(false)}
+        />
       )}
 
       {verAgotados && <PanelAgotados onCerrar={() => setVerAgotados(false)} />}

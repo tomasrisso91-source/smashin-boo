@@ -1,7 +1,7 @@
 -- =========================================================
 -- Smashing Buu — modificadores de un toque ("Sin cebolla")
 -- Se corre una sola vez en el "SQL Editor" de Supabase,
--- después de 0011_ajustes_base.sql.
+-- después de 0011b_estaciones.sql.
 --
 -- Hasta ahora los extras solo SUMABAN algo (Bacon, Medallón extra).
 -- Ahora un extra puede ser de tipo "quitar" (Sin cebolla, Sin pepinos):

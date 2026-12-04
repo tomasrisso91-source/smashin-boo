@@ -1,7 +1,8 @@
 import Image from "next/image";
+import { EstadoLocal } from "@/components/menu/EstadoLocal";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
 import { obtenerConfiguracion } from "@/lib/configuracion-db";
-import { formatearHora } from "@/lib/horarios";
+import { horaCorta } from "@/lib/horarios";
 import { obtenerMenu } from "@/lib/menu-db";
 
 // Página principal (mismo diseño y animaciones que el sitio original, en legacy/).
@@ -16,7 +17,7 @@ export default async function PaginaMenu() {
         <section className="hero">
           <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
           <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>
-          <p>Aumentá tu poder comiendo las mejores hamburguesas smash</p>
+          <p>Aumentá tu poder con cada mordida</p>
           <div className="hero__linea" />
           <div className="hero__datos">
             <span>
@@ -24,13 +25,12 @@ export default async function PaginaMenu() {
               {config.costoEnvio === 0 ? "Delivery gratis" : "Delivery"} &amp; Take Away
             </span>
             <span>📍 Carmen de Areco</span>
-            {config.estado === "cerrado" ? (
-              <span>🔒 Hoy no tomamos pedidos</span>
-            ) : (
-              <span>
-                🕗 {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
-              </span>
-            )}
+            <EstadoLocal
+              apertura={config.apertura}
+              cierre={config.cierre}
+              demoraMinima={config.demoraMinima}
+              estado={config.estado}
+            />
           </div>
         </section>
       </TiendaMenu>
@@ -55,10 +55,6 @@ export default async function PaginaMenu() {
 }
 
 /** 1200 → "20", 1440 → "00", 1170 → "19:30" (como se escribe en los carteles). */
-function horaCorta(minutos: number): string {
-  const hora = formatearHora(minutos);
-  return hora.endsWith(":00") ? hora.slice(0, 2) : hora;
-}
 
 /** Cohete de reparto (dibujo propio), con la llama animada. */
 function IconoCohete() {

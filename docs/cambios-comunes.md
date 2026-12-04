@@ -22,6 +22,7 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 
 - **Horario**: "Cierra a las 00:00" = medianoche.
 - **Costo de envío**: `0` = gratis.
+- **Demora** (minutos): el menú muestra "Demora aprox. 30 min" y el checkout "Llega en unos 30 min". También es lo mínimo para programar un pedido. Si una noche viene cargada, subila y cambia todo junto.
 - **Alias**: si lo dejás vacío, la tienda dice "te pasamos el alias por WhatsApp".
 - **WhatsApp**: con `54` adelante, sin el 0 ni el 15 (ej.: `542273421475`).
 
@@ -108,6 +109,15 @@ Arriba ves las ventas, la ganancia y cuánto te queda de cada $100 vendidos. En 
 
 **Fijo o variable:** fijo es lo que se paga igual vendas mucho o poco (alquiler, sueldos); variable es lo que sube o baja con las ventas (publicidad, comisiones, pago por viaje a repartidores). Cada categoría trae uno sugerido, pero se puede cambiar.
 
+## Cerrar la caja al terminar la noche
+
+`/admin` → **🧾 Cierre**. Abre la noche que corresponde (de madrugada o a la mañana siguiente, la de anoche). Con ← → elegís otra.
+
+1. **Pagos para verificar:** las transferencias y MercadoPago que la cocina no marcó como pagados. Mirá el banco y tocá **✔ Ya está en el banco**.
+2. **Repartidores:** cuánto cobró cada uno en efectivo y cuánto tiene que entregar. Si se quedan con el envío, marcá la casilla. Si alguno entregó otra cantidad, escribila en "Rindió".
+3. **Caja:** escribí el cambio con que arrancó, lo que salió de la caja (ej.: hielo) y lo que contaste. Te dice si **cierra justo**, si **faltan** o si **sobran**.
+4. Tocá **Cerrar la noche**. Queda guardado en "Cierres anteriores"; si te equivocaste, abrilo, corregí y guardá de nuevo.
+
 ## Datos de prueba (antes de abrir al público)
 
 En la terminal, en la carpeta del proyecto:
@@ -124,11 +134,19 @@ Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
 ## Usar el panel de cocina
 
 - **Colores:** verde = bien de tiempo; amarillo = apurarse; rojo (titila) = demorado. Un pedido sin aceptar se pone rojo a los 5 minutos. Los más urgentes van arriba en cada columna.
-- **Tachar:** en "En preparación", tocá cada producto cuando esté hecho. Cuando están todos, el botón "Está listo" se pone verde.
+- **Tachar:** en "En preparación", tocá cada producto cuando esté hecho. Cuando están todos, el botón "Está listo" se pone verde. Si hay dos tablets, lo que tacha una aparece tachado en la otra.
 - **A preparar ahora:** arriba se suma todo lo que hay que hacer (ej.: "3× Gohan"). Si una tablet es solo de la freidora, tocá **🍟 Freidora** y queda así.
 - **Cambiar los minutos de los colores:** están en `src/lib/cocina.ts` (`SEMAFORO`).
 - **Tené `/cocina` abierto durante el horario:** si la tablet se apaga, pierde internet o nadie abrió el panel, a los 5 minutos la tienda se pausa sola y avisa a los clientes. Vuelve sola en menos de un minuto cuando la cocina se reconecta. Los minutos se cambian en `src/lib/pausa-cocina.ts` (`MINUTOS_PAUSA_SIN_COCINA`).
 - **Cambiar la estación de una categoría:** en el SQL Editor de Supabase, `update public.categorias set estacion = 'freidora' where id = 'papas';` (estaciones: plancha, freidora, bebidas, otros).
+
+## Pedido de mostrador o por teléfono
+
+En `/cocina`, botón **➕ Pedido**: elegí 🧾 Mostrador o 📞 Teléfono, tocá los productos (en cada hamburguesa tocá sus extras o los "Sin …"), completá si retira o es delivery y la forma de pago, y tocá **Cargar pedido**. Entra directo en "En preparación" y descuenta el stock. Nombre y teléfono son opcionales.
+
+## Practicar con el personal nuevo
+
+En `/cocina`, botón **🎓 Práctica**: entra un pedido de mentira marcado **PRÁCTICA** (suena igual que uno real). Se puede aceptar, tachar, imprimir y entregar como uno real, pero no toca el stock ni las ventas. Al terminar, tocá **🧹 Terminar práctica** para borrarlos.
 
 ## Repartidores: agregar, cambiar PIN o dar de baja
 
@@ -144,14 +162,27 @@ El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 númer
 
 1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: email y contraseña (la elige la persona o el dueño), marcá **Auto Confirm User**.
 2. Supabase → **SQL Editor**, pegá esto cambiando el nombre y el email, y tocá **Run**.
-   El rol es `'cocina'` (solo el panel de cocina) o `'admin'` (todo):
+   El rol es uno de estos:
+   - `'cocina'`: solo el panel de cocina;
+   - `'encargado'`: la cocina y el día a día de `/admin` (alertas, cierre de caja, stock, precios y agotados, local), sin ver gastos, ganancia, costos ni el registro, y sin crear o borrar productos;
+   - `'admin'`: todo (el dueño).
 
 ```sql
 insert into public.personal (user_id, nombre, rol)
 select id, 'Nombre', 'cocina' from auth.users where email = 'email@ejemplo.com';
 ```
 
+Para **cambiarle el rol** a alguien que ya tiene acceso:
+
+```sql
+update public.personal set rol = 'encargado' where nombre = 'Nombre';
+```
+
 Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
+
+## Ver quién cambió qué
+
+`/admin` → **🕵 Registro** (solo el admin). Ahí queda anotado, con día y hora, cada cambio que hace alguien del local: precios, agotados, pedidos cancelados o marcados como pagados, insumos, recetas, gastos, cierres de caja, repartidores y accesos. Muestra el valor de antes y el de después. Se puede filtrar por tipo y por persona. Nadie lo puede borrar desde la app.
 
 ## Cambiar de impresora (ancho del papel)
 
@@ -163,9 +194,15 @@ Si la impresora nueva tiene otra medida, agregá una línea en [`src/lib/formato
 
 Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
+## Correr las pruebas automáticas
+
+- `npm test`: revisa en un par de segundos que los cálculos sigan dando bien (precios con extras, horarios en hora argentina, validación del checkout, pasos del pedido, costos de recetas). Si algo sale con ✖, la prueba dice qué esperaba y qué obtuvo.
+- `npm run test:base`: revisa en la base real que aceptar un pedido descuente el stock de la receta y que cancelarlo lo devuelva. Crea un producto, insumos y un pedido temporales ("PRUEBA AUTOMÁTICA") y los borra al terminar. **Correrla fuera del horario de servicio**: el pedido aparece unos segundos en la cocina y gasta un número de pedido.
+- Las pruebas están al lado de cada archivo (`src/lib/carrito.test.ts` prueba `carrito.ts`). Para agregar una, copiar un `test(...)` parecido y cambiar los datos.
+
 ## Sonidos y animaciones de la tienda
 
-- **Sonidos:** son 2 archivos en `public/sonidos/` (de Pixabay, uso comercial gratis): `campana.mp3` (se agregó un producto) y `koto.mp3` (pedido confirmado). Para cambiar uno, se reemplaza el archivo manteniendo el nombre. En `src/lib/sonidos.ts`: `VOLUMEN_GENERAL` (de 0 a 1; hoy 0.5) y en `SONIDOS` la `duracion` de cada uno (segundos que suena).
+- **Sonidos:** son 2 archivos en `public/sonidos/` (de Pixabay, uso comercial gratis): `campana.mp3` (se agregó un producto) y `koto.mp3` (pedido confirmado). Para cambiar uno, se reemplaza el archivo manteniendo el nombre. En `src/lib/sonidos.ts`: `VOLUMEN_GENERAL` (de 0 a 1; hoy 0.6) y en `SONIDOS`, para cada uno, la `duracion` (segundos que suena) y el `volumen` (empareja los archivos entre sí).
 - **Prendidos por defecto:** cada cliente los apaga con el parlante del menú, y la elección queda guardada en su navegador.
 - **Duración del dragón:** `DURACION_LARGA` (primer vuelo, con la vuelta en el aire) y `DURACION_CORTA` (los siguientes) en `src/lib/dragon/dragon.ts`.
 - **Auras de ki:** colores, alto y velocidad de cada Fase en `.ki--1`, `.ki--2` y `.ki--3` de `src/app/estilos-marca.css`.

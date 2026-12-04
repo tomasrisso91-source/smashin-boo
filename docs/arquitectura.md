@@ -104,11 +104,24 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
   - Programado: amarillo cuando faltan 20 min para la hora pedida, rojo si ya pasó.
   - En camino: sin color (ya salió de la cocina).
   Dentro de cada columna, primero va el más cercano al rojo.
-- **Tachar productos:** en "En preparación" cada producto se toca para marcarlo hecho. Cuando están todos, el botón "Está listo" se resalta. Las marcas se guardan en el navegador de esa tablet (`localStorage`), así no se pierden al recargar.
+- **Tachar productos:** en "En preparación" cada producto se toca para marcarlo hecho. Cuando están todos, el botón "Está listo" se resalta. Las marcas se guardan en la base (`pedido_items.hecho`, `0017_tachados_compartidos.sql`) y llegan al instante a todas las tablets por Realtime: si una está en la plancha y otra en la freidora, las dos ven lo mismo. El personal solo puede cambiar esa columna. Si todavía no se corrió el SQL, se guardan en el navegador de cada tablet (`localStorage`), como antes.
 - **Anti doble toque:** al avanzar, la tarjeta salta de columna y la de abajo sube a su lugar. Para que un segundo toque sin querer no adelante otro pedido, se ignora cualquier cambio de estado durante 1 segundo después de otro.
-- **Estaciones** (`0011_estaciones.sql`, columna `categorias.estacion`: plancha, freidora, bebidas u otros). Arriba del tablero, "A preparar ahora" suma las unidades de los pedidos nuevos y en preparación (sin lo tachado). Con los botones de estación, cada tablet puede mirar solo lo suyo: lo de otras estaciones se ve apagado en las tarjetas. La estación elegida queda guardada en esa tablet. Si todavía no se corrió el SQL, se deduce por la categoría (papas → freidora, bebidas → bebidas, el resto → plancha).
+- **Estaciones** (`0011b_estaciones.sql`, columna `categorias.estacion`: plancha, freidora, bebidas u otros). Arriba del tablero, "A preparar ahora" suma las unidades de los pedidos nuevos y en preparación (sin lo tachado). Con los botones de estación, cada tablet puede mirar solo lo suyo: lo de otras estaciones se ve apagado en las tarjetas. La estación elegida queda guardada en esa tablet. Si todavía no se corrió el SQL, se deduce por la categoría (papas → freidora, bebidas → bebidas, el resto → plancha).
 - **Agotados** (`PanelAgotados.tsx`): cualquiera del personal marca un producto o extra como agotado con un toque. El personal no puede editar productos: llama a la función `cambiar_disponible()` (`0013_agotado_cocina.sql`), que revisa `es_personal()` y solo cambia `disponible`. La tienda guarda el menú unos minutos en caché, así que el producto puede seguir viéndose un rato, pero el checkout lo rechaza en el momento.
 - **Pausa automática de la tienda** (`lib/pausa-cocina.ts` y `lib/pausa-cocina-db.ts`): el latido de la cocina (ver Alertas) también decide si la tienda vende. Si el local está abierto y no hay latido hace 5 min (`MINUTOS_PAUSA_SIN_COCINA`), o nunca se abrió `/cocina`, `crearPedido` rechaza el pedido. El navegador del cliente pregunta cada minuto (`consultarPausaCocina` en `app/(tienda)/estado-tienda.ts`, hook `usePausaCocina`) para mostrar el cartel `AvisoPausa` y bloquear el botón de confirmar. Si falla la lectura, no se pausa.
+- **Pedido de mostrador o teléfono** (`PanelMostrador.tsx`, lógica en `lib/mostrador.ts`): la cocina toca productos (las hamburguesas van cada una en su línea para ponerle extras o "Sin …"), y la función `crear_pedido_mostrador()` (`0014`) recalcula los precios con la base, guarda el pedido con `origen = 'mostrador'` o `'telefono'` y lo pasa a "En preparación" (descuenta stock, no suena). El teléfono es opcional: el check de `cliente_telefono` acepta vacío solo si `origen <> 'tienda'`.
+- **Modo práctica:** `crear_pedido_practica()` arma un pedido con 1 a 3 productos al azar, con `practica = true` y `es_prueba = true` (no toca stock ni el límite de pedidos). La tarjeta y la comanda dicen PRÁCTICA. "🧹 Terminar práctica" llama a `borrar_pedidos_practica()`; las prácticas de más de 6 horas se borran solas al crear otra.
+
+## El seguimiento del cliente (`/pedido/<código>`)
+
+- Cada pedido tiene `codigo_seguimiento` (uuid al azar, `0014`): no se puede adivinar cambiando un número.
+- `crearPedido` lo devuelve junto con el link (armado con el dominio que está usando el cliente, `x-forwarded-host`), que aparece en la pantalla "¡Recibimos tu pedido!" y al final del mensaje de WhatsApp.
+- `lib/seguimiento-db.ts` lee el pedido con la llave secreta pero devuelve solo lo necesario (primer nombre, estado, productos, total): nada de teléfono, dirección ni pago. Los pasos están en `lib/seguimiento.ts`.
+- La página (`app/pedido/[codigo]/page.tsx`) lee el pedido dentro de `<Suspense>` y `EstadoPedidoCliente` se refresca cada 20 s hasta que se entrega o se cancela. Tiene `noindex` para que no aparezca en Google.
+
+## La sugerencia de acompañamiento
+
+`lib/sugerencias.ts` decide qué ofrecer: después de agregar una hamburguesa, hasta 2 papas (si el pedido no tiene) y 2 bebidas (si no tiene). `TiendaMenu` guarda el último producto agregado (avisado por `GrillaProductos` y `ModalProducto` con `alAgregar`) y muestra `SugerenciaAcompanamiento`. La lista se recalcula con el pedido actual: si suma papas, queda ofreciendo la bebida. "No, gracias" la apaga hasta recargar la página.
 
 ## El reparto (`/reparto`)
 
@@ -256,6 +269,27 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
   - punto de equilibrio: gastos fijos ÷ contribución (lo que queda de cada peso vendido después de mercadería y variables), en pesos, pedidos y pedidos por noche.
 - Impuestos y facturación quedan fuera: la cuota del monotributo se anota como un gasto más.
 - **Una sucursal:** si un día hay otra, se agrega "sucursal" a `gastos`.
+
+## Roles y registro de cambios (`0016_roles_auditoria.sql`)
+
+- **Roles** (`personal.rol`): `admin` (todo), `encargado` y `cocina` (solo `/cocina`). En la base: `es_personal()`, `es_encargado()` (admin o encargado) y `es_admin()`.
+  - El encargado tiene reglas **extra** (se suman a las del admin): editar `configuracion`, `productos` y `extras` (no crear ni borrar), ver y ajustar `insumos`, ver recetas, compras, conteos, movimientos y alertas, y hacer cierres. `registrar_compra`, `registrar_conteo` y `registrar_merma` ahora piden `es_encargado()`.
+  - No ve gastos, rentabilidad, costos, métricas ni el registro; no maneja repartidores ni accesos; no sube fotos.
+  - En pantalla: `PuertaPersonal` da `rol`, `esAdmin` y `esEncargado`; `/admin` usa `soloGestion` y `PanelAdmin` oculta las pestañas `soloAdmin`.
+- **Registro de cambios:** tabla `registro_cambios` (solo lectura para el admin) que llena el trigger `anotar_cambio()` en productos, extras, configuración, pedidos, insumos, recetas, repartidores, personal, gastos, gastos que se repiten y cierres.
+  - Anota solo lo que hace una persona logueada (`auth.uid()`): no los pedidos de los clientes ni los scripts.
+  - Guarda quién (nombre como foto), qué tabla, qué registro, una etiqueta legible y `cambios` = `{campo: [antes, después]}`.
+  - No anota columnas ruidosas o secretas (el stock, `agotado_por_stock`, `pin_hash`, `stock_descontado`…), ni los pedidos de prueba, ni cada paso de un pedido (eso ya está en `pedido_eventos`): de los pedidos anota la cancelación, el pago y el repartidor.
+  - Se muestra en `/admin` → 🕵 Registro con `lib/registro.ts` (textos en castellano) y `lib/registro-datos.ts`.
+
+## Cierre del día (`/admin` → 🧾 Cierre)
+
+- **SQL:** `0015_cierre_dia.sql`. Tabla `cierres_dia` (una fila por **jornada**; solo admin por RLS). Guarda lo que escribe el dueño (cambio al abrir, salidas de caja, efectivo contado, si los repartidores se quedan el envío, nota) y una **foto** de lo calculado (ventas por medio, efectivo esperado y la rendición de cada repartidor en `rendiciones`, jsonb). Si después cambia un pedido, el cierre guardado no cambia solo; se puede volver a guardar.
+- **Datos:** `lib/cierre-datos.ts` lee los pedidos de la jornada (de las 6:00 a las 6:00, con `inicioJornada()` de `lib/metricas.ts`), sin los de prueba ni práctica (`es_prueba`). Desde ahí también se puede marcar un pedido como pagado (transferencias vistas en el banco).
+- **Cuentas puras** en `lib/cierre.ts`:
+  - por medio de pago, sin cancelados; los que no están entregados se avisan (se cuentan como vendidos);
+  - por repartidor: efectivo cobrado en la calle, envíos y lo que tiene que rendir (efectivo, o efectivo − envíos si se quedan el envío);
+  - efectivo esperado = cambio al abrir + efectivo de los que retiraron + lo que rindieron los repartidores − salidas. Se usa lo que **de verdad** rindió cada uno, así un faltante de un repartidor se ve en su fila y no como faltante de la caja.
 
 ## Datos de prueba
 

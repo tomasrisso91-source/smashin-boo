@@ -236,8 +236,9 @@ export async function guardarAjustesStock(
 
 /**
  * Ventas (subtotal, sin envío) entre dos momentos: para la brecha del conteo.
- * Solo cuentan los pedidos reales que la cocina aceptó (los que descuentan stock):
- * sin cancelados, sin los que nunca se aceptaron ("nuevo") y sin los de prueba.
+ * Solo cuentan los pedidos que descontaron stock: la base marca `stock_descontado`
+ * al aceptarlos (nunca en los de prueba) y lo desmarca si después se cancelan.
+ * Así la regla vive en un solo lugar (el disparador de 0007_stock.sql).
  */
 export async function ventasEntre(desde: string, hasta: string): Promise<number> {
   let total = 0;
@@ -245,8 +246,7 @@ export async function ventasEntre(desde: string, hasta: string): Promise<number>
     const { data, error } = await supabaseNavegador()
       .from("pedidos")
       .select("subtotal")
-      .not("estado", "in", "(cancelado,nuevo)")
-      .eq("es_prueba", false)
+      .eq("stock_descontado", true)
       .gte("creado_en", desde)
       .lt("creado_en", hasta)
       .order("id")

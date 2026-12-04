@@ -29,9 +29,11 @@ interface Props {
   idsExistentes: string[];
   /** Vuelve a la lista. texto = mensaje de "guardado" (null si se canceló). */
   onTerminar: (texto: string | null) => void;
+  /** false = encargado: puede editar, pero no subir fotos ni borrar (la base tampoco lo deja). */
+  esAdmin?: boolean;
 }
 
-export function EditorProducto({ producto, categorias, idsExistentes, onTerminar }: Props) {
+export function EditorProducto({ producto, categorias, idsExistentes, onTerminar, esAdmin = true }: Props) {
   const [nombre, setNombre] = useState(producto?.nombre ?? "");
   const [descripcion, setDescripcion] = useState(producto?.descripcion ?? "");
   const [precio, setPrecio] = useState(producto ? String(producto.precio) : "");
@@ -129,6 +131,7 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
               Sin foto
             </div>
           )}
+          {esAdmin && (
           <label className="cursor-pointer rounded-lg border border-ki/40 px-3 py-2 text-center text-sm hover:bg-ki/10">
             {subiendo ? "Subiendo…" : imagen ? "Cambiar foto" : "Subir foto"}
             <input
@@ -139,6 +142,7 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
               onChange={(e) => void subirFoto(e.target.files?.[0])}
             />
           </label>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -186,7 +190,7 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>
-        {producto && (
+        {producto && esAdmin && (
           <button
             type="button"
             disabled={guardando}

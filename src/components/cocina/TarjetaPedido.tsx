@@ -8,6 +8,7 @@ import { formatearHora } from "@/lib/horarios";
 import {
   estadoAnterior,
   MOTIVOS_CANCELACION,
+  NOMBRE_ORIGEN,
   NOMBRE_PAGO,
   siguienteEstado,
   textoAvanzar,
@@ -71,7 +72,7 @@ export function TarjetaPedido({
   const sinProductos = pedido.items.length === 0;
 
   function avanzar() {
-    if (!siguiente || sinProductos) return;
+    if (!siguiente) return; // (sin productos, el botón ya está deshabilitado)
     onCambiar({ estado: siguiente });
     if (pedido.estado === "nuevo") onImprimir();
   }
@@ -93,6 +94,15 @@ export function TarjetaPedido({
         <span className="rounded-full bg-violeta/25 px-2.5 py-0.5 text-sm font-semibold">
           {pedido.entrega === "delivery" ? "🛵 Delivery" : "🏃 Retira"}
         </span>
+        {/* Práctica: bien visible para que nadie lo prepare de verdad. */}
+        {pedido.practica && (
+          <span className="rounded-full border-2 border-dashed border-ki px-2.5 py-0.5 text-sm font-black text-ki">
+            🎓 PRÁCTICA
+          </span>
+        )}
+        {!pedido.practica && pedido.origen && pedido.origen !== "tienda" && (
+          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-semibold">{NOMBRE_ORIGEN[pedido.origen]}</span>
+        )}
         {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
           <span className="rounded-full bg-ki px-2.5 py-0.5 text-sm font-bold text-fondo">
             ⏰ {formatearHora(pedido.horarioProgramado)}
@@ -163,10 +173,16 @@ export function TarjetaPedido({
       {/* Cliente y entrega */}
       <div className="text-sm leading-relaxed">
         <p>
-          <strong>{pedido.clienteNombre}</strong> ·{" "}
-          <a href={`tel:${pedido.clienteTelefono}`} className="text-ki underline">
-            {pedido.clienteTelefono}
-          </a>
+          <strong>{pedido.clienteNombre}</strong>
+          {/* En el mostrador el teléfono es opcional. */}
+          {pedido.clienteTelefono && (
+            <>
+              {" · "}
+              <a href={`tel:${pedido.clienteTelefono}`} className="text-ki underline">
+                {pedido.clienteTelefono}
+              </a>
+            </>
+          )}
         </p>
         {pedido.entrega === "delivery" && (
           <p>

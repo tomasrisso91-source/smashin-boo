@@ -62,7 +62,14 @@ interface Anoche {
   textoComparacion: string;
 }
 
-export function AdminAlertas({ onCambioSinVer }: { onCambioSinVer?: (sinVer: number) => void }) {
+export function AdminAlertas({
+  onCambioSinVer,
+  verCostos = true,
+}: {
+  onCambioSinVer?: (sinVer: number) => void;
+  /** false = encargado: no se muestran los márgenes de los productos (son costos del negocio). */
+  verCostos?: boolean;
+}) {
   const [ahora, setAhora] = useState<Date | null>(null);
   const [enVivo, setEnVivo] = useState<AlertaEnVivo[] | null>(null);
   const [alertas, setAlertas] = useState<Alerta[] | null>(null);
@@ -116,7 +123,10 @@ export function AdminAlertas({ onCambioSinVer }: { onCambioSinVer?: (sinVer: num
     const hoy = jornadaDe(new Date());
     const rango = rangoPredefinido("ayer", hoy);
     const comparacion = rangoComparacion(rango);
-    const [metricas, productos] = await Promise.allSettled([traerDatosMetricas(rango, comparacion), traerMargenBajo()]);
+    const [metricas, productos] = await Promise.allSettled([
+      traerDatosMetricas(rango, comparacion),
+      verCostos ? traerMargenBajo() : Promise.reject(new Error("sin permiso")),
+    ]);
     if (metricas.status === "fulfilled") {
       const d = metricas.value;
       setAnoche({
@@ -127,7 +137,7 @@ export function AdminAlertas({ onCambioSinVer }: { onCambioSinVer?: (sinVer: num
       });
     }
     if (productos.status === "fulfilled") setMargen(productos.value);
-  }, []);
+  }, [verCostos]);
 
   useEffect(() => {
     const primera = window.setTimeout(() => {

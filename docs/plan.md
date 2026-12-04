@@ -96,8 +96,8 @@ Decisiones del dueño:
   - costo de mercadería real (con mermas y faltantes) contra teórico (recetas);
   - punto de equilibrio en pesos, pedidos y pedidos por noche;
   - datos de prueba de gastos.
-  - [ ] Pendiente: cierre del día (efectivo esperado contra contado, rendición de cada repartidor), junto con la etapa 4.
-- [ ] Roles más finos y registro de quién cambió qué (M6).
+  - [x] Cierre del día en `/admin` → 🧾 Cierre (`0015_cierre_dia.sql`): ventas por medio de pago, pagos para verificar, rendición de cada repartidor y efectivo esperado contra contado. Cuando llegue MercadoPago (etapa 4), sus pagos se marcarán solos.
+- [x] Rol **encargado** y **registro de cambios** (M6, `0016_roles_auditoria.sql`): el encargado hace el día a día en `/admin` sin ver la plata; el admin ve en 🕵 Registro quién cambió qué y cuándo.
 - [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
 
 ### Mejoras de animaciones (auras, dragón y sonidos)
@@ -130,6 +130,10 @@ Decisiones del dueño:
 - [x] Modificadores de un toque ("Sin cebolla"): extras de tipo "quitar", gratis, destacados en la cocina y la comanda, y que no descuentan el insumo que sacan (`0012_modificadores.sql`)
 - [x] Agotado desde la cocina: botón "🚫 Agotados" para todo el personal, que solo cambia si algo está a la venta (`0013_agotado_cocina.sql`, función `cambiar_disponible`)
 - [x] Pausa automática: si el local está abierto y la cocina no da latido hace 5 min, la tienda muestra un cartel y no toma pedidos (`lib/pausa-cocina.ts`)
+- [x] Seguimiento del pedido para el cliente: página `/pedido/<código secreto>` con los pasos en vivo; el link aparece al confirmar y va en el mensaje de WhatsApp (`0014`)
+- [x] Sugerencia "¿Le sumás papas o una bebida?" después de agregar una hamburguesa, a precio normal (`lib/sugerencias.ts`)
+- [x] Pedido de mostrador o teléfono cargado desde `/cocina` (botón "➕ Pedido"), con precios de la base y descuento de stock (`crear_pedido_mostrador`, `0014`)
+- [x] Modo práctica en `/cocina`: pedidos de mentira marcados PRÁCTICA, que no tocan el stock ni las ventas (`crear_pedido_practica`, `0014`)
 - [ ] Probarlo y cargar los extras reales
 
 ### Etapa 3 — detalle
@@ -150,7 +154,7 @@ Decisiones del dueño:
 - [x] Cambiar estado, deshacer, cancelar y marcar pagado
 - [x] Comanda para impresora térmica de rollo (80 o 58 mm), con largo justo; también A4
 - [x] Probado con la impresora térmica de 80 mm
-- [x] Mejoras según la guía de buenas prácticas: semáforo de demora, tachar productos, botón grande con freno de doble toque, estaciones (`0011_estaciones.sql`) y resumen "A preparar ahora"
+- [x] Mejoras según la guía de buenas prácticas: semáforo de demora, tachar productos, botón grande con freno de doble toque, estaciones (`0011b_estaciones.sql`) y resumen "A preparar ahora"
 
 ## Pendientes de definir
 

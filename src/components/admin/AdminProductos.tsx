@@ -13,7 +13,8 @@ export interface CategoriaAdmin {
   nombre: string;
 }
 
-export function AdminProductos() {
+/** esAdmin = false (encargado): edita precios, textos y agotados, pero no crea ni borra productos. */
+export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
   const [categorias, setCategorias] = useState<CategoriaAdmin[]>([]);
   const [productos, setProductos] = useState<ProductoAdmin[]>([]);
   const [editando, setEditando] = useState<ProductoAdmin | "nuevo" | null>(null);
@@ -67,6 +68,7 @@ export function AdminProductos() {
         categorias={categorias}
         idsExistentes={productos.map((p) => p.id)}
         onTerminar={alTerminar}
+        esAdmin={esAdmin}
       />
     );
   }
@@ -78,6 +80,7 @@ export function AdminProductos() {
           Tocá <strong className="text-texto">Agotado</strong> para pausar un producto. Los cambios se ven en la tienda en 1
           o 2 minutos.
         </p>
+        {esAdmin && (
         <button
           type="button"
           onClick={() => setEditando("nuevo")}
@@ -85,6 +88,7 @@ export function AdminProductos() {
         >
           + Nuevo producto
         </button>
+        )}
       </div>
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}

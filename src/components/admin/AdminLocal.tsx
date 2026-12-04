@@ -189,7 +189,7 @@ export function AdminLocal() {
           <Campo etiqueta="Cierra a las" ayuda="00:00 = medianoche">
             <input type="time" value={formulario.cierre} onChange={(e) => cambiar("cierre", e.target.value)} className={claseCampo} />
           </Campo>
-          <Campo etiqueta="Demora mínima de un pedido programado (minutos)">
+          <Campo etiqueta="Demora de un pedido (minutos): se le muestra al cliente y es lo mínimo para programar">
             <input inputMode="numeric" value={formulario.demoraMinima} onChange={(e) => cambiar("demoraMinima", e.target.value)} className={claseCampo} />
           </Campo>
           <Campo etiqueta="Costo de envío ($)" ayuda="0 = envío gratis">

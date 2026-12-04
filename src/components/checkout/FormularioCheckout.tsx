@@ -12,6 +12,7 @@ import {
   DATOS_INICIALES,
   LARGOS_MAXIMOS,
   leerMonto,
+  armarMensajeWhatsApp,
   linkWhatsApp,
   validarPedido,
   type DatosPedido,
@@ -33,7 +34,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const minutosAhora = useMinutosAhora();
   const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
   const [errores, setErrores] = useState<ErroresPedido>({});
-  const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string } | null>(null);
+  const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string; link: string | null } | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   /** Si el servidor avisó que el total cambió (precio o envío actualizado): el que vio el cliente y el real. */
   const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
@@ -45,8 +46,19 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // ----- Pantalla final: pedido guardado -----
   if (pedidoCreado) {
     return (
-      <PedidoEnviado numero={pedidoCreado.numero} mensaje={pedidoCreado.mensaje} whatsapp={config.whatsapp} />
+      <PedidoEnviado
+        numero={pedidoCreado.numero}
+        mensaje={pedidoCreado.mensaje}
+        whatsapp={config.whatsapp}
+        link={pedidoCreado.link}
+      />
     );
+  }
+
+  // Mientras el navegador carga el carrito guardado (y la hora), se muestra esto:
+  // si no, por un instante diría "Tu pedido está vacío" y asustaría.
+  if (minutosAhora === null) {
+    return <p className="text-texto-suave">Cargando tu pedido…</p>;
   }
 
   if (lineas.length === 0) {
@@ -58,10 +70,6 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </Link>
       </div>
     );
-  }
-
-  if (minutosAhora === null) {
-    return <p className="text-texto-suave">Cargando…</p>;
   }
 
   // ----- Valores calculados -----
@@ -115,7 +123,11 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       try {
         const resultado = await crearPedido(datosFinales, items, total);
         if (resultado.ok) {
-          setPedidoCreado({ numero: resultado.numero, mensaje: resultado.mensajeWhatsApp });
+          setPedidoCreado({
+            numero: resultado.numero,
+            mensaje: resultado.mensajeWhatsApp,
+            link: resultado.linkSeguimiento,
+          });
           sonarConfirmado();
           vaciar();
         } else {
@@ -263,7 +275,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
             valor="ya"
             icono="⚡"
             titulo="Lo antes posible"
-            descripcion={abierto ? "Lo preparamos ya" : "Disponible cuando abrimos"}
+            descripcion={abierto ? textoDemora(datos.entrega, config.demoraMinima) : "Disponible cuando abrimos"}
             elegida={cuando === "ya"}
             alElegir={() => cambiar("cuando", "ya")}
             deshabilitada={!abierto}
@@ -390,9 +402,20 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       </div>
 
       {(errorGeneral || Object.values(errores).some(Boolean)) && (
-        <p role="alert" className="rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
-          {errorGeneral ?? "Revisá los datos marcados en rosa."}
-        </p>
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
+          <p>{errorGeneral ?? "Revisá los datos marcados: cada uno dice qué falta."}</p>
+          {/* Si el servidor sugiere WhatsApp (falla al guardar, pausa, límite), el pedido ya va escrito. */}
+          {errorGeneral?.includes("WhatsApp") && (
+            <a
+              href={linkWhatsApp(armarMensajeWhatsApp({ ...datos, cuando }, lineas, config), config.whatsapp)}
+              target="_blank"
+              rel="noopener"
+              className="font-semibold text-ki underline"
+            >
+              💬 Pedir por WhatsApp
+            </a>
+          )}
+        </div>
       )}
 
       {/* Cocina sin señal: el cartel de arriba explica; acá solo se frena el botón. */}
@@ -410,7 +433,18 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 }
 
 /** Pantalla que se muestra cuando el pedido quedó guardado. */
-function PedidoEnviado({ numero, mensaje, whatsapp }: { numero: number; mensaje: string; whatsapp: string }) {
+function PedidoEnviado({
+  numero,
+  mensaje,
+  whatsapp,
+  link,
+}: {
+  numero: number;
+  mensaje: string;
+  whatsapp: string;
+  /** Página de seguimiento (null si la base todavía no tiene el código). */
+  link: string | null;
+}) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
       <span className="text-5xl" aria-hidden="true">
@@ -425,9 +459,20 @@ function PedidoEnviado({ numero, mensaje, whatsapp }: { numero: number; mensaje:
       <a href={linkWhatsApp(mensaje, whatsapp)} target="_blank" rel="noopener" className="producto__boton block w-full">
         Avisar por WhatsApp
       </a>
+      {link && (
+        <a href={link} className="w-full rounded-xl border-2 border-ki px-4 py-3 font-titulos font-bold text-ki hover:bg-ki/10">
+          📍 Seguir mi pedido
+        </a>
+      )}
       <Link href="/" className="text-ki hover:underline">
         Volver al menú
       </Link>
     </div>
   );
+}
+
+/** "Llega en unos 30 min" (delivery) o "Listo en unos 30 min" (retira). La demora se cambia en /admin. */
+function textoDemora(entrega: DatosPedido["entrega"], demora: number): string {
+  if (demora <= 0) return "Lo preparamos ya";
+  return `${entrega === "delivery" ? "Llega" : "Listo"} en unos ${demora} min`;
 }

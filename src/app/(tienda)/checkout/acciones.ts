@@ -24,7 +24,21 @@ import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
 import { leerPausaCocina } from "@/lib/pausa-cocina-db";
+import { linkSeguimiento } from "@/lib/seguimiento";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
+import { headers } from "next/headers";
+
+/**
+ * Dirección del sitio tal como la está usando el cliente (ej.: "https://smashingbuu.com.ar"),
+ * para armar el link de seguimiento. En Vercel llega en x-forwarded-host.
+ */
+async function origenDelSitio(): Promise<string | null> {
+  const encabezados = await headers();
+  const host = encabezados.get("x-forwarded-host") ?? encabezados.get("host");
+  if (!host) return null;
+  const protocolo = encabezados.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${protocolo}://${host}`;
+}
 
 /** Lo mínimo que necesitamos de cada línea del carrito (los precios los ponemos nosotros). */
 export interface ItemPedido {
@@ -36,7 +50,13 @@ export interface ItemPedido {
 }
 
 export type ResultadoPedido =
-  | { ok: true; numero: number; mensajeWhatsApp: string }
+  | {
+      ok: true;
+      numero: number;
+      mensajeWhatsApp: string;
+      /** Página para que el cliente siga su pedido (null si todavía no se corrió 0014 en la base). */
+      linkSeguimiento: string | null;
+    }
   | {
       ok: false;
       errores: ErroresPedido;
@@ -99,6 +119,15 @@ function normalizarItems(entrada: unknown): ItemPedido[] {
 
 // ---------- la acción ----------
 
+/** Si algo falla al guardar: además de reintentar, se ofrece pedir por WhatsApp para no perder la venta. */
+const MENSAJE_FALLA = "No pudimos guardar tu pedido. Probá de nuevo en un momento; si sigue fallando, pedí por WhatsApp.";
+
+/** Qué se le dice al cliente según qué freno saltó (lo decide registrar_envio_pedido en la base). */
+const MENSAJE_FRENO = {
+  telefono: "Ya tenés 3 pedidos esperando que el local los confirme. Si querés cambiar algo, escribinos por WhatsApp.",
+  conexion: "Se mandaron muchos pedidos desde esta conexión. Esperá unos minutos o escribinos por WhatsApp.",
+} as const;
+
 /**
  * Guarda el pedido. `totalVisto` es el total que el cliente vio en el botón:
  * si los precios o el envío cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
@@ -122,7 +151,7 @@ export async function crearPedido(
 
   if (errorProductos) {
     console.error("crearPedido: error leyendo productos", errorProductos);
-    return { ok: false, errores: {}, mensaje: "No pudimos tomar tu pedido. Probá de nuevo en un momento." };
+    return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
   const porId = new Map(productos.map((p) => [p.id, p]));
@@ -130,10 +159,13 @@ export async function crearPedido(
     Boolean(fila?.disponible) && !fila?.agotado_por_stock;
   const noDisponibles = items.filter((i) => !aLaVenta(porId.get(i.productoId)));
   if (noDisponibles.length > 0) {
+    // Se nombra el producto (si todavía existe en el menú) para que el cliente sepa cuál sacar.
+    const nombres = noDisponibles.map((i) => porId.get(i.productoId)?.nombre as string | undefined).filter(Boolean);
+    const cual = nombres.length > 0 ? `Se agotó ${[...new Set(nombres)].join(", ")}` : "Se agotó algún producto de tu pedido";
     return {
       ok: false,
       errores: { carrito: "Algún producto ya no está disponible." },
-      mensaje: "Algún producto de tu pedido se agotó. Quitalo del pedido y probá de nuevo.",
+      mensaje: `${cual}. Sacalo del pedido y confirmá de nuevo.`,
     };
   }
 
@@ -145,7 +177,7 @@ export async function crearPedido(
 
   if (errorExtras) {
     console.error("crearPedido: error leyendo extras", errorExtras);
-    return { ok: false, errores: {}, mensaje: "No pudimos tomar tu pedido. Probá de nuevo en un momento." };
+    return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
   const extraPorId = new Map(extras.map((e) => [e.id as number, e]));
@@ -166,11 +198,13 @@ export async function crearPedido(
     return elegidos;
   };
 
-  if (items.some((item) => extrasDe(item) === null)) {
+  const conExtraAgotado = items.find((item) => extrasDe(item) === null);
+  if (conExtraAgotado) {
+    const producto = porId.get(conExtraAgotado.productoId)!.nombre as string;
     return {
       ok: false,
       errores: { carrito: "Algún extra ya no está disponible." },
-      mensaje: "Algún extra de tu pedido ya no está disponible. Quitá ese producto y agregalo de nuevo.",
+      mensaje: `Un extra de ${producto} ya no está disponible. Sacá ese producto del pedido y agregalo de nuevo.`,
     };
   }
 
@@ -209,7 +243,7 @@ export async function crearPedido(
     horariosDisponibles: horariosProgramables(minutosAhora, config),
   });
   if (Object.keys(errores).length > 0) {
-    return { ok: false, errores, mensaje: "Revisá los datos marcados en rosa." };
+    return { ok: false, errores, mensaje: "Revisá los datos marcados: cada uno dice qué falta." };
   }
 
   // El cliente tiene que confirmar el total que de verdad va a pagar.
@@ -232,18 +266,8 @@ export async function crearPedido(
   });
   if (errorLimite) {
     console.error("crearPedido: no se pudo revisar el límite de pedidos", errorLimite);
-  } else if (frenado === "telefono") {
-    return {
-      ok: false,
-      errores: {},
-      mensaje: "Ya tenés 3 pedidos esperando que el local los confirme. Si querés cambiar algo, escribinos por WhatsApp.",
-    };
-  } else if (frenado === "conexion") {
-    return {
-      ok: false,
-      errores: {},
-      mensaje: "Se mandaron muchos pedidos desde esta conexión. Esperá unos minutos o escribinos por WhatsApp.",
-    };
+  } else if (frenado === "telefono" || frenado === "conexion") {
+    return { ok: false, errores: {}, mensaje: MENSAJE_FRENO[frenado as keyof typeof MENSAJE_FRENO] };
   }
 
   // 4) Guardar el pedido.
@@ -264,12 +288,13 @@ export async function crearPedido(
       envio,
       total,
     })
-    .select("id")
+    // "*" incluye codigo_seguimiento si ya se corrió 0014 (si no, el pedido igual se guarda).
+    .select("*")
     .single();
 
   if (errorPedido) {
     console.error("crearPedido: error guardando el pedido", errorPedido);
-    return { ok: false, errores: {}, mensaje: "No pudimos guardar tu pedido. Probá de nuevo en un momento." };
+    return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
   const { error: errorItems } = await supabase.from("pedido_items").insert(
@@ -290,8 +315,16 @@ export async function crearPedido(
     // Si fallan los productos, borramos el pedido para no dejarlo a medias.
     console.error("crearPedido: error guardando los productos", errorItems);
     await supabase.from("pedidos").delete().eq("id", pedido.id);
-    return { ok: false, errores: {}, mensaje: "No pudimos guardar tu pedido. Probá de nuevo en un momento." };
+    return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
-  return { ok: true, numero: pedido.id, mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, pedido.id) };
+  const codigo = (pedido as { codigo_seguimiento?: string }).codigo_seguimiento;
+  const origen = await origenDelSitio();
+  const link = codigo && origen ? linkSeguimiento(origen, codigo) : null;
+  return {
+    ok: true,
+    numero: pedido.id,
+    mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, pedido.id, link ?? undefined),
+    linkSeguimiento: link,
+  };
 }

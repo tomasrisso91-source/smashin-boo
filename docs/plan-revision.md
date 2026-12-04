@@ -60,7 +60,7 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Otra sucursal: la puerta queda abierta (los SQL anotan qué agregar), pero hay datos de "una sola fila" (`configuracion`, ajustes, `latidos`) y el stock se guarda en `insumos`. Cuando haga falta: tabla `sucursales` y columna `sucursal_id` con 1 por defecto. Ahora no hace falta nada; solo evitar sumar más tablas de "una sola fila".
   - Copias de seguridad: el plan gratis de Supabase no las hace (punto 13). Con ventas reales en la base, conviene resolverlo antes del piloto.
 
-- [ ] **3. Revisión del código** — `code-review` hecho el 4/12/2026 sobre checkout, cocina y stock (buenas prácticas hechas; falta `simplify`). Hallazgos, pendientes de decisión:
+- [ ] **3. Revisión del código** — `code-review` hecho el 4/12/2026 sobre checkout, cocina y stock (buenas prácticas y `simplify` hechos). Hallazgos, pendientes de decisión:
   - ✅ Arreglado (botones deshabilitados con "Esperando los productos…"). Cocina: se puede aceptar un pedido mientras dice "Cargando productos…": no descuenta stock (y ya no lo hará) y la comanda sale vacía.
   - ✅ Arreglado (aviso aparte que queda hasta tocar "Entendido" o el próximo cambio que salga bien). Cocina: si falla guardar un cambio, el aviso de error se borra solo en la recarga siguiente y nadie se entera.
   - ✅ Arreglado (los activos van todos; de los terminados, los 200 más recientes). Cocina: la lista trae los primeros 300 pedidos de las últimas 12 h; en una noche muy grande, los más nuevos quedarían afuera (sin sonido).
@@ -78,17 +78,38 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - Bajo: `/admin` carga todas sus pestañas de entrada; se podrían cargar a demanda (`next/dynamic`). Hoy no pesa: no hay librerías grandes.
     - Para el punto 12 (SEO): faltan `robots.ts`, `sitemap.ts` y una imagen de vista previa de 1200×630.
   - Orden previsto: (`code-review`, después las de buenas prácticas y al final `simplify`). Prioridad: checkout, cocina y descuento de stock.
-- [ ] **4. Pruebas automáticas** (`testing-strategy` + `playwright-cli`):
-  - precios con extras;
-  - horarios en hora argentina;
-  - descuento de stock por receta;
-  - recorrido completo: pedido → cocina → repartidor → entregado.
+  - **`simplify`** (4/12/2026, sobre los arreglos de los puntos 1 a 3):
+    - ✅ Hecho: la brecha del conteo usa `stock_descontado` (la regla queda solo en la base; de paso deja afuera pedidos viejos que nunca descontaron); cocina sin condiciones repetidas; mensajes del freno de pedidos en una tablita; cookies de reparto con las mismas reglas en un solo lugar; ingreso con PIN un poco más rápido; el PIN usa `soloNumeros()`.
+    - Pendiente (mediano, lleva SQL, coordinar con la otra sesión): guardar pedido y productos juntos con una función `crear_pedido` ("todo o nada"). Borra el "Esperando los productos…", la recarga cada 2 s y el borrado de emergencia.
+    - Pendiente (chico-mediano): una sola función para "falta correr el SQL" que mire el código del error, para Stock, Alertas, Gastos y Extras (hoy las tres últimas culpan al SQL ante errores de permisos).
+    - Pendiente (chico-mediano): si cambió el total, actualizar los precios del carrito con los que devuelve el servidor (hoy el resumen sigue con los viejos).
+    - Pendiente (chico, cuando la otra sesión suelte `estilos-marca.css`): el `margin-top: auto` de `.producto__boton` solo dentro de la tarjeta; sacar los parches de error.tsx, not-found.tsx y ModalProducto.
+- [ ] **4. Pruebas automáticas** (`testing-strategy`, 4/12/2026). Decisiones del dueño: probador de Node + `tsx`; pruebas de base en la base real con limpieza; recorrido en el navegador antes del piloto.
+  - ✅ Capa 1, `npm test` (34 pruebas, unos 2 segundos): precios con extras y carrito (`carrito.test.ts`), horarios en hora argentina (`horarios.test.ts`), validación y montos del checkout (`checkout.test.ts`), pasos del pedido y vuelto (`pedidos-cocina.test.ts`), costos de recetas (`costos.test.ts`).
+  - ✅ Capa 2, `npm run test:base`: descuento de stock por receta con extras y "Sin cebolla", sin doble descuento, devolución al cancelar y pedidos de prueba sin stock. Crea datos temporales y los borra. Corrida el 4/12: 6 de 6 bien.
+  - Pendiente: sacar el recálculo de precios de `crearPedido` a una función pura de `src/lib/` para probarlo (precios inventados, extras de otro producto, agotados). Coordinar con la otra sesión (toca `acciones.ts`); se puede hacer junto con `crear_pedido` del punto 3.
+  - Pendiente: permisos de la base (el personal solo cambia `estado`/`pagado`; un repartidor no ve pedidos ajenos).
+  - Antes del piloto: recorrido en el navegador con Playwright (pedido → cocina → repartidor → entregado).
+  - Dato: el horario no puede pasar de medianoche (la base y /admin lo impiden). Si algún día cierran a la 1, hay que cambiar `estaAbierto` y la regla de la base.
 
 ## Bloque 2: la tienda que ve el cliente
 
 - [ ] **5. Conversión del menú y del checkout** (`cro`): pasos hasta pedir, trabas en el celular, dudas sin responder (horario, envío, demora).
+  - ✅ Hecho (4/12/2026): el checkout dice "Cargando tu pedido…" en vez del falso "Tu pedido está vacío" mientras carga; la portada muestra "Abierto hasta las 00 hs" o "Cerrado · abrimos a las 20 hs" (con "podés armar tu pedido y programarlo"); la demora se muestra en la portada y en "Lo antes posible" ("Llega en unos 30 min"). La demora se cambia en /admin → Local (es la misma que el mínimo para programar).
+  - Descartado por ahora: aclarar la zona de delivery; que la pantalla final destaque el seguimiento en vez del WhatsApp.
+  - Para después del piloto (el link a Instagram ya está en el pie): medir visitas → pedido (Vercel Analytics gratis, consultar antes); pruebas A/B.
 - [ ] **6. Uso en celular y accesibilidad** (`web-design-guidelines` + `accessibility-review`): tamaño de botones, contraste sobre el fondo holograma, uso con teclado.
+  - Revisión (4/12/2026, `web-design-guidelines`): contraste bien (texto suave 7,3:1; rosa 7,7:1); los campos no hacen zoom en iPhone; la ventana del producto ya maneja bien el teclado; "reducir movimiento" respetado.
+  - ✅ Panel "Mi pedido": − / + de 44 px (antes 32) y con el nombre del producto para el lector de pantalla; ✕ de quitar y de cerrar con zona táctil de 44 px; "Vaciar pedido" pide un segundo toque; el cartel de sugerencia se esconde con el panel abierto; el panel se comporta como ventana (el foco entra, Tab da vueltas adentro, Escape cierra y el foco vuelve); la lista no arrastra la página de atrás.
+  - Descartado: espacio para la rayita del iPhone (sin `viewport-fit=cover`, Safari ya deja el lugar).
+  - Pendiente (menú): categorías (~27 px) y "✎ Extras y comentarios" (~22 px) más fáciles de tocar; las tarjetas tardan hasta 3 s en aparecer al bajar rápido (tope a la espera y sin espera con "reducir movimiento"); el aviso de pausa tapa el encabezado.
+  - Pendiente (foco visible): anillo amarillo al navegar con teclado en todo el sitio; los campos con error del checkout y los extras del producto no muestran el foco.
+  - Pendiente (detalles): ✕ del producto (40 px), links de texto chicos, texto de categoría de 10 px, efectos de "pasar el mouse" que quedan pegados al tocar, `color-scheme: dark` para el desplegable de hora, autocompletado de referencia y monto.
 - [ ] **7. Textos** (`copywriting` → `humanizer` → `ux-copy`): descripciones de productos, botones del checkout, mensajes de error y confirmación, mensaje de WhatsApp.
+  - ✅ Hecho (4/12/2026, `copywriting`): portada "Aumentá tu poder con cada mordida" (antes prometía "las mejores", sin forma de probarlo); papas y bebidas "✎ Agregar un comentario" (parecía que agregaba el producto); errores del checkout: "Revisá los datos marcados: cada uno dice qué falta" (antes dependía del color rosa), nombra el producto o el extra agotado, y si falla al guardar ofrece "💬 Pedir por WhatsApp" con el pedido ya escrito.
+  - Dueño: se escribe **Saiyajin**. Cambiar en /admin → Productos "Papas Sayajin" y "Papas Súper Sayajin".
+  - Dueño, revisar descripciones: "carne smash" contra "medallón smash"; ¿el Broly Fase 1 lleva papas?; ¿el Broly Fase 3 es doble y no triple?
+  - Descartado por ahora: "Retiro en el local" en vez de "Take away".
 - [ ] **8. Pulido visual** (`top-design` + `frontend-design`): estados de carga, pantallas vacías, foco visible. `top-design` choca en parte con el estilo del sitio (prohíbe emojis, prefiere el minimalismo): se toma como inspiración y no se tocan las llamas de ki ni el dragón.
 
 ## Bloque 3: operación interna (cocina, reparto, admin)
@@ -100,6 +121,9 @@ el dueño decide qué arreglar; recién ahí se cambia código.
 ## Bloque 4: antes de abrir al público (Fase A de [propuesta-mejoras.md](propuesta-mejoras.md))
 
 - [ ] **12. SEO y vista previa** (`searchfit-seo`): datos de restaurante para Google, foto y descripción al compartir el link.
+  - ✅ Hecho (4/12/2026): imagen de vista previa de 1200 × 630 en PNG (`src/app/opengraph-image.tsx`), con el logo, "Smash burgers en Carmen de Areco" y "Pedí online · Delivery y retiro". Antes era el logo cuadrado en .webp, que WhatsApp muchas veces no muestra.
+  - Descartado por ahora: datos estructurados del local para Google, robots y sitemap, sacar el checkout de Google, guía del Perfil de Empresa de Google.
+  - Para el punto 13: al publicar, cargar `NEXT_PUBLIC_URL_SITIO` con la dirección real (si no, la vista previa apunta a localhost).
 - [ ] **13. Checklist de publicación** (`deploy-checklist`): hosting comercial (el plan gratis de Vercel no permite vender), copias de seguridad de la base, aviso de errores, dominio propio.
 
 ## Bloque 5: etapa 4 (cobros)
