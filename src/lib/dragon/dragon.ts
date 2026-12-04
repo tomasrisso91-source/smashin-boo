@@ -14,6 +14,9 @@ import { DRAGON_CABEZA_SVG } from "./cabeza-svg";
 const DRAGON_DURACION = 1900; // milisegundos que dura el vuelo
 const DRAGON_SEGMENTOS = 48; // cantidad de "anillos" del cuerpo
 const DRAGON_SEPARACION = 0.0075; // distancia (en tiempo) entre anillos
+// Las chispas y líneas se crean cada este tiempo (y no en cada cuadro):
+// así un celular de 120 Hz no fabrica el doble de efectos que uno de 60 Hz.
+const INTERVALO_EFECTOS = 1000 / 60;
 
 /** id del botón "Mi pedido", que es el destino del dragón. */
 export const ID_BOTON_CARRITO = "abrir-carrito";
@@ -22,6 +25,20 @@ interface Punto {
   x: number;
   y: number;
 }
+
+export interface OpcionesDragon {
+  /** Cuántas unidades se agregaron (se muestra "+N" al llegar). Por defecto 1. */
+  cantidad?: number;
+  /** Se ejecuta cuando el dragón llega al carrito. */
+  alLlegar?: () => void;
+}
+
+/**
+ * El vuelo que está en el aire, si hay uno.
+ * Solo vuela un dragón a la vez: si se agrega otro producto mientras vuela,
+ * no sale un segundo dragón; el que ya vuela suma la cantidad ("+2", "+3"…).
+ */
+let vueloActual: { cantidad: number; alLlegar: (() => void)[] } | null = null;
 
 // ---------- utilidades ----------
 function centroDe(rect: DOMRect): Punto {
@@ -35,6 +52,22 @@ function suavizar(t: number): number {
 
 function limitar(valor: number, minimo: number, maximo: number): number {
   return Math.max(minimo, Math.min(maximo, valor));
+}
+
+/** Capa transparente encima de toda la página, donde se dibujan los efectos. */
+function crearCapa(): HTMLDivElement {
+  const capa = document.createElement("div");
+  capa.className = "dragon-capa";
+  capa.setAttribute("aria-hidden", "true");
+  document.body.appendChild(capa);
+  return capa;
+}
+
+/** Vuelve a disparar una animación CSS de una clase aunque ya se haya usado. */
+function reiniciarClase(elemento: HTMLElement, clase: string) {
+  elemento.classList.remove(clase);
+  void elemento.offsetWidth; // truco: obliga al navegador a "olvidar" la animación anterior
+  elemento.classList.add(clase);
 }
 
 /** Crea un elemento en la capa del dragón que se borra solo al terminar su animación. */
@@ -114,8 +147,26 @@ function crearNube(capa: HTMLElement, punto: Punto) {
   nube.style.setProperty("--escala", String(0.6 + Math.random() * 0.6));
 }
 
-function mostrarMasUno(capa: HTMLElement, punto: Punto) {
-  crearEfimero(capa, "dragon-mas-uno", punto).textContent = "+1";
+function mostrarMasUno(capa: HTMLElement, punto: Punto, cantidad: number, clase = "dragon-mas-uno") {
+  crearEfimero(capa, clase, punto).textContent = "+" + cantidad;
+}
+
+/**
+ * Para quien pidió "reducir movimiento" en su celular: sin vuelo,
+ * solo aparece el "+N" quieto y el botón "Mi pedido" brilla un momento.
+ */
+function confirmarSinMovimiento(destino: HTMLElement, cantidad: number) {
+  const capa = crearCapa();
+  mostrarMasUno(capa, centroDe(destino.getBoundingClientRect()), cantidad, "dragon-mas-uno dragon-mas-uno--quieto");
+  reiniciarClase(destino, "confirmado");
+  setTimeout(() => capa.remove(), 1500);
+}
+
+/** Un dragón ya vuela: solo marcamos el toque con una onda en el botón presionado. */
+function marcarToque(rectOrigen: DOMRect) {
+  const capa = crearCapa();
+  crearEfimero(capa, "dragon-onda dragon-onda--inicio", centroDe(rectOrigen));
+  setTimeout(() => capa.remove(), 900);
 }
 
 // ---------- animación principal ----------
@@ -123,26 +174,41 @@ function mostrarMasUno(capa: HTMLElement, punto: Punto) {
  * Lanza el dragón desde un botón hasta "Mi pedido".
  * @param rectOrigen getBoundingClientRect() del botón presionado
  * @param imagen ruta de la foto del producto
- * @param alLlegar se ejecuta cuando el dragón llega al carrito (opcional)
+ * @param opciones cantidad agregada y qué hacer al llegar (opcionales)
  */
-export function lanzarDragon(rectOrigen: DOMRect, imagen: string, alLlegar?: () => void) {
+export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: OpcionesDragon = {}) {
+  const cantidad = Math.max(1, Math.floor(opciones.cantidad ?? 1));
   const botonCarrito = document.getElementById(ID_BOTON_CARRITO);
 
-  // Sin botón de destino, o si el usuario pidió "reducir movimiento": no hay dragón.
-  if (!botonCarrito || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    alLlegar?.();
+  // Sin botón de destino no hay a dónde volar.
+  if (!botonCarrito) {
+    opciones.alLlegar?.();
     return;
   }
+
+  // "Reducir movimiento": confirmación quieta, sin dragón.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    confirmarSinMovimiento(botonCarrito, cantidad);
+    opciones.alLlegar?.();
+    return;
+  }
+
+  // Ya hay un dragón en el aire: se suma a ese vuelo.
+  if (vueloActual) {
+    vueloActual.cantidad += cantidad;
+    if (opciones.alLlegar) vueloActual.alLlegar.push(opciones.alLlegar);
+    marcarToque(rectOrigen);
+    return;
+  }
+
+  const vuelo = { cantidad, alLlegar: opciones.alLlegar ? [opciones.alLlegar] : [] };
+  vueloActual = vuelo;
 
   const destino: HTMLElement = botonCarrito;
   const fin = centroDe(destino.getBoundingClientRect());
   const inicio = centroDe(rectOrigen);
 
-  // Capa transparente encima de toda la página
-  const capa = document.createElement("div");
-  capa.className = "dragon-capa";
-  capa.setAttribute("aria-hidden", "true");
-  document.body.appendChild(capa);
+  const capa = crearCapa();
 
   // Carga de energía en el botón
   crearEfimero(capa, "dragon-onda dragon-onda--inicio", inicio);
@@ -184,6 +250,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, alLlegar?: () 
 
   const recorrido = crearRecorrido(inicio, fin);
   let comienzo: number | null = null;
+  let ultimoEfecto = 0;
 
   function posicionar(elemento: HTMLElement, punto: Punto, angulo: number, voltear: boolean) {
     elemento.style.transform =
@@ -224,9 +291,13 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, alLlegar?: () 
     posicionar(cola, ultimo, angulo, false);
 
     // Líneas de velocidad detrás de la cabeza y estela de chispas
-    crearLineaVelocidad(capa, p, angulo);
-    if (Math.random() < 0.6) crearChispa(capa, recorrido(Math.max(t - 0.06, 0)));
-    if (Math.random() < 0.12) crearNube(capa, ultimo);
+    // (a ritmo fijo, sin importar cuántos cuadros por segundo dibuje la pantalla)
+    if (ahora - ultimoEfecto >= INTERVALO_EFECTOS) {
+      ultimoEfecto = ahora;
+      crearLineaVelocidad(capa, p, angulo);
+      if (Math.random() < 0.6) crearChispa(capa, recorrido(Math.max(t - 0.06, 0)));
+      if (Math.random() < 0.12) crearNube(capa, ultimo);
+    }
 
     // Al final la cabeza "entra" al carrito
     const desvanecer = String(progreso > 0.88 ? (1 - progreso) / 0.12 : 1);
@@ -246,14 +317,14 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, alLlegar?: () 
     crearEfimero(capa, "dragon-onda", fin);
     crearEfimero(capa, "dragon-onda dragon-onda--retrasada", fin);
     for (let i = 0; i < 18; i++) crearChispa(capa, fin);
-    mostrarMasUno(capa, fin);
+    mostrarMasUno(capa, fin, vuelo.cantidad);
 
     // El botón "Mi pedido" se sacude con el impacto
-    destino.classList.remove("impacto");
-    void destino.offsetWidth; // truco para reiniciar la animación
-    destino.classList.add("impacto");
+    reiniciarClase(destino, "impacto");
 
-    alLlegar?.();
+    // El cielo queda libre para el próximo dragón
+    vueloActual = null;
+    for (const funcion of vuelo.alLlegar) funcion();
 
     for (const elemento of [cabeza, carga, cola, ...segmentos]) elemento.remove();
     // la capa se borra cuando terminan las chispas y ondas

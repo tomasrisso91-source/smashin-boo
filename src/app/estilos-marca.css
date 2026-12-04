@@ -724,6 +724,17 @@ body {
     opacity: 0.8;
     transform-origin: 50% 100%;
     animation: aura-pulso var(--ki-vel) ease-in-out infinite alternate;
+    /* el "respirar" lo hace la placa de video, sin redibujar el aura en cada cuadro */
+    will-change: transform;
+}
+
+/* Aura fuera de la pantalla: se congela (LlamasKi.tsx le pone esta clase).
+   Así el celular no gasta batería animando lo que nadie ve. */
+.ki__llamas.ki__llamas--quieta,
+.ki__llamas.ki__llamas--quieta::before,
+.ki__llamas.ki__llamas--quieta::after,
+.ki__llamas.ki__llamas--quieta i {
+    animation-play-state: paused;
 }
 
 /* Dos capas del aura: lágrima hueca de púas, translúcida como una sombra.
@@ -737,7 +748,8 @@ body {
         repeating-linear-gradient(94deg, rgba(255, 245, 210, 0.22) 0 0.6px, transparent 0.6px 2.6px),
         linear-gradient(to top, transparent 0%, var(--aura-color) 35%, var(--aura-claro) 100%);
     filter: blur(0.6px);
-    animation: aura-titileo calc(var(--ki-vel) / 2) steps(1) infinite;
+    /* fundido suave (antes era prendido/apagado, que cansaba la vista) */
+    animation: aura-titileo calc(var(--ki-vel) * 2) ease-in-out infinite;
 }
 
 .ki__llamas::before {
@@ -748,7 +760,7 @@ body {
 .ki__llamas::after {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M6 140 L5 112 L11 118 L7 90 L15 97 L12 68 L20 76 L19 50 L27 58 L29 32 L36 41 L41 14 L46 24 L50 4 L54 24 L59 14 L64 41 L71 32 L73 58 L81 50 L80 76 L88 68 L85 97 L93 90 L89 118 L95 112 L94 140 Z M30 140 L32 108 L37 84 L43 62 L50 48 L57 62 L63 84 L68 108 L70 140 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M6 140 L5 112 L11 118 L7 90 L15 97 L12 68 L20 76 L19 50 L27 58 L29 32 L36 41 L41 14 L46 24 L50 4 L54 24 L59 14 L64 41 L71 32 L73 58 L81 50 L80 76 L88 68 L85 97 L93 90 L89 118 L95 112 L94 140 Z M30 140 L32 108 L37 84 L43 62 L50 48 L57 62 L63 84 L68 108 L70 140 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    animation-delay: calc(var(--ki-vel) / -4);
+    animation-delay: calc(var(--ki-vel) * -1);
 }
 
 /* Rayos eléctricos finos y azules (desde la Fase 2) */
@@ -765,19 +777,19 @@ body {
 .ki__llamas i:nth-child(1) {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter' stroke-linecap='round' d='M14 128 L24 112 L17 106 L30 88 L23 82 L36 64 L31 57 L44 40 M30 88 L40 92 L46 86'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter' stroke-linecap='round' d='M14 128 L24 112 L17 106 L30 88 L23 82 L36 64 L31 57 L44 40 M30 88 L40 92 L46 86'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    animation: rayo 1.4s steps(1) infinite;
+    animation: rayo 1.4s linear infinite;
 }
 
 .ki__llamas i:nth-child(2) {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter' stroke-linecap='round' d='M86 130 L75 114 L83 104 L70 90 L77 82 L63 66 L68 58 L56 44 M70 90 L60 94 L56 102'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter' stroke-linecap='round' d='M86 130 L75 114 L83 104 L70 90 L77 82 L63 66 L68 58 L56 44 M70 90 L60 94 L56 102'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    animation: rayo 1.7s steps(1) infinite -0.6s;
+    animation: rayo 1.7s linear infinite -0.6s;
 }
 
 .ki__llamas i:nth-child(3) {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter' stroke-linecap='round' d='M22 66 L34 62 L30 54 L46 52 L42 44 L58 43 L54 35 L70 30 M58 43 L66 50 L76 48'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='miter' stroke-linecap='round' d='M22 66 L34 62 L30 54 L46 52 L42 44 L58 43 L54 35 L70 30 M58 43 L66 50 L76 48'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    animation: rayo 1.2s steps(1) infinite -0.3s;
+    animation: rayo 1.2s linear infinite -0.3s;
 }
 
 /* Fase 1: sombra dorada tenue */
@@ -847,19 +859,19 @@ body {
     to { transform: scale(1.02, 1.04); }
 }
 
-/* las dos capas se turnan */
+/* las dos capas se turnan (desfasadas, una sube mientras la otra baja) */
 @keyframes aura-titileo {
-    0% { opacity: 1; }
-    50% { opacity: 0.45; }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
 }
 
-/* los rayos aparecen un instante y se apagan */
+/* los rayos aparecen un instante y se apagan (con un fundido muy corto) */
 @keyframes rayo {
-    0% { opacity: 0; }
+    0%, 4% { opacity: 0; }
     10% { opacity: 1; }
-    15% { opacity: 0; }
+    17%, 38% { opacity: 0; }
     44% { opacity: 0.9; }
-    48% { opacity: 0; }
+    50%, 100% { opacity: 0; }
 }
 
 /* destello de energía de la fase 3 */
@@ -1110,6 +1122,27 @@ body {
     animation: impacto 0.6s ease;
 }
 
+/* "Reducir movimiento": en vez del dragón, un "+N" quieto y un brillo en "Mi pedido" */
+.dragon-mas-uno--quieto {
+    transform: translate(-50%, -160%);
+    animation: mas-uno-quieto 1.4s ease-out forwards;
+}
+
+.nav .nav__carrito.confirmado {
+    animation: confirmado 1.4s ease-out;
+}
+
+@keyframes mas-uno-quieto {
+    0% { opacity: 0; }
+    15%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes confirmado {
+    0%, 100% { box-shadow: none; }
+    20%, 60% { box-shadow: 0 0 0 2px var(--neon-ki), 0 0 18px var(--neon-ki); }
+}
+
 @keyframes melena {
     from { scale: 1 0.85; }
     to { scale: 1.1 1.1; }
@@ -1317,6 +1350,13 @@ body {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+
+    /* excepción: la confirmación de "agregado" solo cambia el brillo (no se mueve),
+       así que se deja durar lo suficiente para verla */
+    .dragon-mas-uno--quieto,
+    .nav .nav__carrito.confirmado {
+        animation-duration: 1.4s !important;
     }
 }
 

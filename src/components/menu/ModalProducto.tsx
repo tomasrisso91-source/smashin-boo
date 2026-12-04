@@ -71,7 +71,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
       })),
     });
     cerrar();
-    lanzarDragon(origen, producto.imagen);
+    lanzarDragon(origen, producto.imagen, { cantidad });
   }
 
   return (
