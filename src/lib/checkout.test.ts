@@ -2,7 +2,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { agregarLinea } from "@/lib/carrito";
-import { calcularEnvio, DATOS_INICIALES, leerMonto, validarPedido, type DatosPedido } from "@/lib/checkout";
+import {
+  calcularEnvio,
+  DATOS_INICIALES,
+  leerMonto,
+  mensajeComprobante,
+  telefonoParaMostrar,
+  validarPedido,
+  type DatosPedido,
+} from "@/lib/checkout";
 
 const CARRITO = agregarLinea([], {
   productoId: "gohan",
@@ -71,4 +79,16 @@ test("con el local cerrado no se puede pedir 'para ya', pero sí programar", () 
 test("carrito vacío: error", () => {
   const datos = { ...DATOS_INICIALES, nombre: "Ana", telefono: "2273421475", direccion: "San Martín 123" };
   assert.ok(validarPedido(datos, { carrito: [], total: 0, abierto: true, horariosDisponibles: [] }).carrito);
+});
+
+test("teléfono del local para mostrar: sin 54 ni 9", () => {
+  assert.equal(telefonoParaMostrar("542273421475"), "2273421475");
+  assert.equal(telefonoParaMostrar("5492273421475"), "2273421475");
+  assert.equal(telefonoParaMostrar("2273421475"), "2273421475");
+});
+
+test("mensaje del comprobante: número de pedido y monto", () => {
+  const mensaje = mensajeComprobante(2760, 26000);
+  assert.ok(mensaje.includes("#2760"));
+  assert.ok(mensaje.includes("26.000"));
 });

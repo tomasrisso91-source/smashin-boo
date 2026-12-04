@@ -143,6 +143,18 @@
   }
 }
 
+/* Barras de desplazamiento con los colores de la marca (en vez de la gris de Windows).
+   scrollbar-color se hereda: con ponerlo en la raíz alcanza para toda la página,
+   incluidas las listas que se desplazan por dentro (menú lateral del admin, tablas…).
+   Primer color = la barrita que se arrastra; segundo = el carril (transparente). */
+:root {
+  scrollbar-color: rgb(255 197 49 / 0.4) rgb(255 255 255 / 0.04);
+}
+/* Las listas de adentro, finitas, para que no se coman espacio. */
+:where(main, aside, nav, dialog) :where(*) {
+  scrollbar-width: thin;
+}
+
 /* Foco visible con teclado en todo el sitio (no aparece al tocar con el dedo o el mouse). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-ki);

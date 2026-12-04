@@ -3,7 +3,7 @@
 import { Banknote, Bike, CircleCheck, Clock, CreditCard, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition, type SubmitEvent } from "react";
+import { useState, useTransition, type ReactNode, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { usePausaCocina } from "@/components/menu/usePausaCocina";
@@ -24,6 +24,7 @@ import type { ConfigLocal } from "@/lib/configuracion";
 import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
 import { CampoTexto } from "./CampoTexto";
+import { DatosTransferencia } from "./DatosTransferencia";
 import { OpcionTarjeta } from "./OpcionTarjeta";
 import { useMinutosAhora } from "./useMinutosAhora";
 
@@ -36,7 +37,14 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const minutosAhora = useMinutosAhora();
   const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
   const [errores, setErrores] = useState<ErroresPedido>({});
-  const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string; link: string | null } | null>(null);
+  const [pedidoCreado, setPedidoCreado] = useState<{
+    numero: number;
+    mensaje: string;
+    link: string | null;
+    /** Para mostrar el alias y el monto si paga por transferencia. */
+    pago: DatosPedido["pago"];
+    total: number;
+  } | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   /** Si el servidor avisó que el total cambió (precio o envío actualizado): el que vio el cliente y el real. */
   const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
@@ -53,6 +61,16 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         mensaje={pedidoCreado.mensaje}
         whatsapp={config.whatsapp}
         link={pedidoCreado.link}
+        transferencia={
+          pedidoCreado.pago === "transferencia" ? (
+            <DatosTransferencia
+              alias={config.aliasTransferencia}
+              total={pedidoCreado.total}
+              whatsapp={config.whatsapp}
+              numero={pedidoCreado.numero}
+            />
+          ) : null
+        }
       />
     );
   }
@@ -129,6 +147,8 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
             numero: resultado.numero,
             mensaje: resultado.mensajeWhatsApp,
             link: resultado.linkSeguimiento,
+            pago: datosFinales.pago,
+            total, // si el total hubiera cambiado, el servidor no guardaba el pedido: es el real
           });
           sonarConfirmado();
           vaciar();
@@ -382,11 +402,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           />
         )}
         {datos.pago === "transferencia" && (
-          <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-texto-suave">
-            {config.aliasTransferencia
-              ? `Transferí ${formatearPrecio(total)} al alias ${config.aliasTransferencia} y mandanos el comprobante por WhatsApp.`
-              : "Cuando recibamos tu pedido te pasamos el alias por WhatsApp. Después mandanos el comprobante."}
-          </p>
+          <DatosTransferencia alias={config.aliasTransferencia} total={total} whatsapp={config.whatsapp} />
         )}
       </fieldset>
 
@@ -443,12 +459,15 @@ function PedidoEnviado({
   mensaje,
   whatsapp,
   link,
+  transferencia,
 }: {
   numero: number;
   mensaje: string;
   whatsapp: string;
   /** Página de seguimiento (null si la base todavía no tiene el código). */
   link: string | null;
+  /** Alias, monto y botón del comprobante (solo si paga por transferencia). */
+  transferencia: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
@@ -474,6 +493,7 @@ function PedidoEnviado({
       >
         <MessageCircle size={20} aria-hidden /> Avisar por WhatsApp
       </a>
+      {transferencia}
       {link && (
         <a
           href={link}

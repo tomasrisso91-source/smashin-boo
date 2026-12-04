@@ -210,3 +210,16 @@ export function armarMensajeWhatsApp(
 export function linkWhatsApp(mensaje: string, whatsapp: string): string {
   return `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}`;
 }
+
+/**
+ * El WhatsApp del local como lo escribe una persona: sin el 54 del país ni el 9 de celular.
+ * "542273421475" -> "2273421475"; "5492273421475" -> "2273421475".
+ */
+export function telefonoParaMostrar(whatsapp: string): string {
+  return whatsapp.replace(/^54/, "").replace(/^9(?=\d{10}$)/, "");
+}
+
+/** Mensaje ya escrito para mandar el comprobante de la transferencia por WhatsApp. */
+export function mensajeComprobante(numero: number, total: number): string {
+  return `¡Hola! Te mando el comprobante de la transferencia del pedido #${numero} (${formatearPrecio(total)}).`;
+}
