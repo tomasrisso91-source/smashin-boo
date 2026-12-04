@@ -130,6 +130,13 @@ el dueño decide qué arreglar; recién ahí se cambia código.
 ## Bloque 5: etapa 4 (cobros)
 
 - [ ] **14. MercadoPago**: `mp-integrate` para armarlo, `mp-test-setup` para probar, `mp-webhooks` para confirmar pagos de forma segura y `mp-review` para la revisión final.
+  - Diagnóstico hecho (4/12/2026). **Se hace después del piloto** (decisión del dueño): el piloto arranca con efectivo y transferencia.
+  - Producto: **Checkout Pro**, con la librería oficial `mercadopago` (sin instalar todavía) y la Preferences API. El cliente paga en la página de MercadoPago y vuelve a la tienda. La base y el cierre del día ya aceptan `pago = "mercadopago"`; hoy `lib/checkout.ts` lo frena.
+  - Decisiones del dueño:
+    - **Cocina:** el pedido queda "esperando pago" y la cocina no lo ve. Aparece con sonido recién cuando MercadoPago confirma el pago. Si en 30 minutos no se pagó, se cancela solo.
+    - **Devolución:** automática al cancelar un pedido pagado, mediante la API de MercadoPago. Al armarlo, pedir confirmación en la cocina ("Esto le devuelve $X al cliente") y dejarlo anotado en 🕵 Registro, para que un toque equivocado no devuelva plata.
+  - Cómo se arma: crear el pedido con el total recalculado en el servidor, crear la preferencia con `external_reference` = número de pedido, usar `init_point` (nunca `sandbox_init_point`) y poner `auto_return` solo con una dirección pública https. El aviso de pago (webhook) tiene que validar la firma `x-signature`, volver a consultar el pago en MercadoPago y no procesar dos veces el mismo aviso. Recién entonces se marca `pagado`.
+  - Para tener en cuenta: el webhook necesita el sitio publicado (punto 13). La comisión ronda el 6,29% + IVA con la plata al instante y el 1,49% + IVA a 35 días (dato de una calculadora independiente: verificarlo en MercadoPago). El plazo se elige en la cuenta de MercadoPago. La aplicación y las llaves las crea y carga el dueño.
 
 ## Extra opcional
 
