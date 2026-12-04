@@ -12,10 +12,12 @@ import {
   PackageCheck,
   Phone,
   UserRound,
+  WifiOff,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { avanzarPedido, salir } from "@/app/reparto/acciones";
+import { useEnLinea } from "@/components/ui/useEnLinea";
 import { LOCAL } from "@/data/local";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
@@ -36,6 +38,7 @@ const SEGUNDOS_ACTUALIZAR = 20;
 export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosReparto }) {
   const router = useRouter();
   const [cerrando, iniciarCierre] = useTransition();
+  const enLinea = useEnLinea();
 
   // Pide los datos nuevos al servidor cada tanto y al volver a la app.
   useEffect(() => {
@@ -45,9 +48,12 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
       if (document.visibilityState === "visible") actualizar();
     };
     document.addEventListener("visibilitychange", alVolver);
+    // Al volver la señal, actualiza enseguida.
+    window.addEventListener("online", actualizar);
     return () => {
       window.clearInterval(intervalo);
       document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("online", actualizar);
     };
   }, [router]);
 
@@ -71,6 +77,16 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
         </button>
       </header>
 
+      {!enLinea && (
+        <div role="alert" className="flex items-center gap-3 rounded-xl bg-rosa px-4 py-3 text-fondo">
+          <WifiOff size={28} className="shrink-0" aria-hidden />
+          <p className="font-semibold">
+            Sin señal: lo que ves puede estar desactualizado y los botones no van a funcionar. Cuando vuelva, se actualiza
+            solo.
+          </p>
+        </div>
+      )}
+
       {datos.pendientes.length === 0 ? (
         <div className="panel flex flex-col items-center gap-2 px-4 py-10 text-center text-texto-suave">
           <PackageCheck size={32} className="text-ki/60" />
@@ -92,8 +108,14 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
   function hacer(accion: "salir" | "entregar") {
     setError(null);
     iniciar(async () => {
-      const resultado = await avanzarPedido(pedido.id, accion);
-      if (!resultado.ok) setError(resultado.mensaje);
+      // Sin señal, la llamada al servidor no llega y tira un error: se avisa acá mismo
+      // (si no, saltaría la página de error general y el repartidor no sabría qué pasó).
+      try {
+        const resultado = await avanzarPedido(pedido.id, accion);
+        if (!resultado.ok) setError(resultado.mensaje);
+      } catch {
+        setError("No se pudo guardar: parece que no hay señal. Probá de nuevo en un momento.");
+      }
     });
   }
 

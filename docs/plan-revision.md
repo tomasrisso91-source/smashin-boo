@@ -118,6 +118,22 @@ el dueño decide qué arreglar; recién ahí se cambia código.
 ## Bloque 3: operación interna (cocina, reparto, admin)
 
 - [ ] **9. Crítica de pantallas con la guía de fast food** (`design-critique`): toques necesarios, colores según demora, botones grandes, qué pasa si se corta internet.
+  - Crítica hecha el 4/12/2026. Ya cumplía: estaciones, resumen "A preparar ahora", semáforo, tachado por producto, "Aceptar e imprimir" en un toque, modo Práctica. Toques por pedido: 7 en delivery y 5 en retiro.
+  - ✅ Arreglado:
+    - Cartel rosa a todo el ancho en la cocina cuando no hay internet o fallan las cargas, con "lo que ves es de hace X min". Al volver la conexión, recarga sola.
+    - En el reparto: cartel "Sin señal" y un mensaje claro si falla "Salgo" o "Entregado" (antes saltaba la página de error).
+    - Semáforo visible de lejos: la tarjeta se tiñe (amarilla o rosa) y el reloj es más grande.
+    - "Cancelar" quedó solo a la izquierda, separado de "Comanda" y "Volver", y los tres miden 48 px.
+  - Pendiente (el dueño eligió no hacerlo por ahora):
+    - que la comanda no salga dos veces si falla guardar "Aceptar";
+    - "Pagado/Sin pagar" de 44 px;
+    - repartidor con botones grandes;
+    - "¿Cobrado?" al tocar "Lo retiraron";
+    - número de pedido y "Sin…" más grandes;
+    - Chrome con impresión sin diálogo (`--kiosk-printing`);
+    - minutos del semáforo editables en /admin;
+    - botones secundarios de 44 px.
+  - Más adelante: una vista con solo los productos de cada estación y una pantalla de turnos para el salón.
 - [ ] **10. Gráficos de métricas y costos** (`dataviz`).
 - [ ] **11. Primer uso del personal** (`onboarding-cro`): guía corta para el cocinero o repartidor nuevo y, más adelante, un "modo práctica" que no afecte stock ni pedidos reales.
 

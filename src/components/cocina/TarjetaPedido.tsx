@@ -48,6 +48,13 @@ const COLOR_BORDE: Record<ColorSemaforo, string> = {
   rojo: "border-l-rosa",
   neutro: "border-l-ki/20",
 };
+/** Fondo teñido de toda la tarjeta: el semáforo se ve de lejos, no solo en el borde. */
+const COLOR_FONDO: Record<ColorSemaforo, string> = {
+  verde: "bg-fondo",
+  amarillo: "bg-ki/12",
+  rojo: "bg-rosa/20",
+  neutro: "bg-fondo",
+};
 const COLOR_RELOJ: Record<ColorSemaforo, string> = {
   verde: "bg-green-500/20 text-green-300",
   amarillo: "bg-ki/20 text-ki",
@@ -106,9 +113,9 @@ export function TarjetaPedido({
 
   return (
     <article
-      className={`flex flex-col gap-3 rounded-xl border border-l-[6px] bg-fondo p-4 ${
+      className={`flex flex-col gap-3 rounded-xl border border-l-[6px] p-4 ${
         pedido.estado === "nuevo" ? "border-ki shadow-brillo-ki" : "border-white/10"
-      } ${COLOR_BORDE[semaforo?.color ?? "neutro"]}`}
+      } ${COLOR_BORDE[semaforo?.color ?? "neutro"]} ${COLOR_FONDO[semaforo?.color ?? "neutro"]}`}
     >
       {/* Encabezado */}
       <div className="flex flex-wrap items-center gap-2">
@@ -133,8 +140,8 @@ export function TarjetaPedido({
           </span>
         )}
         {semaforo && (
-          <span className={`chip ml-auto text-sm font-bold tabular-nums ${COLOR_RELOJ[semaforo.color]}`}>
-            <Timer size={15} /> {semaforo.texto}
+          <span className={`chip ml-auto px-3 py-1 text-lg font-black tabular-nums ${COLOR_RELOJ[semaforo.color]}`}>
+            <Timer size={20} /> {semaforo.texto}
           </span>
         )}
       </div>
@@ -283,7 +290,7 @@ export function TarjetaPedido({
             type="button"
             onClick={avanzar}
             disabled={sinProductos}
-            className={`boton boton-principal min-h-12 basis-full font-titulos text-base ${
+            className={`boton boton-principal min-h-12 basis-full whitespace-normal font-titulos text-base ${
               todoHecho ? "animate-pulse ring-4 ring-green-400" : ""
             }`}
           >
@@ -291,11 +298,23 @@ export function TarjetaPedido({
             {sinProductos ? "Esperando los productos…" : textoAvanzar(pedido)}
           </button>
         )}
+        {/* Cancelar va solo a la izquierda, separado de "Volver" y "Comanda": así un toque
+            apurado no abre la cancelación por error. Todo a 48 px para manos ocupadas. */}
+        <button
+          type="button"
+          onClick={() => setCancelando(true)}
+          aria-expanded={cancelando}
+          className="boton boton-peligro min-h-12 w-12 p-0"
+          title="Cancelar pedido"
+          aria-label="Cancelar pedido"
+        >
+          <X size={20} />
+        </button>
         <button
           type="button"
           onClick={onImprimir}
           disabled={sinProductos}
-          className="boton boton-borde flex-1"
+          className="boton boton-borde ml-4 min-h-12 min-w-0 flex-1 basis-0 px-2"
           title="Imprimir comanda"
         >
           <Printer size={18} /> Comanda
@@ -304,23 +323,13 @@ export function TarjetaPedido({
           <button
             type="button"
             onClick={() => onCambiar({ estado: anterior })}
-            className="boton boton-borde boton-icono"
+            className="boton boton-borde min-h-12 w-12 p-0"
             title="Volver al paso anterior"
             aria-label="Volver al paso anterior"
           >
             <Undo2 size={18} />
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setCancelando(true)}
-          aria-expanded={cancelando}
-          className="boton boton-peligro boton-icono"
-          title="Cancelar pedido"
-          aria-label="Cancelar pedido"
-        >
-          <X size={18} />
-        </button>
       </div>
 
       {/* Al cancelar se elige el motivo (sirve para las métricas). */}

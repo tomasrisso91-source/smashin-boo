@@ -13,11 +13,13 @@ import {
   Printer,
   Settings,
   Undo2,
+  WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useEnLinea } from "@/components/ui/useEnLinea";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import {
   baseGuardaTachados,
@@ -97,6 +99,9 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
   const [cargado, setCargado] = useState(false);
   const [conexion, setConexion] = useState<Conexion>("conectando");
   const [error, setError] = useState<string | null>(null);
+  /** Cuándo se cargaron bien los pedidos por última vez (para decir "lo que ves es de hace X min"). */
+  const [ultimaCarga, setUltimaCarga] = useState<number | null>(null);
+  const enLinea = useEnLinea();
   /** Error al guardar un cambio: queda a la vista hasta que la cocina lo cierra o el siguiente cambio sale bien. */
   const [errorCambio, setErrorCambio] = useState<string | null>(null);
   const [sonidoActivo, setSonidoActivo] = useState(false);
@@ -170,6 +175,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       }
       conocidos.current = new Set(lista.map((p) => p.id));
       setError(null);
+      setUltimaCarga(Date.now());
       setPedidos(lista);
       setCargado(true);
       // Si la base ya guarda los tachados, mandan los de la base (son los de todas las tablets).
@@ -202,6 +208,9 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       if (document.visibilityState === "visible") programarRecarga(0);
     };
     document.addEventListener("visibilitychange", alVolver);
+    // Al volver internet, recarga enseguida (sin esperar los 30 s).
+    const alVolverInternet = () => programarRecarga(0);
+    window.addEventListener("online", alVolverInternet);
     programarRecarga(0);
 
     return () => {
@@ -209,6 +218,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       window.clearTimeout(temporizador);
       window.clearInterval(respaldo);
       document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("online", alVolverInternet);
       void supabase.removeChannel(canal);
     };
   }, []);
@@ -601,10 +611,8 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
         />
       )}
 
-      {error && (
-        <p role="alert" className="mx-4 mt-4 rounded-lg border border-rosa/60 bg-rosa/10 px-4 py-3 text-rosa">
-          {error}
-        </p>
+      {(!enLinea || error) && (
+        <AvisoSinConexion enLinea={enLinea} ultimaCarga={ultimaCarga} minutoActual={minutoActual} />
       )}
       {errorCambio && (
         <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-rosa/60 bg-rosa/10 px-4 py-3 text-rosa">
@@ -743,6 +751,42 @@ function ResumenProduccion({
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * Cartel grande, a todo el ancho, para que se vea de lejos: sin internet la cocina
+ * deja de recibir pedidos nuevos y no tiene que pasar desapercibido.
+ */
+function AvisoSinConexion({
+  enLinea,
+  ultimaCarga,
+  minutoActual,
+}: {
+  enLinea: boolean;
+  ultimaCarga: number | null;
+  minutoActual: number | null;
+}) {
+  let antiguedad = "Todavía no se pudieron cargar los pedidos.";
+  if (ultimaCarga !== null && minutoActual !== null) {
+    const minutos = Math.max(0, minutoActual - Math.floor(ultimaCarga / 60_000));
+    antiguedad =
+      minutos === 0
+        ? "Lo que ves es de hace menos de un minuto."
+        : `Lo que ves es de hace ${minutos} min: puede haber pedidos nuevos que no aparecen.`;
+  }
+  return (
+    <div role="alert" className="flex items-center gap-4 bg-rosa px-5 py-4 text-fondo">
+      <WifiOff size={36} className="shrink-0" aria-hidden />
+      <div>
+        <p className="font-titulos text-xl font-black">
+          {enLinea ? "No se pueden cargar los pedidos" : "Sin internet"}
+        </p>
+        <p className="font-semibold">
+          {antiguedad} Se reintenta solo; si sigue, revisá el wifi.
+        </p>
+      </div>
+    </div>
   );
 }
 
