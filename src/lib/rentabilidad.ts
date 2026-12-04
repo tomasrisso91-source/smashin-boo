@@ -86,8 +86,10 @@ export function resultadoDelMes(fila: MesRentabilidad): ResultadoMes {
 
 /**
  * Si el mes sigue al mismo ritmo, ¿cómo termina?
- * Lo que depende de las ventas se estira a todo el mes; los gastos fijos no
- * (ya están cargados completos). null si todavía no terminó ninguna noche.
+ * Lo que depende de las ventas (ventas, mercadería, mermas) se estira a todo el mes.
+ * Los gastos NO se estiran: los fijos ya están cargados completos y los variables
+ * se suelen cargar como una factura por mes (publicidad, pago a repartidores).
+ * null si todavía no terminó ninguna noche.
  * @param nochesTerminadas días del mes que ya pasaron (sin contar la noche de hoy)
  */
 export function proyectarMes(fila: MesRentabilidad, nochesTerminadas: number): MesRentabilidad | null {
@@ -107,7 +109,6 @@ export function proyectarMes(fila: MesRentabilidad, nochesTerminadas: number): M
     mermas: estirar(fila.mermas),
     diferencias: estirar(fila.diferencias),
     compras: estirar(fila.compras),
-    gastosVariables: estirar(fila.gastosVariables),
   };
 }
 

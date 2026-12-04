@@ -727,9 +727,12 @@ async function cargarGastos() {
   }
   if (meses.size === 0) fallar("No hay pedidos de prueba: cargalos primero con: ... datos-prueba.mts pedidos");
 
+  // El mes en curso solo lleva los fijos (los variables se pagan a fin de mes).
+  const mesEnCurso = new Date(Date.now() - 9 * 3600 * 1000).toISOString().slice(0, 7);
   const filas = [];
   for (const mes of [...meses].sort()) {
     for (const g of GASTOS_DEL_MES) {
+      if (mes === mesEnCurso && g.tipo === "variable") continue;
       const variacion = g.variacion ? 1 + (azar() * 2 - 1) * g.variacion : 1;
       filas.push({
         fecha: `${mes}-${String(g.dia).padStart(2, "0")}`,
@@ -741,7 +744,7 @@ async function cargarGastos() {
       });
     }
     // Un arreglo de vez en cuando
-    if (azar() < 0.6) {
+    if (mes !== mesEnCurso && azar() < 0.6) {
       filas.push({ fecha: `${mes}-14`, categoria: "mantenimiento", tipo: "variable", descripcion: "Arreglo de la plancha", monto: 95000, es_prueba: true });
     }
   }

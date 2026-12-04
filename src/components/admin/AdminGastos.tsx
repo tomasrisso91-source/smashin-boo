@@ -136,9 +136,17 @@ export function AdminGastos() {
   const nochesTerminadas = Number(jornadaDe(new Date()).slice(8, 10)) - 1;
   const proyeccion = enCurso && fila ? proyectarMes(fila, nochesTerminadas) : null;
   const resultadoProyectado = proyeccion ? resultadoDelMes(proyeccion) : null;
-  const base = resultadoProyectado ?? resultado;
-  const nochesPorMes = proyeccion?.noches ?? fila?.noches ?? 0;
+  // Punto de equilibrio: en el mes en curso todavía faltan gastos variables y noches,
+  // así que se calcula con el último mes completo (si tuvo ventas).
+  const usaMesAnterior = enCurso && !!anterior && anterior.ventas > 0;
+  const base = usaMesAnterior ? anterior : resultado;
+  const nochesPorMes = (usaMesAnterior ? filaAnterior?.noches : fila?.noches) ?? 0;
   const equilibrio = base ? puntoDeEquilibrio(base, nochesPorMes) : null;
+  // Para la barra: lo que se vende (o se proyecta vender) este mes.
+  const ventasDelMes = resultadoProyectado?.ventas ?? resultado?.ventas ?? 0;
+  const textoEquilibrio = usaMesAnterior
+    ? ` Calculado con los números de ${nombreMes(sumarMeses(mes, -1))}, el último mes completo.`
+    : "";
   const hayPrueba = datos.gastos.some((g) => g.esPrueba);
   const hoy = hoyArgentina();
 
@@ -186,14 +194,18 @@ export function AdminGastos() {
               textoComparacion="vs. el mes anterior"
             />
             <Indicador
-              titulo="Ganancia"
-              valor={formatearPrecio(resultado.ganancia)}
+              titulo={resultado.ganancia >= 0 ? "Ganancia" : "Pérdida"}
+              valor={formatearPrecio(Math.abs(resultado.ganancia))}
               cambio={anterior && !enCurso && anterior.ganancia > 0 ? variacion(resultado.ganancia, anterior.ganancia) : undefined}
               textoComparacion="vs. el mes anterior"
             />
             <Indicador
               titulo="Te queda de cada $100"
-              valor={resultado.margenGanancia === null ? "—" : `$ ${Math.round(resultado.margenGanancia * 100)}`}
+              valor={
+                resultado.margenGanancia === null || resultado.margenGanancia < 0
+                  ? "—"
+                  : `$ ${Math.round(resultado.margenGanancia * 100)}`
+              }
             />
             <Indicador
               titulo="Mercadería usada"
@@ -208,7 +220,7 @@ export function AdminGastos() {
               <b className={resultadoProyectado.ganancia >= 0 ? "text-green-300" : "text-rosa"}>
                 {formatearPrecio(Math.abs(resultadoProyectado.ganancia))}
               </b>
-              . <span className="text-texto-suave">(Los gastos fijos del mes ya están contados completos.)</span>
+              . <span className="text-texto-suave">(Los gastos no se estiran: se cuentan los que ya cargaste este mes.)</span>
             </p>
           )}
 
@@ -217,7 +229,7 @@ export function AdminGastos() {
           {equilibrio && base && (
             <Seccion
               titulo="Punto de equilibrio"
-              ayuda="Cuánto hay que vender por mes para pagar todos los gastos fijos (ni ganar ni perder)."
+              ayuda={`Cuánto hay que vender por mes para pagar todos los gastos fijos (ni ganar ni perder).${textoEquilibrio}`}
             >
               <p>
                 Necesitás vender <b>{formatearPrecio(equilibrio.ventas)}</b> por mes: unos <b>{equilibrio.pedidos} pedidos</b>
@@ -229,7 +241,7 @@ export function AdminGastos() {
                 )}
                 .
               </p>
-              <BarraAvance actual={base.ventas} meta={equilibrio.ventas} enCurso={enCurso} />
+              <BarraAvance actual={ventasDelMes} meta={equilibrio.ventas} enCurso={enCurso} />
               <p className="text-sm text-texto-suave">
                 De cada $ 100 que vendés, $ {Math.round(equilibrio.contribucion * 100)} quedan para pagar los gastos fijos (el resto se
                 va en mercadería y gastos variables). Con ticket promedio de {formatearPrecio(base.ticketPromedio)}.
