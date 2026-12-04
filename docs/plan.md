@@ -141,6 +141,7 @@ Decisiones del dueño:
 - [x] Cambiar estado, deshacer, cancelar y marcar pagado
 - [x] Comanda para impresora térmica de rollo (80 o 58 mm), con largo justo; también A4
 - [x] Probado con la impresora térmica de 80 mm
+- [x] Mejoras según la guía de buenas prácticas: semáforo de demora, tachar productos, botón grande con freno de doble toque, estaciones (`0011_estaciones.sql`) y resumen "A preparar ahora"
 
 ## Pendientes de definir
 

@@ -90,6 +90,7 @@ src/
     fotos.ts            achicar y convertir fotos antes de subirlas
     horarios.ts         abierto/cerrado y horarios para programar
     pedidos-cocina.ts   estados del pedido y datos para el panel de cocina
+    cocina.ts           semáforo de demora, estaciones y resumen de producción de la cocina
     formatos-impresion.ts  formatos de papel de la comanda (rollo 80/58 mm, A4)
     supabase/           conexiones a la base (servidor.ts y navegador.ts)
     reparto/            sesión con PIN (cookie) y datos del repartidor (solo servidor)

@@ -4,6 +4,8 @@ export type EstadoPedido = "nuevo" | "en_preparacion" | "listo" | "en_camino" | 
 
 export interface ItemCocina {
   id: number;
+  /** null si el producto se borró del menú después del pedido. */
+  productoId: string | null;
   nombre: string;
   cantidad: number;
   precioUnitario: number;
@@ -167,6 +169,7 @@ export function linkMapa(direccion: string, localidad: string): string {
 
 interface FilaItem {
   id: number;
+  producto_id?: string | null;
   nombre: string;
   cantidad: number;
   precio_unitario: number;
@@ -220,6 +223,7 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
       .sort((a, b) => a.id - b.id)
       .map((item) => ({
         id: item.id,
+        productoId: item.producto_id ?? null,
         nombre: item.nombre,
         cantidad: item.cantidad,
         precioUnitario: item.precio_unitario,

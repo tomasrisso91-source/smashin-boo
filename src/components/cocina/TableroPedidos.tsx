@@ -4,6 +4,17 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
+import {
+  claveItem,
+  ESTACIONES,
+  estacionPorDefecto,
+  limpiarHechos,
+  resumenProduccion,
+  semaforo,
+  type Estacion,
+  type LineaProduccion,
+} from "@/lib/cocina";
+import { minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { formatearPrecio } from "@/lib/formato";
 import { FORMATOS_IMPRESION, tamanoPagina } from "@/lib/formatos-impresion";
 import {
@@ -11,6 +22,7 @@ import {
   desdeFila,
   ESTADOS_ACTIVOS,
   estadoAnterior,
+  minutosDesde,
   NOMBRE_ESTADO,
   type CambiosPedido,
   type FilaPedido,
@@ -36,6 +48,19 @@ type Conexion = "conectando" | "en-vivo" | "sin-conexion";
 
 const HORAS_TERMINADOS = 12;
 const SEGUNDOS_RECORDATORIO = 20;
+/** Dos cambios de estado más seguidos que esto (de cualquier pedido) = doble toque: se ignora el segundo. */
+const MS_ENTRE_CAMBIOS = 1000;
+/** Claves del navegador: productos tachados y estación elegida en esta tablet. */
+const CLAVE_HECHOS = "smashing-cocina-hechos";
+const CLAVE_ESTACION = "smashing-cocina-estacion";
+
+/** true si hubo un cambio de estado hace menos de MS_ENTRE_CAMBIOS (y si no, anota este). */
+function esDobleToque(ultimo: { cuando: number }): boolean {
+  const ahora = Date.now();
+  if (ahora - ultimo.cuando < MS_ENTRE_CAMBIOS) return true;
+  ultimo.cuando = ahora;
+  return false;
+}
 
 interface Props {
   nombre: string;
@@ -55,9 +80,18 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   const [repartidores, setRepartidores] = useState<RepartidorCocina[]>([]);
   const [verRepartidores, setVerRepartidores] = useState(false);
 
+  /** Productos tachados ("ya está hecho"), como "pedido-línea". */
+  const [hechos, setHechos] = useState<Set<string>>(new Set());
+  /** Estación que mira esta tablet ("todas" = todo). */
+  const [estacionVista, setEstacionVista] = useState<Estacion | "todas">("todas");
+  /** producto → estación (sale de la categoría del producto). */
+  const [estacionPorProducto, setEstacionPorProducto] = useState<Map<string, Estacion>>(new Map());
+
   /** Ids de los pedidos ya vistos: para saber cuáles son nuevos y hacer sonar el aviso. */
   const conocidos = useRef<Set<number> | null>(null);
   const recargarRef = useRef<() => void>(() => {});
+  /** Cuándo fue el último cambio de estado (anti doble toque). */
+  const ultimoCambioEstado = useRef({ cuando: 0 });
 
   // ---------- carga + tiempo real ----------
   useEffect(() => {
@@ -130,6 +164,73 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
       void supabase.removeChannel(canal);
     };
   }, []);
+
+  // ---------- estaciones: en qué puesto se prepara cada producto ----------
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      const supabase = supabaseNavegador();
+      // "*" en categorías: funciona antes y después de correr 0011_estaciones.sql.
+      const [productos, categorias] = await Promise.all([
+        supabase.from("productos").select("id, categoria_id"),
+        supabase.from("categorias").select("*"),
+      ]);
+      if (!activo || !productos.data || !categorias.data) return;
+      const porCategoria = new Map(
+        (categorias.data as { id: string; estacion?: Estacion }[]).map((c) => [c.id, c.estacion ?? estacionPorDefecto(c.id)]),
+      );
+      setEstacionPorProducto(
+        new Map(
+          (productos.data as { id: string; categoria_id: string }[]).map((p) => [
+            p.id,
+            porCategoria.get(p.categoria_id) ?? estacionPorDefecto(p.categoria_id),
+          ]),
+        ),
+      );
+    }
+    void cargar();
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  // ---------- tachados y estación: se recuerdan en esta tablet ----------
+  useEffect(() => {
+    const espera = window.setTimeout(() => {
+      try {
+        const guardados = JSON.parse(localStorage.getItem(CLAVE_HECHOS) ?? "[]") as string[];
+        setHechos(new Set(guardados));
+        const estacion = localStorage.getItem(CLAVE_ESTACION);
+        if (estacion && (estacion === "todas" || ESTACIONES.some((e) => e.id === estacion))) {
+          setEstacionVista(estacion as Estacion | "todas");
+        }
+      } catch {
+        // Si el navegador no deja leer lo guardado, se empieza de cero.
+      }
+    }, 0);
+    return () => window.clearTimeout(espera);
+  }, []);
+
+  function tacharItem(pedidoId: number, itemId: number) {
+    setHechos((previos) => {
+      const nuevos = new Set(previos);
+      const clave = claveItem(pedidoId, itemId);
+      if (nuevos.has(clave)) nuevos.delete(clave);
+      else nuevos.add(clave);
+      // Se guardan solo los de pedidos que siguen en el tablero.
+      const limpios = limpiarHechos(
+        nuevos,
+        pedidos.filter((p) => ESTADOS_ACTIVOS.includes(p.estado)).map((p) => p.id),
+      );
+      localStorage.setItem(CLAVE_HECHOS, JSON.stringify([...limpios]));
+      return limpios;
+    });
+  }
+
+  function elegirEstacion(estacion: Estacion | "todas") {
+    setEstacionVista(estacion);
+    localStorage.setItem(CLAVE_ESTACION, estacion);
+  }
 
   // ---------- repartidores (para asignarlos a los pedidos) ----------
   const cargarRepartidoresRef = useRef<() => void>(() => {});
@@ -219,6 +320,10 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
 
   // ---------- acciones ----------
   async function cambiar(pedido: PedidoCocina, cambios: CambiosPedido) {
+    // Anti doble toque: la tarjeta salta a la columna siguiente al instante y la de abajo
+    // sube a su lugar, así que un segundo toque sin querer caería sobre OTRO pedido.
+    // Por eso se ignora cualquier cambio de estado durante 1 segundo después de otro.
+    if (cambios.estado !== undefined && esDobleToque(ultimoCambioEstado.current)) return;
     // Lo mostramos al instante; si falla, recargamos y vuelve a como estaba.
     setPedidos((lista) => lista.map((p) => (p.id === pedido.id ? { ...p, ...cambios } : p)));
     // En la base los nombres van con guion bajo.
@@ -251,6 +356,19 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
 
   const activos = pedidos.filter((p) => ESTADOS_ACTIVOS.includes(p.estado));
   const terminados = pedidos.filter((p) => !ESTADOS_ACTIVOS.includes(p.estado)).reverse();
+
+  // Semáforo de cada pedido (verde / amarillo / rojo) según la hora actual.
+  const minutosDelDia = minutoActual === null ? null : minutosDelDiaEnElLocal(new Date(minutoActual * 60_000));
+  const semaforos = new Map(
+    activos.map((p) => [
+      p.id,
+      minutoActual === null || minutosDelDia === null ? null : semaforo(p, minutosDesde(p.creadoEn, minutoActual), minutosDelDia),
+    ]),
+  );
+  // Dentro de cada columna, primero lo más urgente (el que está más cerca del rojo).
+  const porUrgencia = (a: PedidoCocina, b: PedidoCocina) =>
+    (semaforos.get(a.id)?.margen ?? 0) - (semaforos.get(b.id)?.margen ?? 0) || a.id - b.id;
+  const produccion = resumenProduccion(activos, estacionPorProducto, hechos, estacionVista);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -315,12 +433,20 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         </p>
       )}
 
+      {cargado && (
+        <ResumenProduccion
+          lineas={produccion}
+          estacion={estacionVista}
+          onElegirEstacion={elegirEstacion}
+        />
+      )}
+
       {!cargado ? (
         <p className="p-10 text-center text-texto-suave">Cargando pedidos…</p>
       ) : (
         <main className="grid flex-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNAS.map((columna) => {
-            const deLaColumna = activos.filter((p) => p.estado === columna.estado);
+            const deLaColumna = activos.filter((p) => p.estado === columna.estado).sort(porUrgencia);
             return (
               <section key={columna.estado} className="flex flex-col gap-3 rounded-xl bg-fondo-2/60 p-3">
                 <h2 className="flex items-center justify-between font-titulos font-bold">
@@ -332,8 +458,12 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
                   <TarjetaPedido
                     key={pedido.id}
                     pedido={pedido}
-                    minutoActual={minutoActual}
+                    semaforo={semaforos.get(pedido.id) ?? null}
                     repartidores={repartidores}
+                    hechos={hechos}
+                    onTachar={(itemId) => tacharItem(pedido.id, itemId)}
+                    estacionVista={estacionVista}
+                    estacionPorProducto={estacionPorProducto}
                     onCambiar={(cambios) => void cambiar(pedido, cambios)}
                     onImprimir={() => setAImprimir(pedido)}
                   />
@@ -383,6 +513,56 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
 
       {aImprimir && createPortal(<ComandaImpresion pedido={aImprimir} formato={formato} />, document.body)}
     </div>
+  );
+}
+
+/** "Qué hay que preparar ahora": unidades de los pedidos nuevos y en preparación, por estación. */
+function ResumenProduccion({
+  lineas,
+  estacion,
+  onElegirEstacion,
+}: {
+  lineas: LineaProduccion[];
+  estacion: Estacion | "todas";
+  onElegirEstacion: (estacion: Estacion | "todas") => void;
+}) {
+  const opciones: { id: Estacion | "todas"; texto: string }[] = [
+    { id: "todas", texto: "Todo" },
+    ...ESTACIONES.filter((e) => e.id !== "otros").map((e) => ({ id: e.id, texto: `${e.icono} ${e.titulo}` })),
+  ];
+  const total = lineas.reduce((suma, l) => suma + l.cantidad, 0);
+  return (
+    <section className="mx-4 mt-4 flex flex-col gap-2 rounded-xl border border-ki/25 bg-fondo-2/60 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-titulos font-bold">A preparar ahora{total > 0 ? ` (${total})` : ""}</h2>
+        <div className="ml-auto flex flex-wrap gap-1" role="group" aria-label="Estación">
+          {opciones.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => onElegirEstacion(o.id)}
+              aria-pressed={estacion === o.id}
+              className={`rounded-full px-3 py-1 text-sm ${
+                estacion === o.id ? "bg-ki font-semibold text-fondo" : "border border-ki/30 hover:bg-ki/10"
+              }`}
+            >
+              {o.texto}
+            </button>
+          ))}
+        </div>
+      </div>
+      {lineas.length === 0 ? (
+        <p className="text-sm text-texto-suave">Nada pendiente{estacion === "todas" ? "" : " en esta estación"}.</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {lineas.map((l) => (
+            <li key={l.nombre} className="rounded-lg bg-fondo px-3 py-1.5 text-lg">
+              <span className="font-titulos font-black text-ki">{l.cantidad}×</span> <span className="font-semibold">{l.nombre}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

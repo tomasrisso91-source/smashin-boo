@@ -118,6 +118,14 @@ npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # borra todo lo de
 
 Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
 
+## Usar el panel de cocina
+
+- **Colores:** verde = bien de tiempo; amarillo = apurarse; rojo (titila) = demorado. Un pedido sin aceptar se pone rojo a los 5 minutos. Los más urgentes van arriba en cada columna.
+- **Tachar:** en "En preparación", tocá cada producto cuando esté hecho. Cuando están todos, el botón "Está listo" se pone verde.
+- **A preparar ahora:** arriba se suma todo lo que hay que hacer (ej.: "3× Gohan"). Si una tablet es solo de la freidora, tocá **🍟 Freidora** y queda así.
+- **Cambiar los minutos de los colores:** están en `src/lib/cocina.ts` (`SEMAFORO`).
+- **Cambiar la estación de una categoría:** en el SQL Editor de Supabase, `update public.categorias set estacion = 'freidora' where id = 'papas';` (estaciones: plancha, freidora, bebidas, otros).
+
 ## Repartidores: agregar, cambiar PIN o dar de baja
 
 `/cocina` (usuario **admin**) → botón **🛵 Repartidores**:

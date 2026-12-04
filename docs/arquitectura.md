@@ -98,6 +98,15 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - Sonido: `lib/aviso-sonoro.ts` genera el "ding" (hay que tocar "Activar sonido" una vez, por reglas del navegador). Mientras haya pedidos sin aceptar, suena cada 20 s.
 - Comanda: "Aceptar e imprimir" abre la impresión de `ComandaImpresion`, pensada para **impresora térmica de rollo** (solo negro, una columna, letra grande). Antes de imprimir se mide el ticket y se arma el tamaño de página, así el rollo sale con el largo justo. `app/cocina/cocina.css` oculta todo lo demás.
 - Formatos de papel: `lib/formatos-impresion.ts` (rollo 80 mm, rollo 58 mm, A4). Se elige en el panel ("Papel") y queda guardado en esa computadora.
+- **Semáforo** (`lib/cocina.ts`, constante `SEMAFORO`): cada tarjeta tiene el borde y el reloj en verde, amarillo o rojo.
+  - Sin aceptar: amarillo a los 2 min, rojo a los 5.
+  - "Lo antes posible": amarillo a los 15 min, rojo a los 25 (desde que entró).
+  - Programado: amarillo cuando faltan 20 min para la hora pedida, rojo si ya pasó.
+  - En camino: sin color (ya salió de la cocina).
+  Dentro de cada columna, primero va el más cercano al rojo.
+- **Tachar productos:** en "En preparación" cada producto se toca para marcarlo hecho. Cuando están todos, el botón "Está listo" se resalta. Las marcas se guardan en el navegador de esa tablet (`localStorage`), así no se pierden al recargar.
+- **Anti doble toque:** al avanzar, la tarjeta salta de columna y la de abajo sube a su lugar. Para que un segundo toque sin querer no adelante otro pedido, se ignora cualquier cambio de estado durante 1 segundo después de otro.
+- **Estaciones** (`0011_estaciones.sql`, columna `categorias.estacion`: plancha, freidora, bebidas u otros). Arriba del tablero, "A preparar ahora" suma las unidades de los pedidos nuevos y en preparación (sin lo tachado). Con los botones de estación, cada tablet puede mirar solo lo suyo: lo de otras estaciones se ve apagado en las tarjetas. La estación elegida queda guardada en esa tablet. Si todavía no se corrió el SQL, se deduce por la categoría (papas → freidora, bebidas → bebidas, el resto → plancha).
 
 ## El reparto (`/reparto`)
 

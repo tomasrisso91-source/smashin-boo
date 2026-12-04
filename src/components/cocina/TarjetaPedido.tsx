@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
+import { claveItem, estacionDeItem, type ColorSemaforo, type Estacion, type Semaforo } from "@/lib/cocina";
 import { formatearHora } from "@/lib/horarios";
 import {
   estadoAnterior,
-  minutosDesde,
   MOTIVOS_CANCELACION,
   NOMBRE_PAGO,
   siguienteEstado,
@@ -17,24 +17,53 @@ import {
 } from "@/lib/pedidos-cocina";
 
 // Tarjeta de un pedido en el tablero de la cocina.
+//   - El borde izquierdo y el reloj cambian de color según la demora (semáforo, lib/cocina.ts).
+//   - En preparación, cada producto se toca para tacharlo cuando está hecho.
+//   - Si la tablet mira una estación (ej.: Freidora), lo de otras estaciones se ve más apagado.
 
-/** Minutos de espera a partir de los cuales el tiempo se pinta de rosa. */
-const MINUTOS_DEMORA = 20;
+const COLOR_BORDE: Record<ColorSemaforo, string> = {
+  verde: "border-l-green-400",
+  amarillo: "border-l-ki",
+  rojo: "border-l-rosa",
+  neutro: "border-l-ki/20",
+};
+const COLOR_RELOJ: Record<ColorSemaforo, string> = {
+  verde: "bg-green-500/20 text-green-300",
+  amarillo: "bg-ki/20 text-ki",
+  rojo: "bg-rosa text-white animate-pulse",
+  neutro: "text-texto-suave",
+};
 
 interface Props {
   pedido: PedidoCocina;
-  minutoActual: number | null;
+  semaforo: Semaforo | null;
   repartidores: RepartidorCocina[];
+  /** Productos tachados ("pedido-línea"). */
+  hechos: Set<string>;
+  onTachar: (itemId: number) => void;
+  estacionVista: Estacion | "todas";
+  estacionPorProducto: Map<string, Estacion>;
   onCambiar: (cambios: CambiosPedido) => void;
   onImprimir: () => void;
 }
 
-export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, onImprimir }: Props) {
+export function TarjetaPedido({
+  pedido,
+  semaforo,
+  repartidores,
+  hechos,
+  onTachar,
+  estacionVista,
+  estacionPorProducto,
+  onCambiar,
+  onImprimir,
+}: Props) {
   const siguiente = siguienteEstado(pedido);
   const anterior = estadoAnterior(pedido);
-  const espera = minutoActual === null ? null : minutosDesde(pedido.creadoEn, minutoActual);
-  const demorado = espera !== null && espera >= MINUTOS_DEMORA && pedido.estado !== "en_camino";
   const cambio = vuelto(pedido);
+  const sePuedeTachar = pedido.estado === "en_preparacion";
+  const tachados = pedido.items.filter((item) => hechos.has(claveItem(pedido.id, item.id))).length;
+  const todoHecho = sePuedeTachar && pedido.items.length > 0 && tachados === pedido.items.length;
   const [cancelando, setCancelando] = useState(false);
 
   function avanzar() {
@@ -50,9 +79,9 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
 
   return (
     <article
-      className={`flex flex-col gap-3 rounded-xl border bg-fondo p-4 ${
+      className={`flex flex-col gap-3 rounded-xl border border-l-8 bg-fondo p-4 ${
         pedido.estado === "nuevo" ? "border-ki shadow-brillo-ki" : "border-ki/20"
-      }`}
+      } ${COLOR_BORDE[semaforo?.color ?? "neutro"]}`}
     >
       {/* Encabezado */}
       <div className="flex flex-wrap items-center gap-2">
@@ -65,9 +94,9 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
             ⏰ {formatearHora(pedido.horarioProgramado)}
           </span>
         )}
-        {espera !== null && (
-          <span className={`ml-auto text-sm ${demorado ? "font-bold text-rosa" : "text-texto-suave"}`}>
-            hace {espera} min
+        {semaforo && (
+          <span className={`ml-auto rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums ${COLOR_RELOJ[semaforo.color]}`}>
+            ⏱ {semaforo.texto}
           </span>
         )}
       </div>
@@ -75,20 +104,47 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
       {/* Productos */}
       <ul className="flex flex-col gap-1.5">
         {pedido.items.length === 0 && <li className="text-texto-suave">Cargando productos…</li>}
-        {pedido.items.map((item) => (
-          <li key={item.id}>
-            <span className="text-lg font-bold">
-              {item.cantidad} × {item.nombre}
-            </span>
-            {item.extras.map((extra) => (
-              <span key={extra.nombre} className="block pl-4 font-semibold">
-                + {extra.nombre}
+        {pedido.items.map((item) => {
+          const hecho = hechos.has(claveItem(pedido.id, item.id));
+          const deOtraEstacion =
+            estacionVista !== "todas" && estacionDeItem(item, estacionPorProducto) !== estacionVista;
+          const contenido = (
+            <>
+              <span className={`text-lg font-bold ${hecho ? "line-through" : ""}`}>
+                {sePuedeTachar && <span aria-hidden className="mr-2">{hecho ? "✅" : "⬜"}</span>}
+                {item.cantidad} × {item.nombre}
               </span>
-            ))}
-            {item.comentario && <span className="block pl-4 text-ki">↳ {item.comentario}</span>}
-          </li>
-        ))}
+              {item.extras.map((extra) => (
+                <span key={extra.nombre} className="block pl-4 font-semibold">
+                  + {extra.nombre}
+                </span>
+              ))}
+              {item.comentario && <span className="block pl-4 text-ki">↳ {item.comentario}</span>}
+            </>
+          );
+          return (
+            <li key={item.id} className={hecho || deOtraEstacion ? "opacity-45" : ""}>
+              {sePuedeTachar ? (
+                <button
+                  type="button"
+                  onClick={() => onTachar(item.id)}
+                  aria-pressed={hecho}
+                  className="w-full rounded-lg px-1 py-1 text-left hover:bg-ki/10"
+                >
+                  {contenido}
+                </button>
+              ) : (
+                contenido
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {sePuedeTachar && pedido.items.length > 1 && (
+        <p className="-mt-1 text-sm text-texto-suave">
+          {tachados} de {pedido.items.length} hechos · tocá cada producto cuando esté
+        </p>
+      )}
 
       {pedido.aclaraciones && (
         <p className="rounded-lg border border-rosa/50 bg-rosa/10 px-3 py-2">📝 {pedido.aclaraciones}</p>
@@ -160,8 +216,11 @@ export function TarjetaPedido({ pedido, minutoActual, repartidores, onCambiar, o
           <button
             type="button"
             onClick={avanzar}
-            className="flex-1 rounded-lg bg-ki px-4 py-2.5 font-titulos text-sm font-bold text-fondo"
+            className={`min-h-12 basis-full rounded-lg bg-ki px-4 py-3 font-titulos text-base font-bold text-fondo ${
+              todoHecho ? "animate-pulse ring-4 ring-green-400" : ""
+            }`}
           >
+            {todoHecho ? "✅ " : ""}
             {textoAvanzar(pedido)}
           </button>
         )}
