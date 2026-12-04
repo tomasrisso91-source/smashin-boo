@@ -112,6 +112,7 @@ Decisiones del dueño (4/12/2026):
 - [x] Webhook `/api/whatsapp` con firma de Meta; une el chat al pedido por el link de seguimiento.
 - [x] Avisos de estado (en preparación, listo para retirar, en camino, cancelado) y alertas al dueño, cada minuto (`/api/whatsapp/tarea`).
 - [x] `/admin` → WhatsApp: ajustes, estado de la conexión e historial. Modo prueba sin las llaves de Meta.
+- [x] Probado contra la base en modo prueba (4/12/2026): pedido unido por el link, mensaje repetido de Meta ignorado, avisos sin repetir, un solo saludo cada 12 h, alertas al dueño (demora y stock).
 - [ ] Conectar: cuenta de Meta, llaves en Vercel, webhook y Vault (pasos en `cambios-comunes.md` → "Conectar WhatsApp"). Necesita la tienda publicada.
 - [ ] Pendiente para el futuro: mandar alertas aunque el dueño no haya escrito (plantillas pagas) y tomar pedidos escritos por chat.
 

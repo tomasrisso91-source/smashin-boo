@@ -115,11 +115,12 @@ function primerNombre(nombre: string): string {
 }
 
 /** Respuesta al mensaje del pedido: confirma que el bot lo va a ir avisando. */
-export function textoConfirmacion(numero: number, nombre: string): string {
+export function textoConfirmacion(numero: number, nombre: string, entrega: "delivery" | "take-away"): string {
   const quien = primerNombre(nombre);
+  const despues = entrega === "delivery" ? "cuando esté en camino" : "cuando esté listo para retirar";
   return [
     `🍔 ¡Gracias${quien ? `, ${quien}` : ""}! Recibimos tu pedido *#${numero}*.`,
-    "Te vamos a avisar por acá cuando lo empecemos a preparar y cuando esté en camino.",
+    `Te vamos a avisar por acá cuando lo empecemos a preparar y ${despues}.`,
   ].join("\n");
 }
 

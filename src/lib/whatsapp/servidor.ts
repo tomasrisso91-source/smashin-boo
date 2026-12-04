@@ -172,7 +172,7 @@ export async function procesarEntrante(m: MensajeEntrante, origen: string): Prom
   if (codigo) {
     const { data: pedido } = await db
       .from("pedidos")
-      .select("id, cliente_nombre")
+      .select("id, cliente_nombre, entrega")
       .eq("codigo_seguimiento", codigo)
       .eq("es_prueba", false)
       .gte("creado_en", new Date(ahora.getTime() - 24 * 3600000).toISOString())
@@ -184,7 +184,7 @@ export async function procesarEntrante(m: MensajeEntrante, origen: string): Prom
         await mandar(db, {
           telefono: m.de,
           tipo: "confirmacion",
-          texto: textoConfirmacion(pedido.id, pedido.cliente_nombre),
+          texto: textoConfirmacion(pedido.id, pedido.cliente_nombre, pedido.entrega),
           pedidoId: pedido.id,
         });
       }
