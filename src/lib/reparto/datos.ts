@@ -31,6 +31,7 @@ export async function datosDelRepartidor(repartidorId: string): Promise<DatosRep
       .select("total, pago, pagado")
       .eq("repartidor_id", repartidorId)
       .eq("estado", "entregado")
+      .eq("es_prueba", false) // las prácticas no suman al efectivo a rendir
       .gte("actualizado_en", desde),
   ]);
 

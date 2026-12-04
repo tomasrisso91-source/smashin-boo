@@ -5,6 +5,8 @@ import {
   Banknote,
   Bike,
   CircleCheck,
+  CircleHelp,
+  GraduationCap,
   LogOut,
   MapPin,
   MessageSquareText,
@@ -18,6 +20,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { avanzarPedido, salir } from "@/app/reparto/acciones";
 import { useEnLinea } from "@/components/ui/useEnLinea";
+import { GUIA_REPARTO } from "@/components/personal/guias";
+import { PasosGuia } from "@/components/personal/PasosGuia";
+import { useValorGuardado } from "@/components/personal/useValorGuardado";
 import { LOCAL } from "@/data/local";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
@@ -39,6 +44,11 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
   const router = useRouter();
   const [cerrando, iniciarCierre] = useTransition();
   const enLinea = useEnLinea();
+  /** "1" cuando ya vio la bienvenida en este celular. */
+  const [bienvenidaVista, marcarBienvenidaVista] = useValorGuardado("smashingbuu:reparto-bienvenida-vista");
+  const [verGuia, setVerGuia] = useState(false);
+  // La primera vez se abre sola; después, con el botón "¿Cómo se usa?".
+  const mostrarGuia = verGuia || bienvenidaVista === null;
 
   // Pide los datos nuevos al servidor cada tanto y al volver a la app.
   useEffect(() => {
@@ -69,13 +79,42 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
         </div>
         <button
           type="button"
+          onClick={() => setVerGuia((v) => !v)}
+          aria-expanded={mostrarGuia}
+          className="boton boton-fantasma boton-icono ml-auto"
+          aria-label="¿Cómo se usa?"
+          title="¿Cómo se usa?"
+        >
+          <CircleHelp size={20} />
+        </button>
+        <button
+          type="button"
           disabled={cerrando}
           onClick={() => iniciarCierre(() => salir())}
-          className="boton boton-fantasma boton-chico ml-auto"
+          className="boton boton-fantasma boton-chico"
         >
           <LogOut size={16} /> Salir
         </button>
       </header>
+
+      {mostrarGuia && (
+        <section className="panel flex flex-col gap-3 p-4" aria-label="Cómo se usa">
+          <h2 className="font-titulos text-lg font-bold">
+            {bienvenidaVista === null ? `¡Bienvenido, ${nombre}! Así funciona:` : "Cómo se usa"}
+          </h2>
+          <PasosGuia pasos={GUIA_REPARTO} />
+          <button
+            type="button"
+            onClick={() => {
+              marcarBienvenidaVista("1");
+              setVerGuia(false);
+            }}
+            className="boton boton-principal min-h-12"
+          >
+            Entendido
+          </button>
+        </section>
+      )}
 
       {!enLinea && (
         <div role="alert" className="flex items-center gap-3 rounded-xl bg-rosa px-4 py-3 text-fondo">
@@ -120,8 +159,9 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
   }
 
   function entregar() {
-    const pregunta =
-      pedido.pago === "efectivo" && aCobrar
+    const pregunta = pedido.practica
+      ? `¿Marcar la práctica #${pedido.id} como entregada? (No se cobra nada.)`
+      : pedido.pago === "efectivo" && aCobrar
         ? `¿Entregaste el pedido #${pedido.id} y cobraste ${formatearPrecio(pedido.total)} en efectivo?`
         : `¿Entregaste el pedido #${pedido.id}?`;
     if (window.confirm(pregunta)) hacer("entregar");
@@ -138,6 +178,12 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
         <span className="chip bg-violeta/25 text-sm">
           {NOMBRE_ESTADO[pedido.estado]}
         </span>
+        {/* Práctica: bien visible para que nadie salga a llevarlo. */}
+        {pedido.practica && (
+          <span className="chip border-2 border-dashed border-ki text-sm font-black text-ki">
+            <GraduationCap size={15} /> PRÁCTICA · NO IR
+          </span>
+        )}
         {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
           <span className="chip bg-ki text-sm font-bold text-fondo">
             <AlarmClock size={15} /> {formatearHora(pedido.horarioProgramado)}

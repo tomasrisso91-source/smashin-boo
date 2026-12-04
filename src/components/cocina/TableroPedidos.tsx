@@ -5,6 +5,7 @@ import {
   BellRing,
   Bike,
   ChefHat,
+  CircleHelp,
   Eraser,
   GraduationCap,
   LayoutGrid,
@@ -14,12 +15,18 @@ import {
   Settings,
   Undo2,
   WifiOff,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useEnLinea } from "@/components/ui/useEnLinea";
+import { GuiaUso } from "@/components/personal/GuiaUso";
+import { GUIA_COCINA } from "@/components/personal/guias";
+import { useValorGuardado } from "@/components/personal/useValorGuardado";
+import { jornadaDe } from "@/lib/metricas";
+import { AntesDeAbrir } from "./AntesDeAbrir";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import {
   baseGuardaTachados,
@@ -114,6 +121,12 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
   const [verAgotados, setVerAgotados] = useState(false);
   /** Panel para cargar un pedido de mostrador o teléfono. */
   const [verMostrador, setVerMostrador] = useState(false);
+  /** Panel "¿Cómo se usa?". */
+  const [verGuia, setVerGuia] = useState(false);
+  /** Botones "Retiro / Delivery" del modo práctica. */
+  const [elegirPractica, setElegirPractica] = useState(false);
+  /** "1" si en esta tablet ya se hizo una práctica o se cerró el aviso de primera vez. */
+  const [yaPractico, marcarYaPractico] = useValorGuardado("smashingbuu:cocina-practica-hecha");
 
   /** Productos tachados ("ya está hecho"), como "pedido-línea". */
   const [hechos, setHechos] = useState<Set<string>>(new Set());
@@ -458,17 +471,27 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
 
   // ---------- modo práctica ----------
   // Pedidos de mentira para capacitar: no tocan el stock ni las ventas (0014).
-  async function crearPractica() {
-    const { error } = await supabaseNavegador().rpc("crear_pedido_practica");
+  async function crearPractica(entrega: "take-away" | "delivery") {
+    setElegirPractica(false);
+    const supabase = supabaseNavegador();
+    let { error } = await supabase.rpc("crear_pedido_practica", { p_entrega: entrega });
+    const faltaFuncion = (mensaje: string) => /crear_pedido_practica|Could not find|PGRST202/.test(mensaje);
+    // Sin 0019 la función no acepta la entrega: el de retiro se puede crear igual a la manera vieja.
+    if (error && faltaFuncion(error.message) && entrega === "take-away") {
+      ({ error } = await supabase.rpc("crear_pedido_practica"));
+    }
     if (error) {
       setErrorCambio(
-        /crear_pedido_practica|Could not find|PGRST202/.test(error.message)
-          ? "Falta correr 0014_seguimiento_mostrador_practica.sql en Supabase para usar el modo práctica."
-          : "No se pudo crear el pedido de práctica. Revisá la conexión.",
+        !faltaFuncion(error.message)
+          ? "No se pudo crear el pedido de práctica. Revisá la conexión."
+          : entrega === "delivery"
+            ? "Falta correr 0019_practica_delivery.sql en Supabase para practicar un delivery."
+            : "Falta correr 0014_seguimiento_mostrador_practica.sql en Supabase para usar el modo práctica.",
       );
       return;
     }
     setErrorCambio(null);
+    marcarYaPractico("1");
     recargarRef.current();
   }
 
@@ -527,13 +550,42 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           >
             <Ban size={18} className="text-rosa" /> Agotados
           </button>
+          {elegirPractica ? (
+            // Práctica: retiro (recorrido corto) o delivery (también lo practica el repartidor).
+            <span className="flex items-center gap-1 rounded-xl border border-white/14 p-1">
+              <span className="px-1 text-sm text-texto-suave">Práctica:</span>
+              <button type="button" onClick={() => void crearPractica("take-away")} className="boton boton-borde">
+                Retiro
+              </button>
+              <button type="button" onClick={() => void crearPractica("delivery")} className="boton boton-borde">
+                Delivery
+              </button>
+              <button
+                type="button"
+                onClick={() => setElegirPractica(false)}
+                className="boton boton-fantasma boton-icono"
+                aria-label="No hacer práctica"
+              >
+                <X size={18} />
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setElegirPractica(true)}
+              className="boton boton-fantasma"
+              title="Crea un pedido de mentira para practicar (no toca stock ni ventas)"
+            >
+              <GraduationCap size={18} /> Práctica
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => void crearPractica()}
+            onClick={() => setVerGuia((v) => !v)}
+            aria-expanded={verGuia}
             className="boton boton-fantasma"
-            title="Crea un pedido de mentira para practicar (no toca stock ni ventas)"
           >
-            <GraduationCap size={18} /> Práctica
+            <CircleHelp size={18} /> ¿Cómo se usa?
           </button>
           {hayPractica && (
             <button type="button" onClick={() => void terminarPractica()} className="boton boton-fantasma">
@@ -590,6 +642,33 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           <BellRing size={24} className="shrink-0" /> Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
       )}
+
+      {/* Primera vez en esta tablet: invitar a mirar la guía y hacer una práctica. */}
+      {yaPractico === null && !verGuia && (
+        <div className="mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-violeta/50 bg-violeta/15 px-4 py-3">
+          <GraduationCap size={24} className="shrink-0 text-ki" aria-hidden />
+          <p className="flex-1">
+            <strong>¿Primera vez en la cocina?</strong> Mirá cómo se usa y hacé un pedido de práctica: no toca el stock ni
+            las ventas.
+          </p>
+          <button type="button" onClick={() => setVerGuia(true)} className="boton boton-principal">
+            Ver cómo se usa
+          </button>
+          <button type="button" onClick={() => marcarYaPractico("1")} className="boton boton-fantasma">
+            Ya sé usarlo
+          </button>
+        </div>
+      )}
+
+      {verGuia && <GuiaUso titulo="Cómo se usa la cocina" pasos={GUIA_COCINA} onCerrar={() => setVerGuia(false)} />}
+
+      <AntesDeAbrir
+        jornada={minutoActual === null ? null : jornadaDe(new Date(minutoActual * 60_000))}
+        sonidoActivo={sonidoActivo}
+        enVivo={conexion === "en-vivo"}
+        onActivarSonido={activar}
+        onVerAgotados={() => setVerAgotados(true)}
+      />
 
       {verMostrador && (
         <PanelMostrador

@@ -140,7 +140,13 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - ✅ Escala redonda con dos líneas de fondo (`lib/escala.ts`, con prueba) y línea punteada con el promedio en "Ventas por noche" (solo las noches con ventas).
   - ✅ Costos: barras con el food cost de cada producto, una línea en el objetivo y en rosa los que lo pasan ("· arriba").
   - ✅ "Formas de pago" dice "8 pedidos" y las fechas del eje miden 12 px.
-- [ ] **11. Primer uso del personal** (`onboarding-cro`): guía corta para el cocinero o repartidor nuevo y, más adelante, un "modo práctica" que no afecte stock ni pedidos reales.
+- [x] **11. Primer uso del personal** (`onboarding-cro`): guía corta para el cocinero o repartidor nuevo y, más adelante, un "modo práctica" que no afecte stock ni pedidos reales.
+  - ✅ Hecho (4/12/2026):
+    - Botón "¿Cómo se usa?" en la cocina y en el reparto, y la hoja para imprimir `/guia`.
+    - El repartidor ve una bienvenida la primera vez en cada celular. La cocina muestra el aviso "¿Primera vez?".
+    - Lista "Antes de abrir" en la cocina: sonido, conexión, impresora y agotados.
+    - Práctica de delivery: la cocina elige retiro o delivery, y el de delivery le llega al repartidor marcado "PRÁCTICA · NO IR", sin sumar al efectivo a rendir.
+  - ✅ `0019_practica_delivery.sql` corrido por el dueño (4/12/2026) y probado: la práctica de delivery se crea con su dirección y "Terminar práctica" la borra. Falta probarla en `/reparto` con el PIN de un repartidor.
 
 ## Bloque 4: antes de abrir al público (Fase A de [propuesta-mejoras.md](propuesta-mejoras.md))
 
