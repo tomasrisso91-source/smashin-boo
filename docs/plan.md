@@ -51,7 +51,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⏸ Se deja para el final (decisión del dueño) |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | 🔨 En curso |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | 🔨 Código listo; falta conectarlo a Meta al publicar |
-| 7 | Piloto | En paralelo con Fudo; después se da de baja Fudo | ⬜ |
+| 7 | Piloto | Primero versión de prueba (Vercel gratis, sin ventas); después con conocidos en paralelo con Fudo | 🔨 Preparado: falta publicar la versión de prueba ([piloto.md](piloto.md)) |
 | 8 | Back office | Métricas, recetas y costos, stock con alertas, gastos y ganancia | 🔨 En curso (antes del piloto) |
 
 **Orden de trabajo acordado:** 5 → 8 → 6 → 7 → 4. El back office va antes del piloto para que el stock se pruebe con ventas reales.

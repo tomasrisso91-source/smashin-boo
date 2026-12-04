@@ -22,6 +22,7 @@ npx tsc --noEmit # chequeo de tipos
 npm run build    # versión final; tiene que pasar sin errores
 npm test         # pruebas automáticas de las funciones puras (src/lib/*.test.ts), sin base ni navegador
 npm run test:base # pruebas contra Supabase (descuento de stock): crea datos temporales y los borra; fuera del horario de servicio
+npm run test:recorrido # Playwright con el sitio prendido: pedido del menú a entregado en pantalla de celular (e2e/); borra lo que crea
 ```
 
 Antes de dar algo por terminado: `lint`, `tsc`, `npm test` y `build` sin errores. Si se cambia una función de `src/lib/`, agregar o ajustar su prueba en el `.test.ts` de al lado. Probar en el navegador lo que cambie en pantalla.

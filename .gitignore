@@ -42,3 +42,7 @@ next-env.d.ts
 
 # variables de ejemplo (sin secretos) sí se suben
 !.env.example
+
+# Recorrido en el navegador (Playwright): capturas de las pruebas fallidas
+/test-results/
+/playwright-report/

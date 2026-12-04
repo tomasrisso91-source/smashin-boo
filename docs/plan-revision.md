@@ -89,7 +89,7 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - ✅ Capa 2, `npm run test:base`: descuento de stock por receta con extras y "Sin cebolla", sin doble descuento, devolución al cancelar y pedidos de prueba sin stock. Crea datos temporales y los borra. Corrida el 4/12: 6 de 6 bien.
   - Pendiente: sacar el recálculo de precios de `crearPedido` a una función pura de `src/lib/` para probarlo (precios inventados, extras de otro producto, agotados). Coordinar con la otra sesión (toca `acciones.ts`); se puede hacer junto con `crear_pedido` del punto 3.
   - Pendiente: permisos de la base (el personal solo cambia `estado`/`pagado`; un repartidor no ve pedidos ajenos).
-  - Antes del piloto: recorrido en el navegador con Playwright (pedido → cocina → repartidor → entregado).
+  - ✅ Capa 3, `npm run test:recorrido` (Playwright, 4/12): pedido de delivery en pantalla de celular, del menú a entregado, con el seguimiento del cliente. Encontró que la barra "Ver mi pedido" tapaba "Confirmar pedido" en el checkout del celular (arreglado). La cocina se simula desde la base: el login con contraseña queda fuera de la prueba.
   - Dato: el horario no puede pasar de medianoche (la base y /admin lo impiden). Si algún día cierran a la 1, hay que cambiar `estaAbierto` y la regla de la base.
 
 ## Bloque 2: la tienda que ve el cliente
