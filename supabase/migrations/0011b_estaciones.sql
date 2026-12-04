@@ -1,6 +1,8 @@
 -- =========================================================
 -- Smashing Buu — estaciones de cocina
--- Se corre una sola vez en el "SQL Editor" de Supabase.
+-- Se corre una sola vez en el "SQL Editor" de Supabase,
+-- después de 0011_ajustes_base.sql (antes se llamaba 0011_estaciones.sql:
+-- si ya lo corriste con ese nombre, no hace falta correrlo de nuevo).
 --
 -- Cada categoría del menú dice en qué estación se prepara. El panel de
 -- cocina la usa para filtrar ("¿qué tengo que hacer yo?") y para el

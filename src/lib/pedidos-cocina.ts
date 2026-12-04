@@ -12,6 +12,11 @@ export interface ItemCocina {
   comentario: string | null;
   /** Extras elegidos (foto del momento de la compra). quitar = "Sin …" (se saca un ingrediente). */
   extras: { nombre: string; precio: number; quitar?: boolean }[];
+  /**
+   * Tachado por la cocina ("ya está hecho"), compartido entre tablets (0017).
+   * undefined = la base todavía no tiene la columna: se usa lo guardado en cada tablet.
+   */
+  hecho?: boolean;
 }
 
 export interface PedidoCocina {
@@ -187,6 +192,8 @@ interface FilaItem {
   precio_unitario: number;
   comentario: string | null;
   extras?: { nombre: string; precio: number; quitar?: boolean }[] | null;
+  /** Existe si ya se corrió 0017_tachados_compartidos.sql. */
+  hecho?: boolean;
 }
 
 export interface FilaPedido {
@@ -246,6 +253,7 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
         precioUnitario: item.precio_unitario,
         comentario: item.comentario,
         extras: Array.isArray(item.extras) ? item.extras : [],
+        hecho: item.hecho,
       })),
   };
 }

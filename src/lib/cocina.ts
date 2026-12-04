@@ -84,7 +84,7 @@ export function semaforo(
 // =========================================================
 // Estaciones
 // Cada categoría del menú dice en qué estación se prepara (columna
-// categorias.estacion, 0011_estaciones.sql).
+// categorias.estacion, 0011b_estaciones.sql).
 // =========================================================
 
 export type Estacion = "plancha" | "freidora" | "bebidas" | "otros";
@@ -96,7 +96,7 @@ export const ESTACIONES: { id: Estacion; titulo: string; icono: string }[] = [
   { id: "otros", titulo: "Otros", icono: "📦" },
 ];
 
-/** Si todavía no se corrió 0011_estaciones.sql: se deduce por la categoría (y si no, plancha). */
+/** Si todavía no se corrió 0011b_estaciones.sql: se deduce por la categoría (y si no, plancha). */
 export function estacionPorDefecto(categoriaId: string): Estacion {
   if (categoriaId === "papas") return "freidora";
   if (categoriaId === "bebidas") return "bebidas";
@@ -115,6 +115,33 @@ export function estacionDeItem(item: Pick<ItemCocina, "productoId">, estacionPor
 
 export function claveItem(pedidoId: number, itemId: number): string {
   return `${pedidoId}-${itemId}`;
+}
+
+/**
+ * Tachados según la base (pedido_items.hecho, 0017), compartidos entre tablets.
+ * `pendientes` = tachados que esta tablet acaba de tocar y todavía se están guardando:
+ * mandan sobre lo que dice la base, así una recarga a mitad de camino no los "destacha".
+ */
+export function hechosDesdePedidos(
+  pedidos: Pick<PedidoCocina, "id" | "items">[],
+  pendientes: Map<string, boolean>,
+): Set<string> {
+  const hechos = new Set<string>();
+  for (const pedido of pedidos) {
+    for (const item of pedido.items) {
+      if (item.hecho) hechos.add(claveItem(pedido.id, item.id));
+    }
+  }
+  for (const [clave, hecho] of pendientes) {
+    if (hecho) hechos.add(clave);
+    else hechos.delete(clave);
+  }
+  return hechos;
+}
+
+/** true si la base ya guarda los tachados (se corrió 0017): algún producto trae el dato "hecho". */
+export function baseGuardaTachados(pedidos: Pick<PedidoCocina, "items">[]): boolean {
+  return pedidos.some((p) => p.items.some((i) => i.hecho !== undefined));
 }
 
 /** Deja solo las marcas de pedidos que siguen en el tablero (para que no crezca sin fin). */

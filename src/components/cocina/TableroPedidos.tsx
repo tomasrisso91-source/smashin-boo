@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import {
+  baseGuardaTachados,
   claveItem,
   ESTACIONES,
   estacionPorDefecto,
+  hechosDesdePedidos,
   limpiarHechos,
   resumenProduccion,
   semaforo,
@@ -94,6 +96,10 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
 
   /** Productos tachados ("ya está hecho"), como "pedido-línea". */
   const [hechos, setHechos] = useState<Set<string>>(new Set());
+  /** true si la base guarda los tachados (0017): se comparten entre tablets. Si no, quedan en esta tablet. */
+  const [tachadosEnBase, setTachadosEnBase] = useState(false);
+  /** Tachados que se están guardando ("pedido-línea" → hecho o no). */
+  const tachadosPendientes = useRef<Map<string, boolean>>(new Map());
   /** Estación que mira esta tablet ("todas" = todo). */
   const [estacionVista, setEstacionVista] = useState<Estacion | "todas">("todas");
   /** producto → estación (sale de la categoría del producto). */
@@ -150,6 +156,11 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       setError(null);
       setPedidos(lista);
       setCargado(true);
+      // Si la base ya guarda los tachados, mandan los de la base (son los de todas las tablets).
+      if (baseGuardaTachados(lista)) {
+        setTachadosEnBase(true);
+        setHechos(hechosDesdePedidos(lista, tachadosPendientes.current));
+      }
 
       // Un pedido recién creado puede llegar un instante antes que sus productos.
       if (lista.some((p) => p.items.length === 0)) programarRecarga(2_000);
@@ -191,7 +202,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     let activo = true;
     async function cargar() {
       const supabase = supabaseNavegador();
-      // "*" en categorías: funciona antes y después de correr 0011_estaciones.sql.
+      // "*" en categorías: funciona antes y después de correr 0011b_estaciones.sql.
       const [productos, categorias] = await Promise.all([
         supabase.from("productos").select("id, categoria_id"),
         supabase.from("categorias").select("*"),
@@ -232,10 +243,49 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     return () => window.clearTimeout(espera);
   }, []);
 
+  // ---------- tachados compartidos: avisan cuando otra tablet tacha algo ----------
+  // Canal aparte y solo si la base ya guarda los tachados: si falla, no afecta el aviso de pedidos.
+  useEffect(() => {
+    if (!tachadosEnBase) return;
+    const supabase = supabaseNavegador();
+    const canal = supabase
+      .channel("cocina-tachados")
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "pedido_items" }, () => recargarRef.current())
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(canal);
+    };
+  }, [tachadosEnBase]);
+
   function tacharItem(pedidoId: number, itemId: number) {
+    const clave = claveItem(pedidoId, itemId);
+    if (tachadosEnBase) {
+      const hecho = !hechos.has(clave);
+      // Se ve al instante; se guarda en la base y les llega a las otras tablets.
+      tachadosPendientes.current.set(clave, hecho);
+      setHechos((previos) => {
+        const nuevos = new Set(previos);
+        if (hecho) nuevos.add(clave);
+        else nuevos.delete(clave);
+        return nuevos;
+      });
+      void supabaseNavegador()
+        .from("pedido_items")
+        .update({ hecho })
+        .eq("id", itemId)
+        .select("id")
+        .then(({ data, error }) => {
+          tachadosPendientes.current.delete(clave);
+          if (error || !data || data.length === 0) {
+            setErrorCambio("No se pudo guardar el producto tachado: volvió a como estaba. Revisá la conexión.");
+          }
+          recargarRef.current();
+        });
+      return;
+    }
+    // Sin la columna en la base (falta 0017): se guarda solo en esta tablet, como antes.
     setHechos((previos) => {
       const nuevos = new Set(previos);
-      const clave = claveItem(pedidoId, itemId);
       if (nuevos.has(clave)) nuevos.delete(clave);
       else nuevos.add(clave);
       // Se guardan solo los de pedidos que siguen en el tablero.
