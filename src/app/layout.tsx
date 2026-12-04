@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_URL_SITIO ?? "http://localhost:3000"),
   title: "Smashing Buu — Smash Burgers",
   description:
-    "Smash burgers con poder Saiyajin en Carmen de Areco. Pedí online: delivery y take away de 20 a 00 hs.",
+    "Smash burgers con poder Saiyajin en Carmen de Areco. Pedí online: delivery y take away.",
   icons: { icon: "/img/logo.webp" },
   openGraph: {
     title: "Smashing Buu — Smash Burgers",
