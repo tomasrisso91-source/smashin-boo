@@ -202,9 +202,6 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
         setTachadosEnBase(true);
         setHechos(hechosDesdePedidos(lista, tachadosPendientes.current));
       }
-
-      // Un pedido recién creado puede llegar un instante antes que sus productos.
-      if (lista.some((p) => p.items.length === 0)) programarRecarga(2_000);
     }
 
     recargarRef.current = () => programarRecarga(0);

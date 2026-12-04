@@ -6,8 +6,7 @@
 // revisamos la forma de los datos, recalculamos los precios con la base de datos
 // y validamos todo antes de guardar.
 
-import type { Carrito, ExtraElegido } from "@/lib/carrito";
-import { CANTIDAD_MAXIMA_POR_LINEA, crearIdLinea } from "@/lib/carrito";
+import { CANTIDAD_MAXIMA_POR_LINEA } from "@/lib/carrito";
 import {
   armarMensajeWhatsApp,
   calcularEnvio,
@@ -24,6 +23,7 @@ import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
 import { leerPausaCocina } from "@/lib/pausa-cocina-db";
+import { recalcularPedido, type FilaExtra, type FilaProducto, type ItemPedido } from "@/lib/precios-pedido";
 import { linkSeguimiento } from "@/lib/seguimiento";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 import { headers } from "next/headers";
@@ -40,14 +40,7 @@ async function origenDelSitio(): Promise<string | null> {
   return `${protocolo}://${host}`;
 }
 
-/** Lo mínimo que necesitamos de cada línea del carrito (los precios los ponemos nosotros). */
-export interface ItemPedido {
-  productoId: string;
-  cantidad: number;
-  comentario: string;
-  /** Ids de los extras elegidos (sus precios también los ponemos nosotros). */
-  extraIds: number[];
-}
+export type { ItemPedido };
 
 export type ResultadoPedido =
   | {
@@ -143,85 +136,39 @@ export async function crearPedido(
 
   // 1) Precios REALES desde la base de datos (nunca los del navegador).
   const ids = [...new Set(items.map((i) => i.productoId))];
-  const { data: productos, error: errorProductos } = await supabase
-    .from("productos")
+  const idsExtras = [...new Set(items.flatMap((i) => i.extraIds))];
+  const [respuestaProductos, respuestaExtras] = await Promise.all([
     // "*" incluye agotado_por_stock (agotado automático) si ya se corrió el SQL del stock.
-    .select("*")
-    .in("id", ids.length > 0 ? ids : ["-"]);
-
-  if (errorProductos) {
-    console.error("crearPedido: error leyendo productos", errorProductos);
+    supabase.from("productos").select("*").in("id", ids.length > 0 ? ids : ["-"]),
+    idsExtras.length > 0 ? supabase.from("extras").select("*").in("id", idsExtras) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (respuestaProductos.error || respuestaExtras.error) {
+    console.error("crearPedido: error leyendo productos o extras", respuestaProductos.error ?? respuestaExtras.error);
     return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
-  const porId = new Map(productos.map((p) => [p.id, p]));
-  const aLaVenta = (fila: { disponible?: boolean; agotado_por_stock?: boolean } | undefined) =>
-    Boolean(fila?.disponible) && !fila?.agotado_por_stock;
-  const noDisponibles = items.filter((i) => !aLaVenta(porId.get(i.productoId)));
-  if (noDisponibles.length > 0) {
+  const precios = recalcularPedido(
+    items,
+    respuestaProductos.data as FilaProducto[],
+    (respuestaExtras.data ?? []) as FilaExtra[],
+  );
+  if (!precios.ok && precios.motivo === "producto") {
     // Se nombra el producto (si todavía existe en el menú) para que el cliente sepa cuál sacar.
-    const nombres = noDisponibles.map((i) => porId.get(i.productoId)?.nombre as string | undefined).filter(Boolean);
-    const cual = nombres.length > 0 ? `Se agotó ${[...new Set(nombres)].join(", ")}` : "Se agotó algún producto de tu pedido";
+    const cual = precios.nombres.length > 0 ? `Se agotó ${precios.nombres.join(", ")}` : "Se agotó algún producto de tu pedido";
     return {
       ok: false,
       errores: { carrito: "Algún producto ya no está disponible." },
       mensaje: `${cual}. Sacalo del pedido y confirmá de nuevo.`,
     };
   }
-
-  // Extras: precios reales, que estén disponibles y que se ofrezcan para ese producto.
-  const idsExtras = [...new Set(items.flatMap((i) => i.extraIds))];
-  const { data: extras, error: errorExtras } = idsExtras.length
-    ? await supabase.from("extras").select("*").in("id", idsExtras)
-    : { data: [], error: null };
-
-  if (errorExtras) {
-    console.error("crearPedido: error leyendo extras", errorExtras);
-    return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
-  }
-
-  const extraPorId = new Map(extras.map((e) => [e.id as number, e]));
-  const extrasDe = (item: ItemPedido): ExtraElegido[] | null => {
-    const categoria = porId.get(item.productoId)?.categoria_id as string;
-    const elegidos: ExtraElegido[] = [];
-    for (const id of item.extraIds) {
-      const extra = extraPorId.get(id);
-      if (!aLaVenta(extra) || !(extra.categorias as string[]).includes(categoria)) return null;
-      elegidos.push({
-        id,
-        nombre: extra.nombre as string,
-        // Un "Sin …" siempre es gratis (también lo controla la base).
-        precio: extra.tipo === "quitar" ? 0 : (extra.precio as number),
-        ...(extra.tipo === "quitar" ? { quitar: true } : {}),
-      });
-    }
-    return elegidos;
-  };
-
-  const conExtraAgotado = items.find((item) => extrasDe(item) === null);
-  if (conExtraAgotado) {
-    const producto = porId.get(conExtraAgotado.productoId)!.nombre as string;
+  if (!precios.ok) {
     return {
       ok: false,
       errores: { carrito: "Algún extra ya no está disponible." },
-      mensaje: `Un extra de ${producto} ya no está disponible. Sacá ese producto del pedido y agregalo de nuevo.`,
+      mensaje: `Un extra de ${precios.producto} ya no está disponible. Sacá ese producto del pedido y agregalo de nuevo.`,
     };
   }
-
-  const carrito: Carrito = items.map((item) => {
-    const producto = porId.get(item.productoId)!; // existe: lo revisamos arriba
-    const extrasLinea = extrasDe(item) ?? [];
-    return {
-      id: crearIdLinea(item.productoId, extrasLinea, item.comentario),
-      productoId: item.productoId,
-      nombre: producto.nombre,
-      precioUnitario: producto.precio + extrasLinea.reduce((suma, e) => suma + e.precio, 0),
-      imagen: producto.imagen,
-      cantidad: item.cantidad,
-      comentario: item.comentario,
-      extras: extrasLinea,
-    };
-  });
+  const { carrito, subtotal } = precios;
 
   // 2) Validación con la hora del servidor (hora argentina).
   // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
@@ -232,7 +179,6 @@ export async function crearPedido(
   }
   const minutosAhora = minutosDelDiaEnElLocal(new Date());
   const abierto = estaAbierto(minutosAhora, config);
-  const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
   const total = subtotal + envio;
 
@@ -270,10 +216,10 @@ export async function crearPedido(
     return { ok: false, errores: {}, mensaje: MENSAJE_FRENO[frenado as keyof typeof MENSAJE_FRENO] };
   }
 
-  // 4) Guardar el pedido.
-  const { data: pedido, error: errorPedido } = await supabase
-    .from("pedidos")
-    .insert({
+  // 4) Guardar el pedido y sus productos juntos, "todo o nada" (función de 0020_crear_pedido.sql):
+  // si algo falla no queda nada guardado, y la cocina nunca ve un pedido sin productos.
+  const { data: pedido, error: errorPedido } = await supabase.rpc("crear_pedido", {
+    p_pedido: {
       cliente_nombre: datos.nombre.trim(),
       cliente_telefono: telefono,
       entrega: datos.entrega,
@@ -287,19 +233,8 @@ export async function crearPedido(
       subtotal,
       envio,
       total,
-    })
-    // "*" incluye codigo_seguimiento si ya se corrió 0014 (si no, el pedido igual se guarda).
-    .select("*")
-    .single();
-
-  if (errorPedido) {
-    console.error("crearPedido: error guardando el pedido", errorPedido);
-    return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
-  }
-
-  const { error: errorItems } = await supabase.from("pedido_items").insert(
-    carrito.map((linea) => ({
-      pedido_id: pedido.id,
+    },
+    p_items: carrito.map((linea) => ({
       producto_id: linea.productoId,
       nombre: linea.nombre,
       precio_unitario: linea.precioUnitario,
@@ -309,22 +244,21 @@ export async function crearPedido(
       // "quitar" marca los "Sin …" para que la cocina los vea destacados.
       extras: linea.extras.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio, ...(e.quitar ? { quitar: true } : {}) })),
     })),
-  );
+  });
 
-  if (errorItems) {
-    // Si fallan los productos, borramos el pedido para no dejarlo a medias.
-    console.error("crearPedido: error guardando los productos", errorItems);
-    await supabase.from("pedidos").delete().eq("id", pedido.id);
+  if (errorPedido || !pedido) {
+    // Si dice que la función no existe, falta correr 0020_crear_pedido.sql en Supabase.
+    console.error("crearPedido: error guardando el pedido", errorPedido);
     return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
-  const codigo = (pedido as { codigo_seguimiento?: string }).codigo_seguimiento;
+  const { id: numero, codigo_seguimiento: codigo } = pedido as { id: number; codigo_seguimiento: string | null };
   const origen = await origenDelSitio();
   const link = codigo && origen ? linkSeguimiento(origen, codigo) : null;
   return {
     ok: true,
-    numero: pedido.id,
-    mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, pedido.id, link ?? undefined),
+    numero,
+    mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, numero, link ?? undefined),
     linkSeguimiento: link,
   };
 }

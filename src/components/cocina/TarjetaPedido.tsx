@@ -93,15 +93,12 @@ export function TarjetaPedido({
   const tachados = pedido.items.filter((item) => hechos.has(claveItem(pedido.id, item.id))).length;
   const todoHecho = sePuedeTachar && pedido.items.length > 0 && tachados === pedido.items.length;
   const [cancelando, setCancelando] = useState(false);
-  // Un pedido recién creado puede llegar un instante antes que sus productos.
-  // Mientras tanto no se acepta ni se imprime: la comanda saldría vacía y no se descontaría el stock.
-  const sinProductos = pedido.items.length === 0;
 
   const IconoEntrega = ICONO_ENTREGA[pedido.entrega];
   const IconoOrigen = pedido.origen ? ICONO_ORIGEN[pedido.origen] : null;
 
   function avanzar() {
-    if (!siguiente) return; // (sin productos, el botón ya está deshabilitado)
+    if (!siguiente) return;
     onCambiar({ estado: siguiente });
     if (pedido.estado === "nuevo") onImprimir();
   }
@@ -148,7 +145,6 @@ export function TarjetaPedido({
 
       {/* Productos */}
       <ul className="flex flex-col gap-1.5">
-        {pedido.items.length === 0 && <li className="text-texto-suave">Cargando productos…</li>}
         {pedido.items.map((item) => {
           const hecho = hechos.has(claveItem(pedido.id, item.id));
           const deOtraEstacion =
@@ -289,13 +285,12 @@ export function TarjetaPedido({
           <button
             type="button"
             onClick={avanzar}
-            disabled={sinProductos}
             className={`boton boton-principal min-h-12 basis-full whitespace-normal font-titulos text-base ${
               todoHecho ? "animate-pulse ring-4 ring-green-400" : ""
             }`}
           >
-            {todoHecho && !sinProductos && <CircleCheck size={20} />}
-            {sinProductos ? "Esperando los productos…" : textoAvanzar(pedido)}
+            {todoHecho && <CircleCheck size={20} />}
+            {textoAvanzar(pedido)}
           </button>
         )}
         {/* Cancelar va solo a la izquierda, separado de "Volver" y "Comanda": así un toque
@@ -313,7 +308,6 @@ export function TarjetaPedido({
         <button
           type="button"
           onClick={onImprimir}
-          disabled={sinProductos}
           className="boton boton-borde ml-4 min-h-12 min-w-0 flex-1 basis-0 px-2"
           title="Imprimir comanda"
         >

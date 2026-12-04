@@ -66,14 +66,18 @@ Los estilos están en `app/estilos-marca.css` (clases `dragon-…`). Si el clien
    validarPedido()  ─errores→ rosa
    crearPedido(datos, items) ───────────────→  1. revisa la forma de los datos
                                                2. trae los PRECIOS REALES de Supabase
+                                                  y recalcula (lib/precios-pedido.ts)
                                                3. validarPedido() con la hora del servidor
                                                4. límite contra pedidos falsos (registrar_envio_pedido)
-                                               5. guarda pedido + productos
+                                               5. guarda pedido + productos juntos,
+                                                  "todo o nada" (rpc crear_pedido, 0020)
    pantalla "Pedido #N"     ←────────────────  6. devuelve el número y el mensaje
    botón "Avisar por WhatsApp"
 ```
 
 El navegador solo manda **qué productos y cuántos**; los precios los pone el servidor.
+
+- **`crear_pedido`** (`0020_crear_pedido.sql`): guarda el pedido y sus productos en una sola operación de la base. Si algo falla no queda nada, y la cocina nunca ve un pedido sin productos. Solo la puede llamar el servidor (rol `service_role`); el navegador y el personal no. Los pedidos de mostrador y de práctica ya se guardaban así (`crear_pedido_mostrador`, `crear_pedido_practica`).
 
 - **`lib/horarios.ts`**: todo en "minutos desde la medianoche" y en hora argentina. Si el local está cerrado, solo se puede programar.
 - **`lib/checkout.ts`**: la validación y el armado del mensaje. La misma validación corre en el navegador y en el servidor.
