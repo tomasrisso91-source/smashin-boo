@@ -20,9 +20,11 @@ npm run dev      # sitio en http://localhost:3000 (si ya hay uno corriendo, usar
 npm run lint     # revisor de código
 npx tsc --noEmit # chequeo de tipos
 npm run build    # versión final; tiene que pasar sin errores
+npm test         # pruebas automáticas de las funciones puras (src/lib/*.test.ts), sin base ni navegador
+npm run test:base # pruebas contra Supabase (descuento de stock): crea datos temporales y los borra; fuera del horario de servicio
 ```
 
-Antes de dar algo por terminado: `lint`, `tsc` y `build` sin errores. Probar en el navegador lo que cambie en pantalla.
+Antes de dar algo por terminado: `lint`, `tsc`, `npm test` y `build` sin errores. Si se cambia una función de `src/lib/`, agregar o ajustar su prueba en el `.test.ts` de al lado. Probar en el navegador lo que cambie en pantalla.
 
 Para probar funciones puras sin pantalla: un script en el scratchpad corrido con `npx -y tsx --tsconfig tsconfig.json <archivo>` (respeta el alias `@/`).
 

@@ -84,11 +84,13 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - Pendiente (chico-mediano): una sola función para "falta correr el SQL" que mire el código del error, para Stock, Alertas, Gastos y Extras (hoy las tres últimas culpan al SQL ante errores de permisos).
     - Pendiente (chico-mediano): si cambió el total, actualizar los precios del carrito con los que devuelve el servidor (hoy el resumen sigue con los viejos).
     - Pendiente (chico, cuando la otra sesión suelte `estilos-marca.css`): el `margin-top: auto` de `.producto__boton` solo dentro de la tarjeta; sacar los parches de error.tsx, not-found.tsx y ModalProducto.
-- [ ] **4. Pruebas automáticas** (`testing-strategy` + `playwright-cli`):
-  - precios con extras;
-  - horarios en hora argentina;
-  - descuento de stock por receta;
-  - recorrido completo: pedido → cocina → repartidor → entregado.
+- [ ] **4. Pruebas automáticas** (`testing-strategy`, 4/12/2026). Decisiones del dueño: probador de Node + `tsx`; pruebas de base en la base real con limpieza; recorrido en el navegador antes del piloto.
+  - ✅ Capa 1, `npm test` (34 pruebas, unos 2 segundos): precios con extras y carrito (`carrito.test.ts`), horarios en hora argentina (`horarios.test.ts`), validación y montos del checkout (`checkout.test.ts`), pasos del pedido y vuelto (`pedidos-cocina.test.ts`), costos de recetas (`costos.test.ts`).
+  - ✅ Capa 2, `npm run test:base`: descuento de stock por receta con extras y "Sin cebolla", sin doble descuento, devolución al cancelar y pedidos de prueba sin stock. Crea datos temporales y los borra. Corrida el 4/12: 6 de 6 bien.
+  - Pendiente: sacar el recálculo de precios de `crearPedido` a una función pura de `src/lib/` para probarlo (precios inventados, extras de otro producto, agotados). Coordinar con la otra sesión (toca `acciones.ts`); se puede hacer junto con `crear_pedido` del punto 3.
+  - Pendiente: permisos de la base (el personal solo cambia `estado`/`pagado`; un repartidor no ve pedidos ajenos).
+  - Antes del piloto: recorrido en el navegador con Playwright (pedido → cocina → repartidor → entregado).
+  - Dato: el horario no puede pasar de medianoche (la base y /admin lo impiden). Si algún día cierran a la 1, hay que cambiar `estaAbierto` y la regla de la base.
 
 ## Bloque 2: la tienda que ve el cliente
 

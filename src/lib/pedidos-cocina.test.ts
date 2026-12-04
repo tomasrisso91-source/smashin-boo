@@ -1,0 +1,45 @@
+// Pruebas del recorrido de un pedido en la cocina. Se corren con: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { estadoAnterior, siguienteEstado, vuelto, type EstadoPedido, type PedidoCocina } from "@/lib/pedidos-cocina";
+
+/** Un pedido con lo mínimo que usan estas funciones. */
+function pedido(cambios: Partial<PedidoCocina>): PedidoCocina {
+  return { estado: "nuevo", entrega: "delivery", pago: "efectivo", pagaCon: null, total: 12000, ...cambios } as PedidoCocina;
+}
+
+/** Recorre todos los pasos desde "nuevo" tocando siempre el botón principal. */
+function recorrido(entrega: PedidoCocina["entrega"]): EstadoPedido[] {
+  const pasos: EstadoPedido[] = ["nuevo"];
+  let siguiente = siguienteEstado(pedido({ entrega }));
+  while (siguiente) {
+    pasos.push(siguiente);
+    siguiente = siguienteEstado(pedido({ entrega, estado: siguiente }));
+  }
+  return pasos;
+}
+
+test("delivery: nuevo → en preparación → listo → en camino → entregado", () => {
+  assert.deepEqual(recorrido("delivery"), ["nuevo", "en_preparacion", "listo", "en_camino", "entregado"]);
+});
+
+test("retira en el local: no pasa por 'en camino'", () => {
+  assert.deepEqual(recorrido("take-away"), ["nuevo", "en_preparacion", "listo", "entregado"]);
+});
+
+test("volver atrás deshace exactamente el último paso", () => {
+  for (const entrega of ["delivery", "take-away"] as const) {
+    const pasos = recorrido(entrega);
+    for (let i = 1; i < pasos.length; i++) {
+      assert.equal(estadoAnterior(pedido({ entrega, estado: pasos[i] })), pasos[i - 1], `${entrega}: ${pasos[i]}`);
+    }
+  }
+  // Un cancelado se puede recuperar: vuelve a "nuevo".
+  assert.equal(estadoAnterior(pedido({ estado: "cancelado" })), "nuevo");
+});
+
+test("el vuelto se calcula solo si paga en efectivo con un monto", () => {
+  assert.equal(vuelto(pedido({ pagaCon: 20000 })), 8000);
+  assert.equal(vuelto(pedido({ pagaCon: null })), null);
+  assert.equal(vuelto(pedido({ pago: "transferencia", pagaCon: 20000 })), null);
+});

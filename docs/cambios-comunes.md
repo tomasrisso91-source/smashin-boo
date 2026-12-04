@@ -180,6 +180,12 @@ Si la impresora nueva tiene otra medida, agregá una línea en [`src/lib/formato
 
 Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
+## Correr las pruebas automáticas
+
+- `npm test`: revisa en un par de segundos que los cálculos sigan dando bien (precios con extras, horarios en hora argentina, validación del checkout, pasos del pedido, costos de recetas). Si algo sale con ✖, la prueba dice qué esperaba y qué obtuvo.
+- `npm run test:base`: revisa en la base real que aceptar un pedido descuente el stock de la receta y que cancelarlo lo devuelva. Crea un producto, insumos y un pedido temporales ("PRUEBA AUTOMÁTICA") y los borra al terminar. **Correrla fuera del horario de servicio**: el pedido aparece unos segundos en la cocina y gasta un número de pedido.
+- Las pruebas están al lado de cada archivo (`src/lib/carrito.test.ts` prueba `carrito.ts`). Para agregar una, copiar un `test(...)` parecido y cambiar los datos.
+
 ## Guardar cambios de código en Git
 
 Después de cambiar un archivo, probá con `npm run dev` y revisá con `npm run build` que no haya errores.
