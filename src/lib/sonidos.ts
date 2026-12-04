@@ -12,7 +12,7 @@
 // componentes cuando cambia (ver useSyncExternalStore en BotonSonido.tsx).
 
 const CLAVE_ALMACENAMIENTO = "smashingbuu:sonido:v1";
-const VOLUMEN_GENERAL = 0.15; // de 0 a 1
+const VOLUMEN_GENERAL = 0.45; // de 0 a 1 (con 0.15 casi no se oía en parlantes de notebook)
 
 // ---------- preferencia: prendido / apagado ----------
 let prendido = true;
@@ -156,7 +156,8 @@ export function sonarToque() {
 export function sonarFase(nivelKi: number | null = null) {
   const a = prepararAudio();
   if (!a) return;
-  nota(a, 500 + (nivelKi ?? 0) * 150, a.contexto.currentTime, 0.06, 0.4, "triangle");
+  // agudo a propósito: los graves cortos casi no salen por los parlantes de celular
+  nota(a, 800 + (nivelKi ?? 0) * 150, a.contexto.currentTime, 0.06, 0.4, "triangle");
 }
 
 /** Acorde corto de "¡logrado!" cuando el pedido quedó confirmado. */
