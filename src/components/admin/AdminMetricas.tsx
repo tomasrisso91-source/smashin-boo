@@ -266,6 +266,12 @@ function Tablero({ resultado }: { resultado: Resultado }) {
   const conPedidos = m.porHora.map((h, i) => (h.pedidos > 0 ? i : -1)).filter((i) => i >= 0);
   const horas = conPedidos.length === 0 ? [] : m.porHora.slice(conPedidos[0], conPedidos[conPedidos.length - 1] + 1);
   const totalProductos = m.productos.reduce((s, p) => s + p.unidades, 0);
+  // Promedio de las noches con ventas (los días cerrados no lo bajan): línea de referencia en "Ventas por noche".
+  const nochesConVentas = m.porJornada.filter((j) => j.pedidos > 0);
+  const promedioNoche =
+    nochesConVentas.length === 0
+      ? 0
+      : Math.round(nochesConVentas.reduce((s, j) => s + j.ventas, 0) / nochesConVentas.length);
   const totalPedidos = resumen.pedidos;
 
   return (
@@ -299,11 +305,12 @@ function Tablero({ resultado }: { resultado: Resultado }) {
       </div>
 
       {/* ---------- Cuándo se vende ---------- */}
-      <Seccion icono={ChartColumn} titulo="Cuándo se vende" ayuda="Pasá el mouse por una barra para ver el detalle.">
+      <Seccion icono={ChartColumn} titulo="Cuándo se vende" ayuda="Tocá o pasá el mouse por una barra para ver el detalle.">
         {variosDias && (
           <BarrasVerticales
             titulo="Ventas por noche"
-            textoMaximo={formatearPrecio}
+            textoValor={formatearPrecio}
+            referencia={{ valor: promedioNoche, texto: `promedio por noche ${formatearPrecio(promedioNoche)}` }}
             barras={m.porJornada.map((j) => ({
               clave: j.jornada,
               etiqueta: `${DIA_CORTO[diaSemana(j.jornada)]} ${fechaCorta(j.jornada)}`,
@@ -316,7 +323,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
         {horas.length > 0 && (
           <BarrasVerticales
             titulo="Pedidos por horario"
-            textoMaximo={(n) => plural(n, "pedido", "pedidos")}
+            textoValor={(n) => String(n)}
             barras={horas.map((h) => ({
               clave: String(h.hora),
               etiqueta: `${h.hora} h`,
@@ -328,7 +335,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
         {cantidadDias(rango.desde, rango.hasta) >= 7 && (
           <BarrasVerticales
             titulo="Promedio por noche, según el día"
-            textoMaximo={formatearPrecio}
+            textoValor={formatearPrecio}
             barras={m.porDiaSemana.map((d) => ({
               clave: String(d.dia),
               etiqueta: DIA_CORTO[d.dia],
@@ -396,7 +403,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
               clave: p.pago,
               etiqueta: <ConIcono icono={ICONO_PAGO[p.pago]} texto={NOMBRE_PAGO[p.pago]} />,
               valor: p.ventas,
-              texto: `${formatearPrecio(p.ventas)} · ${p.pedidos}`,
+              texto: `${formatearPrecio(p.ventas)} · ${plural(p.pedidos, "pedido", "pedidos")}`,
             }))}
           />
         </Seccion>

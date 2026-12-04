@@ -134,7 +134,12 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - minutos del semáforo editables en /admin;
     - botones secundarios de 44 px.
   - Más adelante: una vista con solo los productos de cada estación y una pantalla de turnos para el salón.
-- [ ] **10. Gráficos de métricas y costos** (`dataviz`).
+- [x] **10. Gráficos de métricas y costos** (`dataviz`).
+  - ✅ Hecho (4/12/2026). Ya cumplía: un solo color, barras finas, "Ver como tabla", flechas además del color en los indicadores.
+  - ✅ Las barras verticales se tocan (celular y tablet) o se recorren con el teclado. El detalle queda fijo en un renglón arriba del gráfico.
+  - ✅ Escala redonda con dos líneas de fondo (`lib/escala.ts`, con prueba) y línea punteada con el promedio en "Ventas por noche" (solo las noches con ventas).
+  - ✅ Costos: barras con el food cost de cada producto, una línea en el objetivo y en rosa los que lo pasan ("· arriba").
+  - ✅ "Formas de pago" dice "8 pedidos" y las fechas del eje miden 12 px.
 - [ ] **11. Primer uso del personal** (`onboarding-cro`): guía corta para el cocinero o repartidor nuevo y, más adelante, un "modo práctica" que no afecte stock ni pedidos reales.
 
 ## Bloque 4: antes de abrir al público (Fase A de [propuesta-mejoras.md](propuesta-mejoras.md))

@@ -19,7 +19,7 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso, claseCampo } from "./campos";
 import { EtiquetaFoodCost } from "./costos/EtiquetaFoodCost";
 import { useDatosCostos } from "./costos/useDatosCostos";
-import { Indicador, Seccion } from "./metricas/Graficos";
+import { BarrasHorizontales, Indicador, Seccion } from "./metricas/Graficos";
 
 // Costos: food cost de cada producto contra el objetivo, simulador de subas de precios
 // e ingeniería de menú (qué conviene destacar, subir de precio o sacar).
@@ -143,6 +143,22 @@ function TablaCostos({ productos, objetivo }: { productos: CostoProducto[]; obje
   const ordenados = [...productos].sort((a, b) => (b.foodCost ?? 0) - (a.foodCost ?? 0));
   return (
     <Seccion titulo="Costo de cada producto" ayuda="Ordenados del food cost más alto al más bajo.">
+      {/* Gráfico: de un vistazo, qué productos pasan la línea del objetivo (en rosa). */}
+      <BarrasHorizontales
+        vacio="Sin productos con receta."
+        referencia={{ valor: objetivo, texto: `Objetivo: ${porcentaje.format(objetivo)}` }}
+        filas={ordenados.map((p) => {
+          const foodCost = p.foodCost ?? 0;
+          const pasado = estadoFoodCost(foodCost, objetivo) !== "bien";
+          return {
+            clave: p.id,
+            etiqueta: p.nombre,
+            valor: foodCost,
+            texto: `${porcentaje.format(foodCost)}${pasado ? " · arriba" : ""}`,
+            destacada: pasado,
+          };
+        })}
+      />
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-texto-suave">
