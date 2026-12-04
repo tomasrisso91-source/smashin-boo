@@ -52,3 +52,23 @@ export function horariosProgramables(minutosAhora: number, config: Horario): num
   }
   return horarios;
 }
+
+/** Hora corta para textos: 1200 -> "20", 1290 -> "21:30". */
+export function horaCorta(minutos: number): string {
+  const hora = formatearHora(minutos);
+  return hora.endsWith(":00") ? hora.slice(0, 2) : hora;
+}
+
+/**
+ * Cómo está el local ahora, en palabras, para mostrarle al cliente en el menú.
+ * Ej.: "Abierto hasta las 00 hs" o "Cerrado · abrimos a las 20 hs".
+ */
+export function estadoDelLocal(minutosAhora: number, config: Horario): { abierto: boolean; texto: string } {
+  if (config.estado === "cerrado") return { abierto: false, texto: "Hoy no tomamos pedidos" };
+  if (estaAbierto(minutosAhora, config)) {
+    return { abierto: true, texto: `Abierto hasta las ${horaCorta(config.cierre)} hs` };
+  }
+  // Después del cierre (si algún día cierran antes de medianoche) ya es "mañana".
+  const cuando = minutosAhora >= config.cierre ? "mañana desde" : "abrimos a";
+  return { abierto: false, texto: `Cerrado · ${cuando} las ${horaCorta(config.apertura)} hs` };
+}

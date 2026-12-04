@@ -53,6 +53,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     );
   }
 
+  // Mientras el navegador carga el carrito guardado (y la hora), se muestra esto:
+  // si no, por un instante diría "Tu pedido está vacío" y asustaría.
+  if (minutosAhora === null) {
+    return <p className="text-texto-suave">Cargando tu pedido…</p>;
+  }
+
   if (lineas.length === 0) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
@@ -62,10 +68,6 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </Link>
       </div>
     );
-  }
-
-  if (minutosAhora === null) {
-    return <p className="text-texto-suave">Cargando…</p>;
   }
 
   // ----- Valores calculados -----
@@ -270,7 +272,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
             valor="ya"
             icono="⚡"
             titulo="Lo antes posible"
-            descripcion={abierto ? "Lo preparamos ya" : "Disponible cuando abrimos"}
+            descripcion={abierto ? textoDemora(datos.entrega, config.demoraMinima) : "Disponible cuando abrimos"}
             elegida={cuando === "ya"}
             alElegir={() => cambiar("cuando", "ya")}
             deshabilitada={!abierto}
@@ -453,4 +455,10 @@ function PedidoEnviado({
       </Link>
     </div>
   );
+}
+
+/** "Llega en unos 30 min" (delivery) o "Listo en unos 30 min" (retira). La demora se cambia en /admin. */
+function textoDemora(entrega: DatosPedido["entrega"], demora: number): string {
+  if (demora <= 0) return "Lo preparamos ya";
+  return `${entrega === "delivery" ? "Llega" : "Listo"} en unos ${demora} min`;
 }

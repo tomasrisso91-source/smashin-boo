@@ -95,6 +95,9 @@ el dueño decide qué arreglar; recién ahí se cambia código.
 ## Bloque 2: la tienda que ve el cliente
 
 - [ ] **5. Conversión del menú y del checkout** (`cro`): pasos hasta pedir, trabas en el celular, dudas sin responder (horario, envío, demora).
+  - ✅ Hecho (4/12/2026): el checkout dice "Cargando tu pedido…" en vez del falso "Tu pedido está vacío" mientras carga; la portada muestra "Abierto hasta las 00 hs" o "Cerrado · abrimos a las 20 hs" (con "podés armar tu pedido y programarlo"); la demora se muestra en la portada y en "Lo antes posible" ("Llega en unos 30 min"). La demora se cambia en /admin → Local (es la misma que el mínimo para programar).
+  - Descartado por ahora: aclarar la zona de delivery; que la pantalla final destaque el seguimiento en vez del WhatsApp.
+  - Para después del piloto: link a Instagram en el pie; medir visitas → pedido (Vercel Analytics gratis, consultar antes); pruebas A/B.
 - [ ] **6. Uso en celular y accesibilidad** (`web-design-guidelines` + `accessibility-review`): tamaño de botones, contraste sobre el fondo holograma, uso con teclado.
 - [ ] **7. Textos** (`copywriting` → `humanizer` → `ux-copy`): descripciones de productos, botones del checkout, mensajes de error y confirmación, mensaje de WhatsApp.
 - [ ] **8. Pulido visual** (`top-design` + `frontend-design`): estados de carga, pantallas vacías, foco visible. `top-design` choca en parte con el estilo del sitio (prohíbe emojis, prefiere el minimalismo): se toma como inspiración y no se tocan las llamas de ki ni el dragón.

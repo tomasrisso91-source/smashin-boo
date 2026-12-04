@@ -22,6 +22,7 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 
 - **Horario**: "Cierra a las 00:00" = medianoche.
 - **Costo de envío**: `0` = gratis.
+- **Demora** (minutos): el menú muestra "Demora aprox. 30 min" y el checkout "Llega en unos 30 min". También es lo mínimo para programar un pedido. Si una noche viene cargada, subila y cambia todo junto.
 - **Alias**: si lo dejás vacío, la tienda dice "te pasamos el alias por WhatsApp".
 - **WhatsApp**: con `54` adelante, sin el 0 ni el 15 (ej.: `542273421475`).
 
