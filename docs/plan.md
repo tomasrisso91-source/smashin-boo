@@ -96,7 +96,7 @@ Decisiones del dueño:
   - costo de mercadería real (con mermas y faltantes) contra teórico (recetas);
   - punto de equilibrio en pesos, pedidos y pedidos por noche;
   - datos de prueba de gastos.
-  - [ ] Pendiente: cierre del día (efectivo esperado contra contado, rendición de cada repartidor), junto con la etapa 4.
+  - [x] Cierre del día en `/admin` → 🧾 Cierre (`0015_cierre_dia.sql`): ventas por medio de pago, pagos para verificar, rendición de cada repartidor y efectivo esperado contra contado. Cuando llegue MercadoPago (etapa 4), sus pagos se marcarán solos.
 - [ ] Roles más finos y registro de quién cambió qué (M6).
 - [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
 

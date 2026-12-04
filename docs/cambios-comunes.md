@@ -108,6 +108,15 @@ Arriba ves las ventas, la ganancia y cuánto te queda de cada $100 vendidos. En 
 
 **Fijo o variable:** fijo es lo que se paga igual vendas mucho o poco (alquiler, sueldos); variable es lo que sube o baja con las ventas (publicidad, comisiones, pago por viaje a repartidores). Cada categoría trae uno sugerido, pero se puede cambiar.
 
+## Cerrar la caja al terminar la noche
+
+`/admin` → **🧾 Cierre**. Abre la noche que corresponde (de madrugada o a la mañana siguiente, la de anoche). Con ← → elegís otra.
+
+1. **Pagos para verificar:** las transferencias y MercadoPago que la cocina no marcó como pagados. Mirá el banco y tocá **✔ Ya está en el banco**.
+2. **Repartidores:** cuánto cobró cada uno en efectivo y cuánto tiene que entregar. Si se quedan con el envío, marcá la casilla. Si alguno entregó otra cantidad, escribila en "Rindió".
+3. **Caja:** escribí el cambio con que arrancó, lo que salió de la caja (ej.: hielo) y lo que contaste. Te dice si **cierra justo**, si **faltan** o si **sobran**.
+4. Tocá **Cerrar la noche**. Queda guardado en "Cierres anteriores"; si te equivocaste, abrilo, corregí y guardá de nuevo.
+
 ## Datos de prueba (antes de abrir al público)
 
 En la terminal, en la carpeta del proyecto:

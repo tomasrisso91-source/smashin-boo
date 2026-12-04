@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { PuertaPersonal } from "@/components/personal/PuertaPersonal";
 import { contarAlertasSinVer } from "@/lib/alertas-datos";
 import { AdminAlertas } from "./AdminAlertas";
+import { AdminCierre } from "./AdminCierre";
 import { AdminCostos } from "./AdminCostos";
 import { AdminExtras } from "./AdminExtras";
 import { AdminGastos } from "./AdminGastos";
@@ -16,12 +17,13 @@ import { AdminRecetas } from "./AdminRecetas";
 import { AdminStock } from "./AdminStock";
 
 // Administración (/admin): solo para usuarios con rol "admin".
-// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; stock; costos, recetas e insumos; productos, extras y datos del local.
+// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; cierre de caja de cada noche; stock; costos, recetas e insumos; productos, extras y datos del local.
 
 const PESTANAS = [
   { id: "alertas", titulo: "🔔 Alertas" },
   { id: "metricas", titulo: "📊 Métricas" },
   { id: "gastos", titulo: "💵 Gastos" },
+  { id: "cierre", titulo: "🧾 Cierre" },
   { id: "stock", titulo: "📦 Stock" },
   { id: "costos", titulo: "💰 Costos" },
   { id: "recetas", titulo: "📋 Recetas" },
@@ -91,6 +93,7 @@ export function PanelAdmin() {
             {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} />}
             {pestana === "metricas" && <AdminMetricas />}
             {pestana === "gastos" && <AdminGastos />}
+            {pestana === "cierre" && <AdminCierre />}
             {pestana === "stock" && <AdminStock />}
             {pestana === "costos" && <AdminCostos />}
             {pestana === "recetas" && <AdminRecetas />}

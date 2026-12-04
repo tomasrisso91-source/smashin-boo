@@ -270,6 +270,15 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
 - Impuestos y facturación quedan fuera: la cuota del monotributo se anota como un gasto más.
 - **Una sucursal:** si un día hay otra, se agrega "sucursal" a `gastos`.
 
+## Cierre del día (`/admin` → 🧾 Cierre)
+
+- **SQL:** `0015_cierre_dia.sql`. Tabla `cierres_dia` (una fila por **jornada**; solo admin por RLS). Guarda lo que escribe el dueño (cambio al abrir, salidas de caja, efectivo contado, si los repartidores se quedan el envío, nota) y una **foto** de lo calculado (ventas por medio, efectivo esperado y la rendición de cada repartidor en `rendiciones`, jsonb). Si después cambia un pedido, el cierre guardado no cambia solo; se puede volver a guardar.
+- **Datos:** `lib/cierre-datos.ts` lee los pedidos de la jornada (de las 6:00 a las 6:00, con `inicioJornada()` de `lib/metricas.ts`), sin los de prueba ni práctica (`es_prueba`). Desde ahí también se puede marcar un pedido como pagado (transferencias vistas en el banco).
+- **Cuentas puras** en `lib/cierre.ts`:
+  - por medio de pago, sin cancelados; los que no están entregados se avisan (se cuentan como vendidos);
+  - por repartidor: efectivo cobrado en la calle, envíos y lo que tiene que rendir (efectivo, o efectivo − envíos si se quedan el envío);
+  - efectivo esperado = cambio al abrir + efectivo de los que retiraron + lo que rindieron los repartidores − salidas. Se usa lo que **de verdad** rindió cada uno, así un faltante de un repartidor se ve en su fila y no como faltante de la caja.
+
 ## Datos de prueba
 
 `scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):
