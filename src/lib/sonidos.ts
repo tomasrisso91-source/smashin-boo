@@ -1,4 +1,5 @@
 // Efectos de sonido de la tienda. Los escucha el CLIENTE, así que son pocos y suaves:
+// - "salida": un "fiuu" corto cuando el dragón sale del botón (hecho con código, sin archivo).
 // - "agregado": un "pop" corto y limpio cuando el dragón llega a "Mi pedido".
 // - "confirmado": cuerda de koto cuando el pedido quedó hecho.
 // Nada más: los botones del menú no suenan (se tocan muchas veces y cansaría).
@@ -145,6 +146,60 @@ async function reproducir(nombre: NombreSonido) {
   fuente.connect(envolvente).connect(a.salida);
   fuente.start(t, desde); // arranca en el segundo "desde" del archivo
   fuente.stop(t + duracion);
+}
+
+// ---------- "fiuu" de salida (hecho con código, sin archivo) ----------
+// Ruido (como el "shhh" de una radio sin señal), 0,5 s. Se crea una sola vez.
+let ruido: AudioBuffer | null = null;
+function obtenerRuido(a: Audio): AudioBuffer {
+  if (!ruido) {
+    ruido = a.contexto.createBuffer(1, Math.floor(a.contexto.sampleRate * 0.5), a.contexto.sampleRate);
+    const datos = ruido.getChannelData(0);
+    for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
+  }
+  return ruido;
+}
+
+/**
+ * "Fiuu": el dragón sale del botón. Es aire que pasa rápido:
+ * un soplido (ruido filtrado) que sube de grave a agudo y vuelve a bajar,
+ * con un tono suave por debajo que le da cuerpo. Dura 0,35 s y es más bajo que el pop.
+ */
+export function sonarSalida() {
+  const a = prepararAudio();
+  if (!a) return;
+  const t = a.contexto.currentTime;
+  const duracion = 0.35;
+
+  // soplido: el filtro deja pasar una franja que sube y baja ("fiu-uu")
+  const soplido = a.contexto.createBufferSource();
+  soplido.buffer = obtenerRuido(a);
+  const filtro = a.contexto.createBiquadFilter();
+  filtro.type = "bandpass";
+  filtro.Q.value = 1.2;
+  filtro.frequency.setValueAtTime(700, t);
+  filtro.frequency.exponentialRampToValueAtTime(3200, t + duracion * 0.4);
+  filtro.frequency.exponentialRampToValueAtTime(900, t + duracion);
+  const volumenSoplido = a.contexto.createGain();
+  volumenSoplido.gain.setValueAtTime(0.0001, t);
+  volumenSoplido.gain.exponentialRampToValueAtTime(0.9, t + duracion * 0.35);
+  volumenSoplido.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+  soplido.connect(filtro).connect(volumenSoplido).connect(a.salida);
+  soplido.start(t);
+  soplido.stop(t + duracion);
+
+  // tono suave que sube, como el silbido de algo que pasa volando
+  const tono = a.contexto.createOscillator();
+  tono.type = "sine";
+  tono.frequency.setValueAtTime(420, t);
+  tono.frequency.exponentialRampToValueAtTime(1100, t + duracion);
+  const volumenTono = a.contexto.createGain();
+  volumenTono.gain.setValueAtTime(0.0001, t);
+  volumenTono.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+  volumenTono.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+  tono.connect(volumenTono).connect(a.salida);
+  tono.start(t);
+  tono.stop(t + duracion);
 }
 
 /** Pop: el producto llegó a "Mi pedido". */

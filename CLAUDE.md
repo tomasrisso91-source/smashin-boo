@@ -69,7 +69,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 - **Íconos: lucide-react**, nunca emojis como íconos (se ven "hechos con IA"). El ícono de cada cosa del sistema (estación, pago, alerta, gasto…) está en `src/components/ui/iconos.tsx`; `src/lib` solo guarda el tipo. Emojis solo en los mensajes de WhatsApp.
 - Fuentes: Orbitron (títulos) y Rajdhani (texto), vía `next/font` en `layout.tsx`.
 - **El dragón** (`src/lib/dragon/dragon.ts`): `lanzarDragon(rect, imagen)` vuela hasta el elemento con id `abrir-carrito` (`ID_BOTON_CARRITO`). Llamarlo en todo lugar donde se agregue algo al pedido. No cambiar el dibujo de `cabeza-svg.ts` (diseño del dueño). Vuela un solo dragón a la vez (los toques en vuelo suman "+N") y el aura de la tarjeta estalla si se pasa `elementoOrigen`.
-- **Sonidos** (`src/lib/sonidos.ts`, archivos en `public/sonidos/`): los escucha el cliente, así que solo 2: "pop" al llegar el dragón y koto al confirmar el pedido. Prendidos por defecto (decisión del dueño), se apagan con `BotonSonido`. En iPhone van en modo "ambient" (no cortan la música). No sumar sonidos a botones de navegación.
+- **Sonidos** (`src/lib/sonidos.ts`, archivos en `public/sonidos/`): los escucha el cliente, así que solo 3: "fiuu" al salir el dragón (`sonarSalida`, hecho con código), "pop" al llegar y koto al confirmar el pedido. Prendidos por defecto (decisión del dueño), se apagan con `BotonSonido`. En iPhone van en modo "ambient" (no cortan la música). No sumar sonidos a botones de navegación.
 
 ## Trampas conocidas
 

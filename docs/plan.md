@@ -120,7 +120,7 @@ Decisiones del dueño (4/12/2026):
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"
 - [x] Grupo 2 — lo vistoso: el aura estalla y se vuelve dragón, vuelo corto desde el 2.º producto, seguir al botón al deslizar, vibración en Android, chispas que suben en la Fase 3, aura que reacciona al toque
-- [x] Grupo 3 — sonidos: solo 2, elegidos por el dueño en Pixabay (pop al agregar —reemplazó a una campanita que sonaba antigua—, koto al confirmar), porque los escucha el cliente. **Decisión del dueño: arrancan prendidos**, con botón para silenciar en el encabezado
+- [x] Grupo 3 — sonidos: solo 2, elegidos por el dueño en Pixabay (pop al agregar —reemplazó a una campanita que sonaba antigua—, koto al confirmar), porque los escucha el cliente. Después el dueño sumó un "fiuu" corto cuando sale el dragón (hecho con código, sin archivo). **Decisión del dueño: arrancan prendidos**, con botón para silenciar en el encabezado
 
 ### Etapa 1 — detalle
 

@@ -9,7 +9,7 @@
    los estilos están en src/app/estilos-marca.css (clases "dragon-…").
    ========================================================= */
 
-import { sonarAgregado } from "@/lib/sonidos";
+import { sonarAgregado, sonarSalida } from "@/lib/sonidos";
 import { DRAGON_CABEZA_SVG } from "./cabeza-svg";
 
 const DURACION_LARGA = 1900; // milisegundos del primer vuelo (con la vuelta en el aire)
@@ -239,6 +239,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
 
   const capa = crearCapa();
   estallarAura(opciones.elementoOrigen);
+  sonarSalida(); // "fiuu" al salir; el pop suena al llegar
 
   // Carga de energía en el botón
   crearEfimero(capa, "dragon-onda dragon-onda--inicio", inicio);
@@ -357,7 +358,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
 
     // El botón "Mi pedido" se sacude con el impacto
     reiniciarClase(destino, "impacto");
-    sonarAgregado(); // un solo sonido por producto: cuando llega, no cuando sale
+    sonarAgregado(); // pop al llegar (al salir sonó el "fiuu")
     vibrar();
 
     // El cielo queda libre para el próximo dragón
