@@ -415,7 +415,13 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   // Dentro de cada columna, primero lo más urgente (el que está más cerca del rojo).
   const porUrgencia = (a: PedidoCocina, b: PedidoCocina) =>
     (semaforos.get(a.id)?.margen ?? 0) - (semaforos.get(b.id)?.margen ?? 0) || a.id - b.id;
-  const produccion = resumenProduccion(activos, estacionPorProducto, hechos, estacionVista);
+  // Las prácticas no se suman: en pleno servicio, alguien podría cocinarlas de verdad.
+  const produccion = resumenProduccion(
+    activos.filter((p) => !p.practica),
+    estacionPorProducto,
+    hechos,
+    estacionVista,
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
