@@ -34,7 +34,8 @@ Para probar funciones puras sin pantalla: un script en el scratchpad corrido con
   Next 16 cambia APIs: leer `node_modules/next/dist/docs/` antes de usar algo que no conozcas (ver AGENTS.md).
 - **Tailwind CSS 4** (configuración en CSS con `@theme`, no hay `tailwind.config`).
 - **Supabase** (proyecto `smashing-buu`, región São Paulo): base de datos con RLS. Llaves en `.env` (ignorado por Git): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`. Nunca leer ni mostrar sus valores.
-- Próximamente: **MercadoPago Checkout Pro**, **Vercel**, **API de WhatsApp (Meta)**.
+- **API de WhatsApp (Meta, Cloud API)**: llaves `WHATSAPP_*` (ver `.env.example`), solo servidor; sin ellas el bot anda en "modo prueba".
+- Próximamente: **MercadoPago Checkout Pro**, **Vercel**.
 - Planes gratuitos: no agregar servicios pagos sin consultar.
 
 ## Estructura
@@ -98,6 +99,6 @@ Etapa 3 lista: `/reparto` para repartidores (PIN validado en la base con `ingres
 
 Etapa 4 (cobros) se deja para el final. Etapa 5 en curso: `/admin` (admin y encargado, `PuertaPersonal soloGestion`; pestañas de plata y 🕵 Registro solo admin): configuración del local en la tabla `configuracion` (lib/configuracion.ts; `leerConfiguracion()` sin caché en el checkout, `obtenerConfiguracion()` con caché para mostrar), productos con fotos en Supabase Storage (bucket `productos`, `images.remotePatterns` en next.config.ts) y extras (tabla `extras`; el carrito guarda `extras` por línea y el servidor recalcula su precio; `pedido_items.extras` guarda la foto).
 
-Próxima: etapa 8 (back office: métricas, recetas y costos, stock con descuento automático por receta, alertas, gastos), antes del piloto. Orden: 5 → 8 → 6 → 7 → 4. Detalle y decisiones del dueño en docs/plan.md y docs/propuesta-back-office.md (impuestos fuera del sistema; una sola sucursal pero el modelo de datos debe permitir sumar otra).
+Etapa 8 (back office) con el código listo; faltan los insumos y recetas reales del dueño. Etapa 6 (bot de WhatsApp, `lib/whatsapp/`, `app/api/whatsapp/`, `0018_whatsapp.sql`) con el código listo: mismo número que la app (coexistencia), solo mensajes gratis (ventana de 24 h), avisos y alertas por una tarea de cada minuto (pg_cron → `/api/whatsapp/tarea`); falta conectarlo a Meta cuando se publique. Próxima: etapa 7 (piloto). Orden: 5 → 8 → 6 → 7 → 4. Detalle y decisiones del dueño en docs/plan.md y docs/propuesta-back-office.md (impuestos fuera del sistema; una sola sucursal pero el modelo de datos debe permitir sumar otra).
 
 Pendientes del dueño: alias de transferencia, extras y precios, costo de envío, dominio.

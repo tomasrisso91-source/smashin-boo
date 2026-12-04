@@ -36,3 +36,10 @@ test("al crear se muestran los datos (sin ids internos)", () => {
     cambios: { id: [null, 5] as [unknown, unknown], descripcion: [null, "Alquiler"] as [unknown, unknown], monto: [null, 500000] as [unknown, unknown] } };
   assert.deepEqual(detalleCambio(c).map((l) => `${l.campo}: ${espacios(l.texto)}`), ["Descripción: Alquiler", "Monto: $ 500.000"]);
 });
+
+test("ajustes de WhatsApp: título y campos en castellano", () => {
+  assert.equal(tituloCambio({ tabla: "whatsapp_ajustes", registro: "1", etiqueta: null }), "Ajustes de WhatsApp");
+  assert.deepEqual(detalleCambio({ accion: "cambiar", cambios: { avisos_pedidos: [true, false] } }), [
+    { campo: "Avisar a los clientes", texto: "sí → no" },
+  ]);
+});
