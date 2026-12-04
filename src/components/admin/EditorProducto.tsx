@@ -4,6 +4,7 @@ import { useState, type SubmitEvent } from "react";
 import { ArrowLeft, Camera, ImageOff, Trash2 } from "lucide-react";
 import { soloNumeros } from "@/lib/checkout";
 import { aSlug, prepararFoto } from "@/lib/fotos";
+import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import type { CategoriaAdmin } from "./AdminProductos";
 import { Aviso, Campo, claseCampo } from "./campos";
@@ -98,7 +99,8 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
     setGuardando(false);
 
     if (error) return setError("No se pudo guardar. Revisá los datos y la conexión.");
-    onTerminar(`"${fila.nombre}" guardado. Se ve en la tienda en 1 o 2 minutos.`);
+    void refrescarTienda();
+    onTerminar(`"${fila.nombre}" guardado. Ya se ve en la tienda.`);
   }
 
   async function borrar() {
@@ -108,6 +110,7 @@ export function EditorProducto({ producto, categorias, idsExistentes, onTerminar
     const { error } = await supabaseNavegador().from("productos").delete().eq("id", producto.id);
     setGuardando(false);
     if (error) return setError("No se pudo borrar. Probá marcarlo como agotado.");
+    void refrescarTienda();
     onTerminar(`"${producto.nombre}" borrado del menú.`);
   }
 

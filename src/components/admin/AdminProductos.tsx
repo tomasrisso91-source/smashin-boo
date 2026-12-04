@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CircleCheck, CircleSlash, PackageX, Pencil, Plus } from "lucide-react";
 import { formatearPrecio } from "@/lib/formato";
+import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso } from "./campos";
 import { EditorProducto, type ProductoAdmin } from "./EditorProducto";
@@ -53,7 +54,9 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
     if (error) {
       setAviso({ tipo: "error", texto: "No se pudo guardar. Revisá la conexión." });
       void cargar();
+      return;
     }
+    void refrescarTienda();
   }
 
   function alTerminar(texto: string | null) {

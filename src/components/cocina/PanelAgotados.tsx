@@ -2,6 +2,7 @@
 
 import { Ban, Check, PackageX, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 // Panel "Agotados" de la cocina: un toque marca un producto o un extra como agotado
@@ -118,7 +119,9 @@ export function PanelAgotados({ onCerrar }: { onCerrar: () => void }) {
           ? FALTA_SQL
           : `No se pudo cambiar "${opcion.nombre}". Revisá la conexión y probá de nuevo.`,
       );
+      return;
     }
+    void refrescarTienda(); // que la tienda lo muestre agotado (o de vuelta) en el acto
   }
 
   // Agrupadas por categoría, en el orden del menú.

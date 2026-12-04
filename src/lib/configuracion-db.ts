@@ -1,6 +1,6 @@
 // Lectura de la configuración del local desde Supabase. Solo servidor.
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import {
   COLUMNAS_CONFIGURACION,
   CONFIG_POR_DEFECTO,
@@ -24,9 +24,13 @@ export async function leerConfiguracion(): Promise<ConfigLocal> {
   return desdeFilaConfiguracion(data as FilaConfiguracion);
 }
 
+/** Etiqueta de la caché: al guardar en /admin se borra (refrescarTienda) y la tienda la lee de nuevo. */
+export const ETIQUETA_CONFIGURACION = "configuracion";
+
 /** Lectura con caché de unos minutos, para MOSTRAR las páginas rápido. */
 export async function obtenerConfiguracion(): Promise<ConfigLocal> {
   "use cache";
   cacheLife("minutes");
+  cacheTag(ETIQUETA_CONFIGURACION);
   return leerConfiguracion();
 }

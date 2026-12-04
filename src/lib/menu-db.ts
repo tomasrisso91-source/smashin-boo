@@ -1,6 +1,6 @@
 // Lectura del menú desde la base de datos (Supabase).
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { supabasePublico } from "@/lib/supabase/servidor";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 
@@ -14,11 +14,15 @@ export interface Menu {
 /**
  * Trae categorías y productos ordenados.
  * "use cache": el resultado se guarda unos minutos, así no consultamos
- * la base de datos en cada visita. Un cambio de precio se ve en pocos minutos.
+ * la base de datos en cada visita. Lo que se cambia en /admin se ve en el acto
+ * (refrescarTienda borra esta etiqueta); un cambio hecho por otro lado, en pocos minutos.
  */
+export const ETIQUETA_MENU = "menu";
+
 export async function obtenerMenu(): Promise<Menu> {
   "use cache";
   cacheLife("minutes");
+  cacheTag(ETIQUETA_MENU);
 
   const supabase = supabasePublico();
   const [respuestaCategorias, respuestaProductos, respuestaExtras] = await Promise.all([

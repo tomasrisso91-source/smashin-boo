@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { CircleCheck, CircleMinus, CirclePlus, CircleSlash, PackageX, Pencil, Plus, Trash2 } from "lucide-react";
 import { soloNumeros } from "@/lib/checkout";
 import { formatearPrecio } from "@/lib/formato";
+import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import type { CategoriaAdmin } from "./AdminProductos";
 import { Aviso, Campo, claseCampo } from "./campos";
@@ -96,7 +97,9 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
     if (error) {
       setAviso({ tipo: "error", texto: "No se pudo guardar. Revisá la conexión." });
       void cargar();
+      return;
     }
+    void refrescarTienda();
   }
 
   async function guardar(evento: SubmitEvent<HTMLFormElement>) {
@@ -136,8 +139,9 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       return setAviso({ tipo: "error", texto: faltaSql ? FALTA_SQL_MODIFICADORES : "No se pudo guardar. Revisá los datos." });
     }
 
+    void refrescarTienda();
     setBorrador(null);
-    setAviso({ tipo: "ok", texto: `"${fila.nombre}" guardado. Se ve en la tienda en 1 o 2 minutos.` });
+    setAviso({ tipo: "ok", texto: `"${fila.nombre}" guardado. Ya se ve en la tienda.` });
     void cargar();
   }
 
@@ -145,6 +149,7 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
     if (!window.confirm(`¿Borrar el extra "${extra.nombre}"? Los pedidos viejos no cambian.`)) return;
     const { error } = await supabaseNavegador().from("extras").delete().eq("id", extra.id);
     if (error) return setAviso({ tipo: "error", texto: "No se pudo borrar." });
+    void refrescarTienda();
     setAviso({ tipo: "ok", texto: `"${extra.nombre}" borrado.` });
     void cargar();
   }

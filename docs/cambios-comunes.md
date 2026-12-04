@@ -8,8 +8,8 @@ Casi todo se maneja desde las pantallas del sitio, sin tocar código:
 | `/cocina` | personal | pedidos en tiempo real, comandas, repartidores (admin) |
 | `/reparto` | repartidores (PIN) | sus pedidos desde el celular |
 
-Los cambios del menú y del local se ven en la tienda en **1 o 2 minutos**.
-**Cerrar el local** frena los pedidos **al instante** (la tienda tarda 1 o 2 minutos en mostrar el cartel).
+Los cambios del menú, los extras, los agotados y el local que se hacen desde `/admin` o `/cocina` se ven en la tienda **al instante**: al guardar se llama a `refrescarTienda()` (`app/admin/acciones-tienda.ts`), que borra la copia en memoria. Un cambio hecho a mano en Supabase tarda 1 o 2 minutos.
+**Cerrar el local** frena los pedidos **al instante**.
 
 ## Cerrar el local en el momento (o volver a abrir)
 

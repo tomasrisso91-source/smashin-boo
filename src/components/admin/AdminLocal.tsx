@@ -11,6 +11,7 @@ import {
   type FilaConfiguracion,
 } from "@/lib/configuracion";
 import { formatearHora } from "@/lib/horarios";
+import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso, Campo, claseCampo, minutosDesdeTexto } from "./campos";
 
@@ -113,6 +114,7 @@ export function AdminLocal() {
       setAviso({ tipo: "error", texto: "No se pudo guardar. Revisá los datos y la conexión." });
       return;
     }
+    void refrescarTienda(); // la tienda muestra el cambio (alias, horario…) en el acto
     const c = desdeFilaConfiguracion(data as FilaConfiguracion);
     setConfig(c);
     setFormulario(aFormulario(c));
