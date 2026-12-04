@@ -19,6 +19,7 @@ const formatoDia = new Intl.DateTimeFormat("es-AR", {
 const formatoHora = new Intl.DateTimeFormat("es-AR", {
   hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23", // "17:56" en vez de "05:56 p. m." (entra en un renglón)
   timeZone: "America/Argentina/Buenos_Aires",
 });
 
