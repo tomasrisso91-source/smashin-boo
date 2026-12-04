@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PuertaPersonal } from "@/components/personal/PuertaPersonal";
+import { contarAlertasSinVer } from "@/lib/alertas-datos";
+import { AdminAlertas } from "./AdminAlertas";
 import { AdminCostos } from "./AdminCostos";
 import { AdminExtras } from "./AdminExtras";
 import { AdminInsumos } from "./AdminInsumos";
@@ -13,9 +15,10 @@ import { AdminRecetas } from "./AdminRecetas";
 import { AdminStock } from "./AdminStock";
 
 // Administración (/admin): solo para usuarios con rol "admin".
-// Pestañas: métricas de ventas; stock; costos, recetas e insumos; productos, extras y datos del local.
+// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; stock; costos, recetas e insumos; productos, extras y datos del local.
 
 const PESTANAS = [
+  { id: "alertas", titulo: "🔔 Alertas" },
   { id: "metricas", titulo: "📊 Métricas" },
   { id: "stock", titulo: "📦 Stock" },
   { id: "costos", titulo: "💰 Costos" },
@@ -29,7 +32,19 @@ const PESTANAS = [
 type Pestana = (typeof PESTANAS)[number]["id"];
 
 export function PanelAdmin() {
-  const [pestana, setPestana] = useState<Pestana>("metricas");
+  const [pestana, setPestana] = useState<Pestana>("alertas");
+  // Avisos abiertos sin ver (el numerito de la pestaña). null = todavía no se corrió el SQL.
+  const [sinVer, setSinVer] = useState<number | null>(null);
+
+  useEffect(() => {
+    const actualizar = async () => setSinVer(await contarAlertasSinVer());
+    const primera = window.setTimeout(() => void actualizar(), 0);
+    const intervalo = window.setInterval(() => void actualizar(), 60_000);
+    return () => {
+      window.clearTimeout(primera);
+      window.clearInterval(intervalo);
+    };
+  }, []);
 
   return (
     <PuertaPersonal titulo="Administración" soloAdmin>
@@ -49,6 +64,11 @@ export function PanelAdmin() {
                   }`}
                 >
                   {p.titulo}
+                  {p.id === "alertas" && !!sinVer && (
+                    <span className="ml-1.5 rounded-full bg-rosa px-1.5 text-xs font-bold text-white" aria-label={`${sinVer} sin ver`}>
+                      {sinVer}
+                    </span>
+                  )}
                 </button>
               ))}
             </nav>
@@ -66,6 +86,7 @@ export function PanelAdmin() {
           </header>
 
           <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+            {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} />}
             {pestana === "metricas" && <AdminMetricas />}
             {pestana === "stock" && <AdminStock />}
             {pestana === "costos" && <AdminCostos />}

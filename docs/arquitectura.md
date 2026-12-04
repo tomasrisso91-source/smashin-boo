@@ -202,13 +202,33 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
                        a algún insumo no le alcanza para 1 unidad ◄────┘ ──► producto "Sin stock" en la tienda
 ```
 
+## Alertas (`/admin` → 🔔 Alertas)
+
+Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo cuenta los avisos abiertos que el dueño todavía no vio.
+
+- **SQL:** `0008_alertas.sql`. Hay dos clases de alertas:
+  1. **Guardadas** (tabla `alertas`): las crea **solo la base**, con triggers, cuando pasa algo. El admin solo puede leerlas y marcarlas vistas (`leida_en`).
+     - `stock_bajo` / `sin_stock`: después de cada movimiento de stock real (función `revisar_alerta_stock`);
+     - `agotado_auto`: un producto o extra se agotó solo por falta de stock;
+     - `suba_costo`: un insumo subió más del % configurado (trigger en `historial_costos`);
+     - `diferencia_conteo`: un conteo dio un faltante grande en pesos.
+     Las de estado (stock y agotados) se marcan **resueltas** solas cuando se arregla. Un índice único evita alertas repetidas: una sola abierta por tipo e insumo/producto/extra. Quedan guardadas para mandarlas por WhatsApp más adelante (`enviada_en`).
+  2. **En vivo** (`lib/alertas.ts`, no se guardan): se calculan cada minuto en la pantalla.
+     - **pedido demorado**: "lo antes posible" con más de N minutos desde que entró (N en los ajustes, 45 por defecto) o programado con más de 15 minutos de atraso;
+     - **cocina desconectada**: el panel de cocina llama a `latido_cocina()` cada minuto (tabla `latidos`); si el local está abierto y no llegó un latido en 3 minutos, avisa;
+     - **no alcanza para hoy**: lo que se usa una noche como la de hoy (promedio de las últimas 4 del mismo día de la semana que tuvieron ventas) menos lo que ya se usó esta noche, comparado con el stock.
+- **Ajustes** (tabla `ajustes_alertas`, una fila): % de suba de costo, pesos de diferencia de conteo y minutos de demora.
+- **Además** muestra el resumen de la noche anterior (con las funciones de las métricas) y los productos con food cost por encima del objetivo (con las de costos).
+- `revisar_alertas()` vuelve a revisar todo el stock y los agotados. Solo la usa el script de datos de prueba (llave secreta).
+- Los movimientos de prueba (`es_prueba`) no crean alertas.
+
 ## Datos de prueba
 
 `scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):
 - `insumos`: carga insumos, preparaciones y recetas de ejemplo, solo si la tabla está vacía;
 - `pedidos`: carga 60 noches de pedidos inventados con su recorrido de estados, marcados con `es_prueba = true`, y 3 repartidores "(prueba)" inactivos;
 - `stock`: simula el stock de esas noches: conteo inicial, compras martes y viernes, mermas y un conteo cada lunes (el pan de queso no se repone la última semana, para ver el agotado automático);
-- `borrar`: borra todo lo de prueba (pedidos, repartidores, movimientos, compras y conteos) y deja los insumos "sin contar".
+- `borrar`: borra todo lo de prueba (pedidos, repartidores, movimientos, compras y conteos), deja los insumos "sin contar" y borra las alertas (se vuelven a revisar con el stock real).
 
 Las métricas avisan cuando incluyen pedidos de prueba.
 

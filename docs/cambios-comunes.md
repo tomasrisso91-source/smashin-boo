@@ -80,6 +80,18 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 
 **Agotado automático:** si a un insumo no le alcanza para hacer un producto (ej.: se terminó el pan de queso), ese producto aparece "Sin stock" en la tienda. Vuelve solo cuando cargás una compra o un conteo. El agotado a mano (pestaña Productos) es aparte.
 
+## Alertas
+
+`/admin` abre en **🔔 Alertas**. El numerito rojo de la pestaña son los avisos nuevos que todavía no viste.
+
+- **Ahora:** pedidos demorados, si la cocina se desconectó (con el local abierto) e insumos que pueden no alcanzar para esta noche. Se actualiza solo cada minuto.
+- **Avisos:** los anota el sistema solo (stock bajo, sin stock, producto agotado, suba de costo, conteo con faltante grande). Los de stock y agotados se cierran solos cuando cargás una compra o un conteo. Tocá **✓ Marcar como vistos** para que deje de aparecer el numerito.
+- **Anoche:** ventas, pedidos, ticket promedio y demora de la noche anterior, comparados con la misma noche de la semana pasada.
+- **Para revisar:** productos con food cost por encima del objetivo, con el precio sugerido.
+- **⚙ Cuándo avisar:** cambiá el % de suba de costo, los pesos de diferencia del conteo y los minutos para considerar un pedido demorado.
+
+Para que funcione "cocina desconectada", el panel de cocina (`/cocina`) tiene que estar abierto en la tablet o celular de la cocina durante el horario.
+
 ## Datos de prueba (antes de abrir al público)
 
 En la terminal, en la carpeta del proyecto:
@@ -87,7 +99,7 @@ En la terminal, en la carpeta del proyecto:
 ```bash
 npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos   # carga 60 noches de pedidos inventados
 npx -y tsx --env-file=.env scripts/datos-prueba.mts stock     # simula el stock de esas noches (compras, mermas y conteos)
-npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # borra todo lo de prueba (pedidos, repartidores y stock)
+npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # borra todo lo de prueba (pedidos, repartidores, stock y alertas)
 ```
 
 Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.

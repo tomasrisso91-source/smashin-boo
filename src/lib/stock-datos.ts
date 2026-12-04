@@ -9,14 +9,14 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 const TANDA = 1000; // Supabase devuelve hasta 1000 filas por consulta
 
-type FilaInsumoStock = FilaInsumo & {
+export type FilaInsumoStock = FilaInsumo & {
   stock: number | string;
   controla_stock: boolean;
   stock_minimo: number | string | null;
   proveedor: string | null;
 };
 
-function desdeFilaInsumoStock(fila: FilaInsumoStock): InsumoStock {
+export function desdeFilaInsumoStock(fila: FilaInsumoStock): InsumoStock {
   return {
     ...desdeFilaInsumo(fila),
     stock: Number(fila.stock),
@@ -59,6 +59,9 @@ function desdeFilaMovimiento(fila: FilaMovimiento): Movimiento {
   };
 }
 
+/** Columnas de insumos con su stock (para select). */
+export const COLUMNAS_INSUMO_STOCK = `${COLUMNAS_INSUMO}, stock, controla_stock, stock_minimo, proveedor`;
+
 export interface DatosStock {
   insumos: InsumoStock[];
   /** Recetas de las preparaciones (para las mermas de preparaciones). */
@@ -92,7 +95,7 @@ export async function traerDatosStock(): Promise<DatosStock> {
   const supabase = supabaseNavegador();
   const desde = new Date(Date.now() - DIAS_CONSUMO * 24 * 60 * 60 * 1000).toISOString();
   const [insumos, items, consumo, compras, productos, extras, conteo] = await Promise.all([
-    supabase.from("insumos").select(`${COLUMNAS_INSUMO}, stock, controla_stock, stock_minimo, proveedor`).order("nombre"),
+    supabase.from("insumos").select(COLUMNAS_INSUMO_STOCK).order("nombre"),
     supabase
       .from("receta_items")
       .select("producto_id, extra_id, preparacion_id, insumo_id, cantidad")

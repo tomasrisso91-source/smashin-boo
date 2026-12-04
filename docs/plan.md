@@ -58,6 +58,8 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 
 Propuestas detalladas: [propuesta-mejoras.md](propuesta-mejoras.md) (tienda) y [propuesta-back-office.md](propuesta-back-office.md) (gestión interna).
 
+Programa de revisión y mejora con las skills de Claude Code: [plan-revision.md](plan-revision.md).
+
 ### Etapa 8 — detalle
 
 Decisiones del dueño:
@@ -86,7 +88,8 @@ Decisiones del dueño:
   - mermas con motivo.
 - [x] Stock mínimo, lista de compras automática y agotado automático en la tienda.
 - [x] Datos de prueba de stock: compras, mermas y conteos semanales simulados.
-- [ ] **M4 Centro de alertas** en `/admin`: stock bajo, suba de costos, margen bajo, cocina desconectada, efectivo acumulado y resumen diario.
+- [x] **M4 Centro de alertas** en `/admin` (`0008_alertas.sql`): stock bajo y sin stock, agotado automático, suba de costos, diferencia de conteo, pedidos demorados, cocina desconectada, "no alcanza para hoy", food cost alto y resumen de anoche.
+  - [ ] Pendiente: efectivo acumulado (cuando estén los cobros, etapa 4) y aviso por WhatsApp (etapa 6, columna `enviada_en`).
 - [ ] **M5 Gastos y rentabilidad:**
   - gastos fijos y variables;
   - ganancia del mes;

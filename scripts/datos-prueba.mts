@@ -685,6 +685,10 @@ async function cargarStock() {
   );
   console.log(distintos === 0 ? "  El stock que calculó la base coincide con la simulación." : `  ⚠ ${distintos} insumos no coinciden con la simulación.`);
   console.log(`  "${SIN_REPONER_AL_FINAL}" no se repuso la última semana: los productos que lo llevan quedan agotados solos.`);
+
+  // Los movimientos de prueba no generan alertas solos: se revisa el estado final (si ya está 0008_alertas.sql).
+  const alertas = await db.rpc("revisar_alertas");
+  if (!alertas.error) console.log("  Alertas revisadas: mirá /admin → 🔔 Alertas.");
 }
 
 // =========================================================
@@ -718,6 +722,13 @@ async function borrarPrueba() {
       await db.from("extras").update({ agotado_por_stock: false }).eq("agotado_por_stock", true);
     }
     console.log(`✔ Borrados ${movimientos.count ?? 0} movimientos de stock de prueba (y sus compras y conteos).`);
+  }
+  // Alertas (si ya se corrió 0008_alertas.sql): se borran todas y se vuelven a calcular
+  // con el stock real. Se corre antes de abrir al público, cuando todavía no hay alertas reales.
+  const alertas = await db.from("alertas").delete({ count: "exact" }).gte("id", 0);
+  if (!alertas.error) {
+    await db.rpc("revisar_alertas");
+    console.log(`✔ Borradas ${alertas.count ?? 0} alertas (y revisadas de nuevo con el stock real).`);
   }
   const pedidos = await db.from("pedidos").delete({ count: "exact" }).eq("es_prueba", true);
   if (pedidos.error) fallar("No se pudieron borrar los pedidos de prueba", pedidos.error);

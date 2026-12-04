@@ -149,6 +149,20 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
     };
   }, []);
 
+  // ---------- latido: cada minuto avisa "la cocina está prendida" ----------
+  // Si el local está abierto y deja de llegar, /admin → Alertas avisa "la cocina se desconectó".
+  // Si todavía no se corrió 0008_alertas.sql, la función no existe y el error se ignora.
+  useEffect(() => {
+    // Ojo: una consulta de Supabase recién se envía cuando se la espera (.then o await).
+    const latir = () => void supabaseNavegador().rpc("latido_cocina").then(() => {});
+    const primera = window.setTimeout(latir, 0);
+    const intervalo = window.setInterval(latir, 60_000);
+    return () => {
+      window.clearTimeout(primera);
+      window.clearInterval(intervalo);
+    };
+  }, []);
+
   // ---------- recordatorio: suena cada 20 s mientras haya pedidos sin aceptar ----------
   const hayNuevos = pedidos.some((p) => p.estado === "nuevo");
   useEffect(() => {

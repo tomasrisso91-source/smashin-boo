@@ -1,0 +1,203 @@
+// Lee y guarda en Supabase lo del centro de alertas (desde /admin).
+// Las alertas guardadas las crea SOLO la base (0008_alertas.sql): desde acá
+// únicamente se leen y se marcan como vistas.
+
+import {
+  consumoEsperado,
+  SEMANAS_PARA_ESTIMAR,
+  type AjustesAlertas,
+  type Alerta,
+  type NivelAlerta,
+  type PedidoParaDemora,
+  type TipoAlerta,
+} from "@/lib/alertas";
+import { COLUMNAS_CONFIGURACION, desdeFilaConfiguracion, type ConfigLocal, type FilaConfiguracion } from "@/lib/configuracion";
+import { costosDeProductos, costosUnitarios, estadoFoodCost, type CostoProducto } from "@/lib/costos";
+import { traerDatosCostos } from "@/lib/costos-datos";
+import { inicioJornada, jornadaDe, sumarDias } from "@/lib/metricas";
+import { ESTADOS_ACTIVOS, type EstadoPedido } from "@/lib/pedidos-cocina";
+import type { InsumoStock } from "@/lib/stock";
+import { COLUMNAS_INSUMO_STOCK, desdeFilaInsumoStock, type FilaInsumoStock } from "@/lib/stock-datos";
+import { supabaseNavegador } from "@/lib/supabase/navegador";
+
+/** Error que se muestra cuando falta correr el SQL de las alertas. */
+export const FALTA_SQL_ALERTAS =
+  "Falta correr el SQL de las alertas (supabase/migrations/0008_alertas.sql) en Supabase.";
+
+export function mensajeErrorAlertas(e: unknown): string {
+  const mensaje = e instanceof Error ? e.message : "";
+  if (/alertas|ajustes_alertas|latidos/.test(mensaje)) return FALTA_SQL_ALERTAS;
+  if (/stock|consumo_por_insumo|movimientos/.test(mensaje)) {
+    return "Falta correr el SQL del stock (supabase/migrations/0007_stock.sql) en Supabase.";
+  }
+  return "No se pudieron cargar las alertas. Revisá la conexión.";
+}
+
+// ---------- Alertas guardadas ----------
+
+interface FilaAlerta {
+  id: number;
+  tipo: TipoAlerta;
+  nivel: NivelAlerta;
+  titulo: string;
+  detalle: string | null;
+  creado_en: string;
+  leida_en: string | null;
+  resuelta_en: string | null;
+}
+
+/** Todas las abiertas y las últimas 60 resueltas (historial). */
+export async function traerAlertas(): Promise<Alerta[]> {
+  const supabase = supabaseNavegador();
+  const columnas = "id, tipo, nivel, titulo, detalle, creado_en, leida_en, resuelta_en";
+  const [abiertas, resueltas] = await Promise.all([
+    supabase.from("alertas").select(columnas).is("resuelta_en", null).order("creado_en", { ascending: false }),
+    supabase
+      .from("alertas")
+      .select(columnas)
+      .not("resuelta_en", "is", null)
+      .order("creado_en", { ascending: false })
+      .limit(60),
+  ]);
+  const error = abiertas.error ?? resueltas.error;
+  if (error) throw new Error(error.message);
+  return [...(abiertas.data as FilaAlerta[]), ...(resueltas.data as FilaAlerta[])].map((f) => ({
+    id: f.id,
+    tipo: f.tipo,
+    nivel: f.nivel,
+    titulo: f.titulo,
+    detalle: f.detalle,
+    creadoEn: f.creado_en,
+    leidaEn: f.leida_en,
+    resueltaEn: f.resuelta_en,
+  }));
+}
+
+/** Cuántas alertas abiertas no vio el dueño (para el numerito de la pestaña). null = todavía no está el SQL. */
+export async function contarAlertasSinVer(): Promise<number | null> {
+  const { count, error } = await supabaseNavegador()
+    .from("alertas")
+    .select("id", { count: "exact", head: true })
+    .is("resuelta_en", null)
+    .is("leida_en", null);
+  // Ojo: si la tabla no existe, este modo ("solo contar") no da error, devuelve count = null.
+  return error || count === null ? null : count;
+}
+
+/** Marca como vistas las alertas indicadas. */
+export async function marcarVistas(ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  const { error } = await supabaseNavegador().from("alertas").update({ leida_en: new Date().toISOString() }).in("id", ids);
+  if (error) throw new Error(error.message);
+}
+
+// ---------- Ajustes ----------
+
+export async function traerAjustesAlertas(): Promise<AjustesAlertas> {
+  const { data, error } = await supabaseNavegador()
+    .from("ajustes_alertas")
+    .select("suba_costo_pct, diferencia_conteo_pesos, demora_pedido_min")
+    .single();
+  if (error) throw new Error(error.message);
+  return {
+    subaCostoPct: data.suba_costo_pct,
+    diferenciaConteoPesos: data.diferencia_conteo_pesos,
+    demoraPedidoMin: data.demora_pedido_min,
+  };
+}
+
+export async function guardarAjustesAlertas(ajustes: AjustesAlertas): Promise<void> {
+  const { error } = await supabaseNavegador()
+    .from("ajustes_alertas")
+    .update({
+      suba_costo_pct: ajustes.subaCostoPct,
+      diferencia_conteo_pesos: ajustes.diferenciaConteoPesos,
+      demora_pedido_min: ajustes.demoraPedidoMin,
+    })
+    .eq("id", 1);
+  if (error) throw new Error(error.message);
+}
+
+// ---------- Lo que se calcula en el momento ----------
+
+export interface DatosAhora {
+  config: ConfigLocal | null;
+  /** Último "estoy prendido" del panel de cocina (ISO), o null. */
+  ultimoLatido: string | null;
+  pedidosActivos: PedidoParaDemora[];
+  insumos: InsumoStock[];
+  /** Consumo de una noche como la de hoy (promedio de las últimas del mismo día). */
+  esperado: Map<number, number>;
+  /** Lo que ya se usó en la jornada actual. */
+  yaUsado: Map<number, number>;
+}
+
+function aMapa(filas: unknown): Map<number, number> {
+  return new Map((filas as { insumo_id: number; cantidad: number | string }[]).map((c) => [c.insumo_id, Number(c.cantidad)]));
+}
+
+export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
+  const supabase = supabaseNavegador();
+  const hoy = jornadaDe(ahora);
+  const noches = Array.from({ length: SEMANAS_PARA_ESTIMAR }, (_, i) => sumarDias(hoy, -7 * (i + 1)));
+
+  const [config, latido, pedidos, insumos, usado, ...consumos] = await Promise.all([
+    supabase.from("configuracion").select(COLUMNAS_CONFIGURACION).maybeSingle(),
+    supabase.from("latidos").select("ultimo").eq("id", "cocina").maybeSingle(),
+    supabase
+      .from("pedidos")
+      .select("id, creado_en, estado, cuando, horario_programado, cliente_nombre")
+      .in("estado", ESTADOS_ACTIVOS)
+      .order("id"),
+    supabase.from("insumos").select(COLUMNAS_INSUMO_STOCK).order("nombre"),
+    supabase.rpc("consumo_por_insumo", { p_desde: inicioJornada(hoy).toISOString(), p_hasta: ahora.toISOString() }),
+    ...noches.map((noche) =>
+      supabase.rpc("consumo_por_insumo", {
+        p_desde: inicioJornada(noche).toISOString(),
+        p_hasta: inicioJornada(sumarDias(noche, 1)).toISOString(),
+      }),
+    ),
+  ]);
+  const error = config.error ?? latido.error ?? pedidos.error ?? insumos.error ?? usado.error ?? consumos.find((c) => c.error)?.error;
+  if (error) throw new Error(error.message);
+
+  return {
+    config: config.data ? desdeFilaConfiguracion(config.data as FilaConfiguracion) : null,
+    ultimoLatido: (latido.data as { ultimo: string } | null)?.ultimo ?? null,
+    pedidosActivos: (
+      pedidos.data as {
+        id: number;
+        creado_en: string;
+        estado: EstadoPedido;
+        cuando: "ya" | "programado";
+        horario_programado: number | null;
+        cliente_nombre: string;
+      }[]
+    ).map((p) => ({
+      id: p.id,
+      creadoEn: p.creado_en,
+      estado: p.estado,
+      cuando: p.cuando,
+      horarioProgramado: p.horario_programado,
+      clienteNombre: p.cliente_nombre,
+    })),
+    insumos: (insumos.data as unknown as FilaInsumoStock[]).map(desdeFilaInsumoStock),
+    esperado: consumoEsperado(consumos.map((c) => aMapa(c.data))),
+    yaUsado: aMapa(usado.data),
+  };
+}
+
+/** Productos a la venta, con receta completa, cuyo food cost pasa el objetivo (para revisar el precio). */
+export async function traerMargenBajo(): Promise<{ productos: CostoProducto[]; objetivo: number }> {
+  const datos = await traerDatosCostos();
+  const costos = costosUnitarios(datos.insumos, datos.items);
+  const productos = costosDeProductos(
+    datos.productos.filter((p) => p.disponible),
+    datos.items,
+    costos,
+    datos.objetivo,
+  )
+    .filter((p) => p.completo && p.foodCost !== null && estadoFoodCost(p.foodCost, datos.objetivo) !== "bien")
+    .sort((a, b) => (b.foodCost ?? 0) - (a.foodCost ?? 0));
+  return { productos, objetivo: datos.objetivo };
+}

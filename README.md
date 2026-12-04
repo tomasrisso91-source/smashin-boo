@@ -54,7 +54,7 @@ src/
       checkout/         confirmar pedido + acciones.ts (guarda el pedido) → /checkout
     cocina/             panel de cocina en tiempo real + comanda impresa → /cocina
     reparto/            vista celular del repartidor (PIN) + acciones.ts → /reparto
-    admin/              administración: métricas, stock, costos, recetas, insumos, productos, extras y local → /admin
+    admin/              administración: alertas, métricas, stock, costos, recetas, insumos, productos, extras y local → /admin
     estilos-marca.css   estilo Saiyajin: llamas de ki, dragón, animaciones (del sitio original)
     globals.css         Tailwind + colores de la marca
   components/           piezas de la pantalla
@@ -63,7 +63,7 @@ src/
     checkout/           formulario del pedido
     cocina/             ingreso del personal, tablero, tarjetas, comanda y repartidores
     reparto/            ingreso con PIN y lista de pedidos del repartidor
-    admin/              pestañas de administración (métricas, stock, costos, productos, extras, local)
+    admin/              pestañas de administración (alertas, métricas, stock, costos, productos, extras, local)
       metricas/         gráficos simples (barras) e indicadores
       costos/           editor de recetas, etiqueta de food cost y carga de datos
       stock/            compra, conteo, merma, lista de compras y movimientos
@@ -81,6 +81,8 @@ src/
     costos-datos.ts     lee y guarda insumos, recetas y ajustes de costos
     stock.ts            unidades, estado del stock, lista de compras y resultado de un conteo
     stock-datos.ts      lee el stock y guarda compras, conteos y mermas
+    alertas.ts          pedidos demorados, cocina desconectada, "no alcanza para hoy"
+    alertas-datos.ts    lee las alertas guardadas y los datos para calcular las de ahora
     fotos.ts            achicar y convertir fotos antes de subirlas
     horarios.ts         abierto/cerrado y horarios para programar
     pedidos-cocina.ts   estados del pedido y datos para el panel de cocina
