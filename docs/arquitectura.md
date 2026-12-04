@@ -106,7 +106,7 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
   Dentro de cada columna, primero va el más cercano al rojo.
 - **Tachar productos:** en "En preparación" cada producto se toca para marcarlo hecho. Cuando están todos, el botón "Está listo" se resalta. Las marcas se guardan en el navegador de esa tablet (`localStorage`), así no se pierden al recargar.
 - **Anti doble toque:** al avanzar, la tarjeta salta de columna y la de abajo sube a su lugar. Para que un segundo toque sin querer no adelante otro pedido, se ignora cualquier cambio de estado durante 1 segundo después de otro.
-- **Estaciones** (`0011_estaciones.sql`, columna `categorias.estacion`: plancha, freidora, bebidas u otros). Arriba del tablero, "A preparar ahora" suma las unidades de los pedidos nuevos y en preparación (sin lo tachado). Con los botones de estación, cada tablet puede mirar solo lo suyo: lo de otras estaciones se ve apagado en las tarjetas. La estación elegida queda guardada en esa tablet. Si todavía no se corrió el SQL, se deduce por la categoría (papas → freidora, bebidas → bebidas, el resto → plancha).
+- **Estaciones** (`0011b_estaciones.sql`, columna `categorias.estacion`: plancha, freidora, bebidas u otros). Arriba del tablero, "A preparar ahora" suma las unidades de los pedidos nuevos y en preparación (sin lo tachado). Con los botones de estación, cada tablet puede mirar solo lo suyo: lo de otras estaciones se ve apagado en las tarjetas. La estación elegida queda guardada en esa tablet. Si todavía no se corrió el SQL, se deduce por la categoría (papas → freidora, bebidas → bebidas, el resto → plancha).
 - **Agotados** (`PanelAgotados.tsx`): cualquiera del personal marca un producto o extra como agotado con un toque. El personal no puede editar productos: llama a la función `cambiar_disponible()` (`0013_agotado_cocina.sql`), que revisa `es_personal()` y solo cambia `disponible`. La tienda guarda el menú unos minutos en caché, así que el producto puede seguir viéndose un rato, pero el checkout lo rechaza en el momento.
 - **Pausa automática de la tienda** (`lib/pausa-cocina.ts` y `lib/pausa-cocina-db.ts`): el latido de la cocina (ver Alertas) también decide si la tienda vende. Si el local está abierto y no hay latido hace 5 min (`MINUTOS_PAUSA_SIN_COCINA`), o nunca se abrió `/cocina`, `crearPedido` rechaza el pedido. El navegador del cliente pregunta cada minuto (`consultarPausaCocina` en `app/(tienda)/estado-tienda.ts`, hook `usePausaCocina`) para mostrar el cartel `AvisoPausa` y bloquear el botón de confirmar. Si falla la lectura, no se pausa.
 - **Pedido de mostrador o teléfono** (`PanelMostrador.tsx`, lógica en `lib/mostrador.ts`): la cocina toca productos (las hamburguesas van cada una en su línea para ponerle extras o "Sin …"), y la función `crear_pedido_mostrador()` (`0014`) recalcula los precios con la base, guarda el pedido con `origen = 'mostrador'` o `'telefono'` y lo pasa a "En preparación" (descuenta stock, no suena). El teléfono es opcional: el check de `cliente_telefono` acepta vacío solo si `origen <> 'tienda'`.
@@ -269,6 +269,18 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
   - punto de equilibrio: gastos fijos ÷ contribución (lo que queda de cada peso vendido después de mercadería y variables), en pesos, pedidos y pedidos por noche.
 - Impuestos y facturación quedan fuera: la cuota del monotributo se anota como un gasto más.
 - **Una sucursal:** si un día hay otra, se agrega "sucursal" a `gastos`.
+
+## Roles y registro de cambios (`0016_roles_auditoria.sql`)
+
+- **Roles** (`personal.rol`): `admin` (todo), `encargado` y `cocina` (solo `/cocina`). En la base: `es_personal()`, `es_encargado()` (admin o encargado) y `es_admin()`.
+  - El encargado tiene reglas **extra** (se suman a las del admin): editar `configuracion`, `productos` y `extras` (no crear ni borrar), ver y ajustar `insumos`, ver recetas, compras, conteos, movimientos y alertas, y hacer cierres. `registrar_compra`, `registrar_conteo` y `registrar_merma` ahora piden `es_encargado()`.
+  - No ve gastos, rentabilidad, costos, métricas ni el registro; no maneja repartidores ni accesos; no sube fotos.
+  - En pantalla: `PuertaPersonal` da `rol`, `esAdmin` y `esEncargado`; `/admin` usa `soloGestion` y `PanelAdmin` oculta las pestañas `soloAdmin`.
+- **Registro de cambios:** tabla `registro_cambios` (solo lectura para el admin) que llena el trigger `anotar_cambio()` en productos, extras, configuración, pedidos, insumos, recetas, repartidores, personal, gastos, gastos que se repiten y cierres.
+  - Anota solo lo que hace una persona logueada (`auth.uid()`): no los pedidos de los clientes ni los scripts.
+  - Guarda quién (nombre como foto), qué tabla, qué registro, una etiqueta legible y `cambios` = `{campo: [antes, después]}`.
+  - No anota columnas ruidosas o secretas (el stock, `agotado_por_stock`, `pin_hash`, `stock_descontado`…), ni los pedidos de prueba, ni cada paso de un pedido (eso ya está en `pedido_eventos`): de los pedidos anota la cancelación, el pago y el repartidor.
+  - Se muestra en `/admin` → 🕵 Registro con `lib/registro.ts` (textos en castellano) y `lib/registro-datos.ts`.
 
 ## Cierre del día (`/admin` → 🧾 Cierre)
 

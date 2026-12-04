@@ -162,14 +162,27 @@ El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 númer
 
 1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: email y contraseña (la elige la persona o el dueño), marcá **Auto Confirm User**.
 2. Supabase → **SQL Editor**, pegá esto cambiando el nombre y el email, y tocá **Run**.
-   El rol es `'cocina'` (solo el panel de cocina) o `'admin'` (todo):
+   El rol es uno de estos:
+   - `'cocina'`: solo el panel de cocina;
+   - `'encargado'`: la cocina y el día a día de `/admin` (alertas, cierre de caja, stock, precios y agotados, local), sin ver gastos, ganancia, costos ni el registro, y sin crear o borrar productos;
+   - `'admin'`: todo (el dueño).
 
 ```sql
 insert into public.personal (user_id, nombre, rol)
 select id, 'Nombre', 'cocina' from auth.users where email = 'email@ejemplo.com';
 ```
 
+Para **cambiarle el rol** a alguien que ya tiene acceso:
+
+```sql
+update public.personal set rol = 'encargado' where nombre = 'Nombre';
+```
+
 Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
+
+## Ver quién cambió qué
+
+`/admin` → **🕵 Registro** (solo el admin). Ahí queda anotado, con día y hora, cada cambio que hace alguien del local: precios, agotados, pedidos cancelados o marcados como pagados, insumos, recetas, gastos, cierres de caja, repartidores y accesos. Muestra el valor de antes y el de después. Se puede filtrar por tipo y por persona. Nadie lo puede borrar desde la app.
 
 ## Cambiar de impresora (ancho del papel)
 

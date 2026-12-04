@@ -14,23 +14,26 @@ import { AdminLocal } from "./AdminLocal";
 import { AdminMetricas } from "./AdminMetricas";
 import { AdminProductos } from "./AdminProductos";
 import { AdminRecetas } from "./AdminRecetas";
+import { AdminRegistro } from "./AdminRegistro";
 import { AdminStock } from "./AdminStock";
 
-// Administración (/admin): solo para usuarios con rol "admin".
-// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; cierre de caja de cada noche; stock; costos, recetas e insumos; productos, extras y datos del local.
+// Administración (/admin): para el admin (dueño) y el encargado.
+// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; cierre de caja de cada noche; stock; costos, recetas e insumos; productos, extras y datos del local; registro de cambios.
+// soloAdmin = el encargado no la ve (la plata del negocio y quién cambió qué). La base tampoco se lo muestra.
 
 const PESTANAS = [
-  { id: "alertas", titulo: "🔔 Alertas" },
-  { id: "metricas", titulo: "📊 Métricas" },
-  { id: "gastos", titulo: "💵 Gastos" },
-  { id: "cierre", titulo: "🧾 Cierre" },
-  { id: "stock", titulo: "📦 Stock" },
-  { id: "costos", titulo: "💰 Costos" },
-  { id: "recetas", titulo: "📋 Recetas" },
-  { id: "insumos", titulo: "🥩 Insumos" },
-  { id: "productos", titulo: "🍔 Productos" },
-  { id: "extras", titulo: "➕ Extras" },
-  { id: "local", titulo: "🏪 Local" },
+  { id: "alertas", titulo: "🔔 Alertas", soloAdmin: false },
+  { id: "metricas", titulo: "📊 Métricas", soloAdmin: true },
+  { id: "gastos", titulo: "💵 Gastos", soloAdmin: true },
+  { id: "cierre", titulo: "🧾 Cierre", soloAdmin: false },
+  { id: "stock", titulo: "📦 Stock", soloAdmin: false },
+  { id: "costos", titulo: "💰 Costos", soloAdmin: true },
+  { id: "recetas", titulo: "📋 Recetas", soloAdmin: true },
+  { id: "insumos", titulo: "🥩 Insumos", soloAdmin: true },
+  { id: "productos", titulo: "🍔 Productos", soloAdmin: false },
+  { id: "extras", titulo: "➕ Extras", soloAdmin: false },
+  { id: "local", titulo: "🏪 Local", soloAdmin: false },
+  { id: "registro", titulo: "🕵 Registro", soloAdmin: true },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["id"];
@@ -51,13 +54,13 @@ export function PanelAdmin() {
   }, []);
 
   return (
-    <PuertaPersonal titulo="Administración" soloAdmin>
+    <PuertaPersonal titulo="Administración" soloGestion>
       {(sesion) => (
         <div className="flex min-h-screen flex-col">
           <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ki/25 bg-fondo/90 px-4 py-3 backdrop-blur">
             <h1 className="font-titulos text-lg font-black text-ki">Administración</h1>
             <nav className="flex flex-wrap gap-1" aria-label="Secciones">
-              {PESTANAS.map((p) => (
+              {PESTANAS.filter((p) => sesion.esAdmin || !p.soloAdmin).map((p) => (
                 <button
                   key={p.id}
                   type="button"
@@ -90,7 +93,7 @@ export function PanelAdmin() {
           </header>
 
           <main className="mx-auto w-full max-w-5xl flex-1 p-4">
-            {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} />}
+            {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} verCostos={sesion.esAdmin} />}
             {pestana === "metricas" && <AdminMetricas />}
             {pestana === "gastos" && <AdminGastos />}
             {pestana === "cierre" && <AdminCierre />}
@@ -99,8 +102,9 @@ export function PanelAdmin() {
             {pestana === "recetas" && <AdminRecetas />}
             {pestana === "insumos" && <AdminInsumos />}
             {pestana === "local" && <AdminLocal />}
-            {pestana === "productos" && <AdminProductos />}
-            {pestana === "extras" && <AdminExtras />}
+            {pestana === "productos" && <AdminProductos esAdmin={sesion.esAdmin} />}
+            {pestana === "extras" && <AdminExtras esAdmin={sesion.esAdmin} />}
+            {pestana === "registro" && sesion.esAdmin && <AdminRegistro />}
           </main>
         </div>
       )}

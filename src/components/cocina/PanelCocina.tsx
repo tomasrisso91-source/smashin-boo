@@ -7,7 +7,7 @@ import { TableroPedidos } from "./TableroPedidos";
 export function PanelCocina() {
   return (
     <PuertaPersonal titulo="Cocina">
-      {(sesion) => <TableroPedidos nombre={sesion.nombre} esAdmin={sesion.esAdmin} onSalir={sesion.salir} />}
+      {(sesion) => <TableroPedidos nombre={sesion.nombre} esAdmin={sesion.esAdmin} esEncargado={sesion.esEncargado} onSalir={sesion.salir} />}
     </PuertaPersonal>
   );
 }

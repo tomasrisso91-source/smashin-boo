@@ -97,7 +97,7 @@ Decisiones del dueño:
   - punto de equilibrio en pesos, pedidos y pedidos por noche;
   - datos de prueba de gastos.
   - [x] Cierre del día en `/admin` → 🧾 Cierre (`0015_cierre_dia.sql`): ventas por medio de pago, pagos para verificar, rendición de cada repartidor y efectivo esperado contra contado. Cuando llegue MercadoPago (etapa 4), sus pagos se marcarán solos.
-- [ ] Roles más finos y registro de quién cambió qué (M6).
+- [x] Rol **encargado** y **registro de cambios** (M6, `0016_roles_auditoria.sql`): el encargado hace el día a día en `/admin` sin ver la plata; el admin ve en 🕵 Registro quién cambió qué y cuándo.
 - [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
 
 ### Etapa 1 — detalle
@@ -148,7 +148,7 @@ Decisiones del dueño:
 - [x] Cambiar estado, deshacer, cancelar y marcar pagado
 - [x] Comanda para impresora térmica de rollo (80 o 58 mm), con largo justo; también A4
 - [x] Probado con la impresora térmica de 80 mm
-- [x] Mejoras según la guía de buenas prácticas: semáforo de demora, tachar productos, botón grande con freno de doble toque, estaciones (`0011_estaciones.sql`) y resumen "A preparar ahora"
+- [x] Mejoras según la guía de buenas prácticas: semáforo de demora, tachar productos, botón grande con freno de doble toque, estaciones (`0011b_estaciones.sql`) y resumen "A preparar ahora"
 
 ## Pendientes de definir
 

@@ -51,7 +51,8 @@ interface InsumoOpcion {
 const FALTA_SQL_MODIFICADORES =
   'Para crear "Sin …" falta correr supabase/migrations/0012_modificadores.sql en el SQL Editor de Supabase.';
 
-export function AdminExtras() {
+/** esAdmin = false (encargado): puede pausar y editar, pero no crear ni borrar. */
+export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
   const [categorias, setCategorias] = useState<CategoriaAdmin[]>([]);
   const [extras, setExtras] = useState<ExtraAdmin[]>([]);
   const [insumos, setInsumos] = useState<InsumoOpcion[]>([]);
@@ -161,7 +162,7 @@ export function AdminExtras() {
         <p className="text-texto-suave">
           El cliente los elige al tocar un producto. Los que sacan algo (&quot;Sin cebolla&quot;) aparecen como botones de un toque.
         </p>
-        {!borrador && (
+        {!borrador && esAdmin && (
           <button
             type="button"
             onClick={() => {
@@ -332,6 +333,7 @@ export function AdminExtras() {
             >
               ✎ Editar
             </button>
+            {esAdmin && (
             <button
               type="button"
               onClick={() => void borrar(extra)}
@@ -339,6 +341,7 @@ export function AdminExtras() {
             >
               Borrar
             </button>
+            )}
           </li>
         ))}
       </ul>

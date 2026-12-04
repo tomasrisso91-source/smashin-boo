@@ -69,10 +69,12 @@ function esDobleToque(ultimo: { cuando: number }): boolean {
 interface Props {
   nombre: string;
   esAdmin: boolean;
+  /** Admin o encargado: ve el botón para ir a /admin. */
+  esEncargado: boolean;
   onSalir: () => void;
 }
 
-export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
+export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props) {
   const [pedidos, setPedidos] = useState<PedidoCocina[]>([]);
   const [cargado, setCargado] = useState(false);
   const [conexion, setConexion] = useState<Conexion>("conectando");
@@ -475,7 +477,7 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         >
           🚫 Agotados
         </button>
-        {esAdmin && (
+        {esEncargado && (
           <Link href="/admin" className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10">
             ⚙ Admin
           </Link>
