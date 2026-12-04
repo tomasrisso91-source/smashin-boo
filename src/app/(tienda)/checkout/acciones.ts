@@ -22,6 +22,8 @@ import { ipDeLaConexion } from "@/lib/conexion";
 import { leerConfiguracion } from "@/lib/configuracion-db";
 import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
+import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
+import { leerPausaCocina } from "@/lib/pausa-cocina-db";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 
 /** Lo mínimo que necesitamos de cada línea del carrito (los precios los ponemos nosotros). */
@@ -189,7 +191,11 @@ export async function crearPedido(
 
   // 2) Validación con la hora del servidor (hora argentina).
   // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
-  const config = await leerConfiguracion();
+  const [config, pausada] = await Promise.all([leerConfiguracion(), leerPausaCocina()]);
+  // Si la cocina no da señales (internet cortado, tablet apagada), nadie vería el pedido.
+  if (pausada) {
+    return { ok: false, errores: {}, mensaje: MENSAJE_PAUSA };
+  }
   const minutosAhora = minutosDelDiaEnElLocal(new Date());
   const abierto = estaAbierto(minutosAhora, config);
   const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);

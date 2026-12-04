@@ -30,6 +30,7 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 `/admin` → **🍔 Productos**:
 
 - **Agotado / A la venta**: tocá el botón de la derecha del producto.
+- **Desde la cocina** (sin ser admin): en `/cocina`, botón **🚫 Agotados**. Tocá el producto o el extra para dejar de venderlo y tocalo de nuevo cuando vuelva a haber.
 - **Precio, nombre, descripción, categoría, orden**: **✎ Editar** → **Guardar**.
 
 > Los precios que se cobran siempre salen de la base de datos: aunque alguien modifique la página, el servidor recalcula el total.
@@ -126,6 +127,7 @@ Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
 - **Tachar:** en "En preparación", tocá cada producto cuando esté hecho. Cuando están todos, el botón "Está listo" se pone verde.
 - **A preparar ahora:** arriba se suma todo lo que hay que hacer (ej.: "3× Gohan"). Si una tablet es solo de la freidora, tocá **🍟 Freidora** y queda así.
 - **Cambiar los minutos de los colores:** están en `src/lib/cocina.ts` (`SEMAFORO`).
+- **Tené `/cocina` abierto durante el horario:** si la tablet se apaga, pierde internet o nadie abrió el panel, a los 5 minutos la tienda se pausa sola y avisa a los clientes. Vuelve sola en menos de un minuto cuando la cocina se reconecta. Los minutos se cambian en `src/lib/pausa-cocina.ts` (`MINUTOS_PAUSA_SIN_COCINA`).
 - **Cambiar la estación de una categoría:** en el SQL Editor de Supabase, `update public.categorias set estacion = 'freidora' where id = 'papas';` (estaciones: plancha, freidora, bebidas, otros).
 
 ## Repartidores: agregar, cambiar PIN o dar de baja

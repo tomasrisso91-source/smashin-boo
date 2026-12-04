@@ -32,6 +32,7 @@ import {
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ComandaImpresion } from "./ComandaImpresion";
 import { GestionRepartidores } from "./GestionRepartidores";
+import { PanelAgotados } from "./PanelAgotados";
 import { TarjetaPedido } from "./TarjetaPedido";
 import { useFormatoImpresion } from "./useFormatoImpresion";
 import { useMinutoActual } from "./useMinutoActual";
@@ -83,6 +84,8 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   const [formato, elegirFormato] = useFormatoImpresion();
   const [repartidores, setRepartidores] = useState<RepartidorCocina[]>([]);
   const [verRepartidores, setVerRepartidores] = useState(false);
+  /** Panel "Agotados": cualquiera del personal frena la venta de un producto. */
+  const [verAgotados, setVerAgotados] = useState(false);
 
   /** Productos tachados ("ya está hecho"), como "pedido-línea". */
   const [hechos, setHechos] = useState<Set<string>>(new Set());
@@ -407,6 +410,14 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
             ))}
           </select>
         </label>
+        <button
+          type="button"
+          onClick={() => setVerAgotados((v) => !v)}
+          aria-expanded={verAgotados}
+          className="rounded-lg border border-rosa/50 px-3 py-1 text-sm text-rosa hover:bg-rosa/10"
+        >
+          🚫 Agotados
+        </button>
         {esAdmin && (
           <Link href="/admin" className="rounded-lg border border-ki/30 px-3 py-1 text-sm hover:bg-ki/10">
             ⚙ Admin
@@ -436,6 +447,8 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
           🔔 Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
       )}
+
+      {verAgotados && <PanelAgotados onCerrar={() => setVerAgotados(false)} />}
 
       {esAdmin && verRepartidores && (
         <GestionRepartidores

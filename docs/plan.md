@@ -122,6 +122,8 @@ Decisiones del dueño:
 - [x] Productos: agotado con un toque, editar, crear, borrar y subir fotos (Supabase Storage)
 - [x] Extras con precio por categoría, elegidos en la ventana del producto; el servidor recalcula su precio
 - [x] Modificadores de un toque ("Sin cebolla"): extras de tipo "quitar", gratis, destacados en la cocina y la comanda, y que no descuentan el insumo que sacan (`0012_modificadores.sql`)
+- [x] Agotado desde la cocina: botón "🚫 Agotados" para todo el personal, que solo cambia si algo está a la venta (`0013_agotado_cocina.sql`, función `cambiar_disponible`)
+- [x] Pausa automática: si el local está abierto y la cocina no da latido hace 5 min, la tienda muestra un cartel y no toma pedidos (`lib/pausa-cocina.ts`)
 - [ ] Probarlo y cargar los extras reales
 
 ### Etapa 3 — detalle

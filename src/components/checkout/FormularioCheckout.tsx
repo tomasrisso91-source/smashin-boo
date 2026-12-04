@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { useCarrito } from "@/components/carrito/useCarrito";
+import { usePausaCocina } from "@/components/menu/usePausaCocina";
 import { textoExtras } from "@/lib/carrito";
 import {
   calcularEnvio,
@@ -37,6 +38,8 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
   // useTransition: mientras el servidor guarda el pedido, "enviando" es true.
   const [enviando, iniciarEnvio] = useTransition();
+  /** true si la cocina no da señales: no se puede confirmar (el servidor también lo frena). */
+  const pausada = usePausaCocina();
 
   // ----- Pantalla final: pedido guardado -----
   if (pedidoCreado) {
@@ -390,10 +393,13 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </p>
       )}
 
-      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano} aria-busy={enviando}>
+      {/* Cocina sin señal: el cartel de arriba explica; acá solo se frena el botón. */}
+      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano || pausada} aria-busy={enviando}>
         {cerradoAMano
           ? "No estamos tomando pedidos"
-          : enviando
+          : pausada
+            ? "Pedidos pausados por unos minutos"
+            : enviando
             ? "Enviando pedido…"
             : `Confirmar pedido · ${formatearPrecio(total)}`}
       </button>
