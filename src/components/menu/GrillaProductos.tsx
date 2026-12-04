@@ -13,6 +13,8 @@ interface Props {
   productos: Producto[];
   categorias: Categoria[];
   extras: Extra[];
+  /** Avisa qué producto se agregó al pedido (para sugerir papas o bebida). */
+  alAgregar?: (producto: Producto) => void;
 }
 
 /**
@@ -20,13 +22,14 @@ interface Props {
  * - "Agregar al pedido": suma 1 y el dragón lleva la foto hasta "Mi pedido".
  * - Tocar la foto o "Extras y comentarios": abre la ventana con cantidad, extras y aclaraciones.
  */
-export function GrillaProductos({ productos, categorias, extras }: Props) {
+export function GrillaProductos({ productos, categorias, extras, alAgregar }: Props) {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
   const { agregar } = useCarrito();
 
   function agregarDirecto(producto: Producto, evento: MouseEvent<HTMLButtonElement>) {
     // Guardamos la posición del botón para que el dragón salga de ahí
     const origen = evento.currentTarget.getBoundingClientRect();
+    alAgregar?.(producto);
     agregar({
       productoId: producto.id,
       nombre: producto.nombre,
@@ -102,6 +105,7 @@ export function GrillaProductos({ productos, categorias, extras }: Props) {
           producto={seleccionado}
           extras={extras.filter((e) => e.categorias.includes(seleccionado.categoriaId))}
           alCerrar={() => setSeleccionado(null)}
+          alAgregar={() => alAgregar?.(seleccionado)}
         />
       )}
     </>

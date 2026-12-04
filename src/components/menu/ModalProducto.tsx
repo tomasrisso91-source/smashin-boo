@@ -15,6 +15,8 @@ interface Props {
   /** Modificadores que se ofrecen para este producto: los que suman (Bacon) y los que sacan (Sin cebolla). */
   extras: Extra[];
   alCerrar: () => void;
+  /** Avisa que se agregó al pedido (para sugerir papas o bebida). */
+  alAgregar?: () => void;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * Usa el elemento <dialog> del navegador, que ya resuelve solo:
  * cerrar con Escape, oscurecer el fondo y no dejar tocar lo de atrás.
  */
-export function ModalProducto({ producto, extras, alCerrar }: Props) {
+export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) {
   const refDialogo = useRef<HTMLDialogElement>(null);
   const [cantidad, setCantidad] = useState(1);
   const [comentario, setComentario] = useState("");
@@ -56,6 +58,7 @@ export function ModalProducto({ producto, extras, alCerrar }: Props) {
   function agregarAlPedido(evento: MouseEvent<HTMLButtonElement>) {
     // El dragón sale desde este botón (guardamos su posición antes de cerrar la ventana)
     const origen = evento.currentTarget.getBoundingClientRect();
+    alAgregar?.();
     agregar({
       productoId: producto.id,
       nombre: producto.nombre,

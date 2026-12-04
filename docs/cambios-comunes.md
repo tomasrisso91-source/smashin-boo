@@ -130,6 +130,14 @@ Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
 - **Tené `/cocina` abierto durante el horario:** si la tablet se apaga, pierde internet o nadie abrió el panel, a los 5 minutos la tienda se pausa sola y avisa a los clientes. Vuelve sola en menos de un minuto cuando la cocina se reconecta. Los minutos se cambian en `src/lib/pausa-cocina.ts` (`MINUTOS_PAUSA_SIN_COCINA`).
 - **Cambiar la estación de una categoría:** en el SQL Editor de Supabase, `update public.categorias set estacion = 'freidora' where id = 'papas';` (estaciones: plancha, freidora, bebidas, otros).
 
+## Pedido de mostrador o por teléfono
+
+En `/cocina`, botón **➕ Pedido**: elegí 🧾 Mostrador o 📞 Teléfono, tocá los productos (en cada hamburguesa tocá sus extras o los "Sin …"), completá si retira o es delivery y la forma de pago, y tocá **Cargar pedido**. Entra directo en "En preparación" y descuenta el stock. Nombre y teléfono son opcionales.
+
+## Practicar con el personal nuevo
+
+En `/cocina`, botón **🎓 Práctica**: entra un pedido de mentira marcado **PRÁCTICA** (suena igual que uno real). Se puede aceptar, tachar, imprimir y entregar como uno real, pero no toca el stock ni las ventas. Al terminar, tocá **🧹 Terminar práctica** para borrarlos.
+
 ## Repartidores: agregar, cambiar PIN o dar de baja
 
 `/cocina` (usuario **admin**) → botón **🛵 Repartidores**:

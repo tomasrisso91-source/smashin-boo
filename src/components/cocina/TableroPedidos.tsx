@@ -33,6 +33,7 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ComandaImpresion } from "./ComandaImpresion";
 import { GestionRepartidores } from "./GestionRepartidores";
 import { PanelAgotados } from "./PanelAgotados";
+import { PanelMostrador } from "./PanelMostrador";
 import { TarjetaPedido } from "./TarjetaPedido";
 import { useFormatoImpresion } from "./useFormatoImpresion";
 import { useMinutoActual } from "./useMinutoActual";
@@ -86,6 +87,8 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   const [verRepartidores, setVerRepartidores] = useState(false);
   /** Panel "Agotados": cualquiera del personal frena la venta de un producto. */
   const [verAgotados, setVerAgotados] = useState(false);
+  /** Panel para cargar un pedido de mostrador o teléfono. */
+  const [verMostrador, setVerMostrador] = useState(false);
 
   /** Productos tachados ("ya está hecho"), como "pedido-línea". */
   const [hechos, setHechos] = useState<Set<string>>(new Set());
@@ -375,6 +378,29 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
     setSonidoActivo(true);
   }
 
+  // ---------- modo práctica ----------
+  // Pedidos de mentira para capacitar: no tocan el stock ni las ventas (0014).
+  async function crearPractica() {
+    const { error } = await supabaseNavegador().rpc("crear_pedido_practica");
+    if (error) {
+      setErrorCambio(
+        /crear_pedido_practica|Could not find|PGRST202/.test(error.message)
+          ? "Falta correr 0014_seguimiento_mostrador_practica.sql en Supabase para usar el modo práctica."
+          : "No se pudo crear el pedido de práctica. Revisá la conexión.",
+      );
+      return;
+    }
+    setErrorCambio(null);
+    recargarRef.current();
+  }
+
+  async function terminarPractica() {
+    const { error } = await supabaseNavegador().rpc("borrar_pedidos_practica");
+    if (error) setErrorCambio("No se pudieron borrar los pedidos de práctica. Revisá la conexión.");
+    recargarRef.current();
+  }
+
+  const hayPractica = pedidos.some((p) => p.practica);
   const activos = pedidos.filter((p) => ESTADOS_ACTIVOS.includes(p.estado));
   const terminados = pedidos.filter((p) => !ESTADOS_ACTIVOS.includes(p.estado)).reverse();
 
@@ -412,6 +438,31 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         </label>
         <button
           type="button"
+          onClick={() => setVerMostrador((v) => !v)}
+          aria-expanded={verMostrador}
+          className="rounded-lg bg-ki px-3 py-1 text-sm font-bold text-fondo"
+        >
+          ➕ Pedido
+        </button>
+        <button
+          type="button"
+          onClick={() => void crearPractica()}
+          className="rounded-lg border border-dashed border-ki/60 px-3 py-1 text-sm text-ki hover:bg-ki/10"
+          title="Crea un pedido de mentira para practicar (no toca stock ni ventas)"
+        >
+          🎓 Práctica
+        </button>
+        {hayPractica && (
+          <button
+            type="button"
+            onClick={() => void terminarPractica()}
+            className="rounded-lg border border-ki/40 px-3 py-1 text-sm hover:bg-ki/10"
+          >
+            🧹 Terminar práctica
+          </button>
+        )}
+        <button
+          type="button"
           onClick={() => setVerAgotados((v) => !v)}
           aria-expanded={verAgotados}
           className="rounded-lg border border-rosa/50 px-3 py-1 text-sm text-rosa hover:bg-rosa/10"
@@ -446,6 +497,16 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         >
           🔔 Tocá acá para activar el sonido de pedidos nuevos (y mantener la pantalla encendida)
         </button>
+      )}
+
+      {verMostrador && (
+        <PanelMostrador
+          onCreado={() => {
+            setVerMostrador(false);
+            recargarRef.current();
+          }}
+          onCerrar={() => setVerMostrador(false)}
+        />
       )}
 
       {verAgotados && <PanelAgotados onCerrar={() => setVerAgotados(false)} />}

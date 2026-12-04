@@ -3,9 +3,12 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
+import { useCarrito } from "@/components/carrito/useCarrito";
+import { productosASugerir } from "@/lib/sugerencias";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
 import { LlamasKi } from "./LlamasKi";
+import { SugerenciaAcompanamiento } from "./SugerenciaAcompanamiento";
 
 type Filtro = "todos" | IdCategoria;
 
@@ -23,8 +26,16 @@ interface Props {
  */
 export function TiendaMenu({ categorias, productos, extras, children }: Props) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const { lineas } = useCarrito();
+  /** Último producto agregado: si es una hamburguesa, se sugieren papas o bebida. */
+  const [ultimoAgregado, setUltimoAgregado] = useState<Producto | null>(null);
+  /** Si el cliente dijo "No, gracias", no se le vuelve a ofrecer en esta visita. */
+  const [noQuiereSugerencias, setNoQuiereSugerencias] = useState(false);
 
   const visibles = filtro === "todos" ? productos : productos.filter((p) => p.categoriaId === filtro);
+  // Se calcula con el pedido actual: si el cliente ya sumó papas, se dejan de ofrecer.
+  const sugeridos =
+    ultimoAgregado && !noQuiereSugerencias ? productosASugerir(ultimoAgregado, productos, lineas) : [];
 
   return (
     <>
@@ -62,8 +73,24 @@ export function TiendaMenu({ categorias, productos, extras, children }: Props) {
         <h2 className="titulo-seccion">Nuestro menú</h2>
         {/* key={filtro}: al cambiar de categoría la grilla se vuelve a crear
             y las tarjetas entran de nuevo una tras otra */}
-        <GrillaProductos key={filtro} productos={visibles} categorias={categorias} extras={extras} />
+        <GrillaProductos
+          key={filtro}
+          productos={visibles}
+          categorias={categorias}
+          extras={extras}
+          alAgregar={setUltimoAgregado}
+        />
       </main>
+
+      {sugeridos.length > 0 && (
+        <SugerenciaAcompanamiento
+          productos={sugeridos}
+          alCerrar={() => {
+            setUltimoAgregado(null);
+            setNoQuiereSugerencias(true);
+          }}
+        />
+      )}
     </>
   );
 }

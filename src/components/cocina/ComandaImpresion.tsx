@@ -31,6 +31,7 @@ export function ComandaImpresion({ pedido, formato }: { pedido: PedidoCocina; fo
     <div className="comanda-impresion" style={variables}>
       <p className="comanda__local">{LOCAL.nombre.toUpperCase()}</p>
 
+      {pedido.practica && <p className="comanda__programado">*** PRÁCTICA · NO PREPARAR ***</p>}
       <p className="comanda__numero">#{pedido.id}</p>
       <p className="comanda__tipo">{pedido.entrega === "delivery" ? "DELIVERY" : "RETIRA EN EL LOCAL"}</p>
       {horaProgramada !== null && <p className="comanda__programado">PARA LAS {formatearHora(horaProgramada)}</p>}
@@ -74,7 +75,7 @@ export function ComandaImpresion({ pedido, formato }: { pedido: PedidoCocina; fo
       <hr className="comanda__linea" />
 
       <p className="comanda__cliente">{pedido.clienteNombre}</p>
-      <p>Tel: {pedido.clienteTelefono}</p>
+      {pedido.clienteTelefono && <p>Tel: {pedido.clienteTelefono}</p>}
       {pedido.entrega === "delivery" && (
         <>
           <p className="comanda__direccion">{pedido.direccion}</p>

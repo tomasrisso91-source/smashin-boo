@@ -143,6 +143,8 @@ export function armarMensajeWhatsApp(
   carrito: Carrito,
   config: Pick<ConfigLocal, "costoEnvio" | "direccion">,
   numeroPedido?: number,
+  /** Link de seguimiento: queda en el chat del cliente para volver a mirarlo cuando quiera. */
+  linkSeguimiento?: string,
 ): string {
   const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
@@ -195,6 +197,10 @@ export function armarMensajeWhatsApp(
 
   if (datos.aclaraciones.trim()) {
     lineas.push(`*Aclaraciones:* ${datos.aclaraciones.trim()}`);
+  }
+
+  if (linkSeguimiento) {
+    lineas.push("", `📍 *Seguí tu pedido:* ${linkSeguimiento}`);
   }
 
   return lineas.join("\n");

@@ -24,7 +24,21 @@ import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
 import { leerPausaCocina } from "@/lib/pausa-cocina-db";
+import { linkSeguimiento } from "@/lib/seguimiento";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
+import { headers } from "next/headers";
+
+/**
+ * Dirección del sitio tal como la está usando el cliente (ej.: "https://smashingbuu.com.ar"),
+ * para armar el link de seguimiento. En Vercel llega en x-forwarded-host.
+ */
+async function origenDelSitio(): Promise<string | null> {
+  const encabezados = await headers();
+  const host = encabezados.get("x-forwarded-host") ?? encabezados.get("host");
+  if (!host) return null;
+  const protocolo = encabezados.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${protocolo}://${host}`;
+}
 
 /** Lo mínimo que necesitamos de cada línea del carrito (los precios los ponemos nosotros). */
 export interface ItemPedido {
@@ -36,7 +50,13 @@ export interface ItemPedido {
 }
 
 export type ResultadoPedido =
-  | { ok: true; numero: number; mensajeWhatsApp: string }
+  | {
+      ok: true;
+      numero: number;
+      mensajeWhatsApp: string;
+      /** Página para que el cliente siga su pedido (null si todavía no se corrió 0014 en la base). */
+      linkSeguimiento: string | null;
+    }
   | {
       ok: false;
       errores: ErroresPedido;
@@ -260,7 +280,8 @@ export async function crearPedido(
       envio,
       total,
     })
-    .select("id")
+    // "*" incluye codigo_seguimiento si ya se corrió 0014 (si no, el pedido igual se guarda).
+    .select("*")
     .single();
 
   if (errorPedido) {
@@ -289,5 +310,13 @@ export async function crearPedido(
     return { ok: false, errores: {}, mensaje: "No pudimos guardar tu pedido. Probá de nuevo en un momento." };
   }
 
-  return { ok: true, numero: pedido.id, mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, pedido.id) };
+  const codigo = (pedido as { codigo_seguimiento?: string }).codigo_seguimiento;
+  const origen = await origenDelSitio();
+  const link = codigo && origen ? linkSeguimiento(origen, codigo) : null;
+  return {
+    ok: true,
+    numero: pedido.id,
+    mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, pedido.id, link ?? undefined),
+    linkSeguimiento: link,
+  };
 }

@@ -32,7 +32,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const minutosAhora = useMinutosAhora();
   const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
   const [errores, setErrores] = useState<ErroresPedido>({});
-  const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string } | null>(null);
+  const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string; link: string | null } | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   /** Si el servidor avisó que el total cambió (precio o envío actualizado): el que vio el cliente y el real. */
   const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
@@ -44,7 +44,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // ----- Pantalla final: pedido guardado -----
   if (pedidoCreado) {
     return (
-      <PedidoEnviado numero={pedidoCreado.numero} mensaje={pedidoCreado.mensaje} whatsapp={config.whatsapp} />
+      <PedidoEnviado
+        numero={pedidoCreado.numero}
+        mensaje={pedidoCreado.mensaje}
+        whatsapp={config.whatsapp}
+        link={pedidoCreado.link}
+      />
     );
   }
 
@@ -114,7 +119,11 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       try {
         const resultado = await crearPedido(datosFinales, items, total);
         if (resultado.ok) {
-          setPedidoCreado({ numero: resultado.numero, mensaje: resultado.mensajeWhatsApp });
+          setPedidoCreado({
+            numero: resultado.numero,
+            mensaje: resultado.mensajeWhatsApp,
+            link: resultado.linkSeguimiento,
+          });
           vaciar();
         } else {
           setErrorGeneral(resultado.mensaje);
@@ -408,7 +417,18 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 }
 
 /** Pantalla que se muestra cuando el pedido quedó guardado. */
-function PedidoEnviado({ numero, mensaje, whatsapp }: { numero: number; mensaje: string; whatsapp: string }) {
+function PedidoEnviado({
+  numero,
+  mensaje,
+  whatsapp,
+  link,
+}: {
+  numero: number;
+  mensaje: string;
+  whatsapp: string;
+  /** Página de seguimiento (null si la base todavía no tiene el código). */
+  link: string | null;
+}) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
       <span className="text-5xl" aria-hidden="true">
@@ -423,6 +443,11 @@ function PedidoEnviado({ numero, mensaje, whatsapp }: { numero: number; mensaje:
       <a href={linkWhatsApp(mensaje, whatsapp)} target="_blank" rel="noopener" className="producto__boton block w-full">
         Avisar por WhatsApp
       </a>
+      {link && (
+        <a href={link} className="w-full rounded-xl border-2 border-ki px-4 py-3 font-titulos font-bold text-ki hover:bg-ki/10">
+          📍 Seguir mi pedido
+        </a>
+      )}
       <Link href="/" className="text-ki hover:underline">
         Volver al menú
       </Link>

@@ -109,6 +109,19 @@ El navegador solo manda **qué productos y cuántos**; los precios los pone el s
 - **Estaciones** (`0011_estaciones.sql`, columna `categorias.estacion`: plancha, freidora, bebidas u otros). Arriba del tablero, "A preparar ahora" suma las unidades de los pedidos nuevos y en preparación (sin lo tachado). Con los botones de estación, cada tablet puede mirar solo lo suyo: lo de otras estaciones se ve apagado en las tarjetas. La estación elegida queda guardada en esa tablet. Si todavía no se corrió el SQL, se deduce por la categoría (papas → freidora, bebidas → bebidas, el resto → plancha).
 - **Agotados** (`PanelAgotados.tsx`): cualquiera del personal marca un producto o extra como agotado con un toque. El personal no puede editar productos: llama a la función `cambiar_disponible()` (`0013_agotado_cocina.sql`), que revisa `es_personal()` y solo cambia `disponible`. La tienda guarda el menú unos minutos en caché, así que el producto puede seguir viéndose un rato, pero el checkout lo rechaza en el momento.
 - **Pausa automática de la tienda** (`lib/pausa-cocina.ts` y `lib/pausa-cocina-db.ts`): el latido de la cocina (ver Alertas) también decide si la tienda vende. Si el local está abierto y no hay latido hace 5 min (`MINUTOS_PAUSA_SIN_COCINA`), o nunca se abrió `/cocina`, `crearPedido` rechaza el pedido. El navegador del cliente pregunta cada minuto (`consultarPausaCocina` en `app/(tienda)/estado-tienda.ts`, hook `usePausaCocina`) para mostrar el cartel `AvisoPausa` y bloquear el botón de confirmar. Si falla la lectura, no se pausa.
+- **Pedido de mostrador o teléfono** (`PanelMostrador.tsx`, lógica en `lib/mostrador.ts`): la cocina toca productos (las hamburguesas van cada una en su línea para ponerle extras o "Sin …"), y la función `crear_pedido_mostrador()` (`0014`) recalcula los precios con la base, guarda el pedido con `origen = 'mostrador'` o `'telefono'` y lo pasa a "En preparación" (descuenta stock, no suena). El teléfono es opcional: el check de `cliente_telefono` acepta vacío solo si `origen <> 'tienda'`.
+- **Modo práctica:** `crear_pedido_practica()` arma un pedido con 1 a 3 productos al azar, con `practica = true` y `es_prueba = true` (no toca stock ni el límite de pedidos). La tarjeta y la comanda dicen PRÁCTICA. "🧹 Terminar práctica" llama a `borrar_pedidos_practica()`; las prácticas de más de 6 horas se borran solas al crear otra.
+
+## El seguimiento del cliente (`/pedido/<código>`)
+
+- Cada pedido tiene `codigo_seguimiento` (uuid al azar, `0014`): no se puede adivinar cambiando un número.
+- `crearPedido` lo devuelve junto con el link (armado con el dominio que está usando el cliente, `x-forwarded-host`), que aparece en la pantalla "¡Recibimos tu pedido!" y al final del mensaje de WhatsApp.
+- `lib/seguimiento-db.ts` lee el pedido con la llave secreta pero devuelve solo lo necesario (primer nombre, estado, productos, total): nada de teléfono, dirección ni pago. Los pasos están en `lib/seguimiento.ts`.
+- La página (`app/pedido/[codigo]/page.tsx`) lee el pedido dentro de `<Suspense>` y `EstadoPedidoCliente` se refresca cada 20 s hasta que se entrega o se cancela. Tiene `noindex` para que no aparezca en Google.
+
+## La sugerencia de acompañamiento
+
+`lib/sugerencias.ts` decide qué ofrecer: después de agregar una hamburguesa, hasta 2 papas (si el pedido no tiene) y 2 bebidas (si no tiene). `TiendaMenu` guarda el último producto agregado (avisado por `GrillaProductos` y `ModalProducto` con `alAgregar`) y muestra `SugerenciaAcompanamiento`. La lista se recalcula con el pedido actual: si suma papas, queda ofreciendo la bebida. "No, gracias" la apaga hasta recargar la página.
 
 ## El reparto (`/reparto`)
 

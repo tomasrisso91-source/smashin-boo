@@ -36,7 +36,19 @@ export interface PedidoCocina {
   /** Repartidor asignado (solo delivery). null = sin asignar. */
   repartidorId: string | null;
   items: ItemCocina[];
+  /** De dónde vino: la tienda online, el mostrador o un llamado (0014). */
+  origen?: OrigenPedido;
+  /** Pedido de práctica para capacitar al personal: no se prepara ni se cobra (0014). */
+  practica?: boolean;
 }
+
+export type OrigenPedido = "tienda" | "mostrador" | "telefono";
+
+export const NOMBRE_ORIGEN: Record<OrigenPedido, string> = {
+  tienda: "🌐 Tienda",
+  mostrador: "🧾 Mostrador",
+  telefono: "📞 Teléfono",
+};
 
 /** Lo que se puede cambiar de un pedido desde el panel de cocina. */
 export type CambiosPedido = {
@@ -197,6 +209,9 @@ export interface FilaPedido {
   total: number;
   repartidor_id: string | null;
   pedido_items: FilaItem[] | null;
+  /** Existen si ya se corrió 0014_seguimiento_mostrador_practica.sql. */
+  origen?: OrigenPedido;
+  practica?: boolean;
 }
 
 export function desdeFila(fila: FilaPedido): PedidoCocina {
@@ -219,6 +234,8 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
     envio: fila.envio,
     total: fila.total,
     repartidorId: fila.repartidor_id ?? null,
+    origen: fila.origen ?? "tienda",
+    practica: fila.practica ?? false,
     items: [...(fila.pedido_items ?? [])]
       .sort((a, b) => a.id - b.id)
       .map((item) => ({
