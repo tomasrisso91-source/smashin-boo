@@ -90,11 +90,13 @@ Decisiones del dueño:
 - [x] Datos de prueba de stock: compras, mermas y conteos semanales simulados.
 - [x] **M4 Centro de alertas** en `/admin` (`0008_alertas.sql`): stock bajo y sin stock, agotado automático, suba de costos, diferencia de conteo, pedidos demorados, cocina desconectada, "no alcanza para hoy", food cost alto y resumen de anoche.
   - [ ] Pendiente: efectivo acumulado (cuando estén los cobros, etapa 4) y aviso por WhatsApp (etapa 6, columna `enviada_en`).
-- [ ] **M5 Gastos y rentabilidad:**
-  - gastos fijos y variables;
-  - ganancia del mes;
-  - costo de mercadería real contra teórico;
-  - punto de equilibrio.
+- [x] **M5 Gastos y rentabilidad** (`0010_gastos.sql`):
+  - gastos fijos y variables, con gastos que se repiten solos cada mes;
+  - estado de resultados del mes y proyección a fin de mes;
+  - costo de mercadería real (con mermas y faltantes) contra teórico (recetas);
+  - punto de equilibrio en pesos, pedidos y pedidos por noche;
+  - datos de prueba de gastos.
+  - [ ] Pendiente: cierre del día (efectivo esperado contra contado, rendición de cada repartidor), junto con la etapa 4.
 - [ ] Roles más finos y registro de quién cambió qué (M6).
 - [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
 

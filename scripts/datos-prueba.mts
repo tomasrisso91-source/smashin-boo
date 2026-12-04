@@ -6,7 +6,8 @@
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts insumos    → insumos, preparaciones y recetas de ejemplo
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos    → pedidos de las últimas 60 noches (así las métricas pueden comparar con el mes anterior) (marcados como prueba)
 //   npx -y tsx --env-file=.env scripts/datos-prueba.mts stock      → simula el stock de esas noches (compras, mermas y conteos)
-//   npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar     → borra TODO lo de prueba (pedidos, repartidores y stock)
+//   npx -y tsx --env-file=.env scripts/datos-prueba.mts gastos     → gastos de ejemplo de esos meses (alquiler, sueldos, luz…)
+//   npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar     → borra TODO lo de prueba (pedidos, repartidores, stock, alertas y gastos)
 //
 // Usa la llave SECRETA (del archivo .env): solo se corre en tu computadora, nunca en la página.
 // Los pedidos quedan con es_prueba = true y los repartidores con "(prueba)" en el nombre.
@@ -692,7 +693,65 @@ async function cargarStock() {
 }
 
 // =========================================================
-// 4) Borrar todo lo de prueba
+// 4) Gastos de prueba: los de cada mes que tiene pedidos de prueba
+// =========================================================
+
+/** Gastos típicos de un mes (montos de ejemplo, diciembre 2026). */
+const GASTOS_DEL_MES: { dia: number; categoria: string; tipo: "fijo" | "variable"; descripcion: string; monto: number; variacion?: number }[] = [
+  { dia: 1, categoria: "alquiler", tipo: "fijo", descripcion: "Alquiler del local", monto: 650000 },
+  { dia: 5, categoria: "sueldos", tipo: "fijo", descripcion: "Sueldos de cocina (2 personas)", monto: 2800000 },
+  { dia: 5, categoria: "sueldos", tipo: "fijo", descripcion: "Sueldo de atención y caja", monto: 1100000 },
+  { dia: 8, categoria: "impuestos", tipo: "fijo", descripcion: "Monotributo", monto: 95000 },
+  { dia: 10, categoria: "servicios", tipo: "fijo", descripcion: "Luz", monto: 210000, variacion: 0.15 },
+  { dia: 12, categoria: "servicios", tipo: "fijo", descripcion: "Gas", monto: 85000, variacion: 0.2 },
+  { dia: 15, categoria: "servicios", tipo: "fijo", descripcion: "Internet", monto: 32000 },
+  { dia: 15, categoria: "sistemas", tipo: "fijo", descripcion: "Dominio y hosting", monto: 25000 },
+  { dia: 20, categoria: "publicidad", tipo: "variable", descripcion: "Publicidad en Instagram", monto: 120000, variacion: 0.3 },
+  { dia: 28, categoria: "repartidores", tipo: "variable", descripcion: "Pago a repartidores por viaje", monto: 1450000, variacion: 0.1 },
+  { dia: 28, categoria: "comisiones", tipo: "variable", descripcion: "Comisiones de cobros", monto: 180000, variacion: 0.15 },
+  { dia: 18, categoria: "limpieza", tipo: "variable", descripcion: "Artículos de limpieza", monto: 70000, variacion: 0.2 },
+];
+
+async function cargarGastos() {
+  const previos = await db.from("gastos").select("id", { count: "exact", head: true }).eq("es_prueba", true);
+  if (previos.error || previos.count === null) fallar("No se pudieron leer los gastos (¿corriste 0010_gastos.sql?)", previos.error);
+  if (previos.count > 0) fallar(`Ya hay ${previos.count} gastos de prueba. Borralos primero con: ... datos-prueba.mts borrar`);
+
+  // Meses con pedidos de prueba (según la jornada: antes de las 6 a. m. cuenta para la noche anterior).
+  const meses = new Set<string>();
+  for (let inicio = 0; ; inicio += 1000) {
+    const r = await db.from("pedidos").select("creado_en").eq("es_prueba", true).order("id").range(inicio, inicio + 999);
+    if (r.error) fallar("No se pudieron leer los pedidos de prueba", r.error);
+    for (const p of r.data) meses.add(new Date(new Date(p.creado_en).getTime() - 9 * 3600 * 1000).toISOString().slice(0, 7));
+    if (r.data.length < 1000) break;
+  }
+  if (meses.size === 0) fallar("No hay pedidos de prueba: cargalos primero con: ... datos-prueba.mts pedidos");
+
+  const filas = [];
+  for (const mes of [...meses].sort()) {
+    for (const g of GASTOS_DEL_MES) {
+      const variacion = g.variacion ? 1 + (azar() * 2 - 1) * g.variacion : 1;
+      filas.push({
+        fecha: `${mes}-${String(g.dia).padStart(2, "0")}`,
+        categoria: g.categoria,
+        tipo: g.tipo,
+        descripcion: g.descripcion,
+        monto: Math.round((g.monto * variacion) / 1000) * 1000,
+        es_prueba: true,
+      });
+    }
+    // Un arreglo de vez en cuando
+    if (azar() < 0.6) {
+      filas.push({ fecha: `${mes}-14`, categoria: "mantenimiento", tipo: "variable", descripcion: "Arreglo de la plancha", monto: 95000, es_prueba: true });
+    }
+  }
+  const r = await db.from("gastos").insert(filas);
+  if (r.error) fallar("No se pudieron cargar los gastos", r.error);
+  console.log(`✔ ${filas.length} gastos de prueba en ${meses.size} meses (${[...meses].sort().join(", ")}). Mirá /admin → 💵 Gastos.`);
+}
+
+// =========================================================
+// 5) Borrar todo lo de prueba
 // =========================================================
 
 async function borrarPrueba() {
@@ -730,6 +789,9 @@ async function borrarPrueba() {
     await db.rpc("revisar_alertas");
     console.log(`✔ Borradas ${alertas.count ?? 0} alertas (y revisadas de nuevo con el stock real).`);
   }
+  // Gastos de prueba (si ya se corrió 0010_gastos.sql).
+  const gastos = await db.from("gastos").delete({ count: "exact" }).eq("es_prueba", true);
+  if (!gastos.error) console.log(`✔ Borrados ${gastos.count ?? 0} gastos de prueba.`);
   const pedidos = await db.from("pedidos").delete({ count: "exact" }).eq("es_prueba", true);
   if (pedidos.error) fallar("No se pudieron borrar los pedidos de prueba", pedidos.error);
   const repartidores = await db.from("repartidores").delete({ count: "exact" }).like("nombre", "% (prueba)").eq("activo", false);
@@ -743,8 +805,9 @@ const orden = process.argv[2];
 if (orden === "insumos") await cargarInsumos();
 else if (orden === "pedidos") await cargarPedidos(Number(process.argv[3] ?? 60));
 else if (orden === "stock") await cargarStock();
+else if (orden === "gastos") await cargarGastos();
 else if (orden === "borrar") await borrarPrueba();
 else {
-  console.log("Uso: npx -y tsx --env-file=.env scripts/datos-prueba.mts [insumos | pedidos | stock | borrar]");
+  console.log("Uso: npx -y tsx --env-file=.env scripts/datos-prueba.mts [insumos | pedidos | stock | gastos | borrar]");
   process.exit(1);
 }

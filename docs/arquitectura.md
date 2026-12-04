@@ -222,13 +222,30 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
 - `revisar_alertas()` vuelve a revisar todo el stock y los agotados. Solo la usa el script de datos de prueba (llave secreta).
 - Los movimientos de prueba (`es_prueba`) no crean alertas.
 
+## Gastos y ganancia (`/admin` → 💵 Gastos)
+
+- **SQL:** `0010_gastos.sql`. Solo admin (RLS). Tablas:
+  - `gastos`: cada gasto (fecha, categoría, fijo o variable, descripción, monto);
+  - `gastos_recurrentes`: los que se repiten cada mes. No hay ningún programa de fondo: al abrir la pestaña se llama a `generar_gastos_recurrentes()`, que carga los meses que falten hasta el actual (`generado_hasta` evita duplicar). Si uno se pausa y se reactiva, no se cargan los meses en pausa.
+- **`rentabilidad_mensual(desde, hasta)`** devuelve una fila por mes, contando por **jornada** (un pedido de las 00:30 del día 1 es de la noche anterior):
+  - ventas, envíos, pedidos, unidades y noches con ventas (sin cancelados);
+  - mercadería desde `movimientos_stock`, valuada al costo del momento: `costo_teorico` (ventas − devoluciones, lo que dicen las recetas), `mermas` y `diferencias` de conteo (lo que se pierde: real − teórico);
+  - gastos fijos y variables.
+- **Cálculos puros** en `lib/rentabilidad.ts`:
+  - estado de resultados: ventas − mercadería teórica − mermas y faltantes = margen bruto − gastos variables − gastos fijos = ganancia;
+  - mes en curso: proyección a fin de mes (lo que depende de las ventas se estira; los fijos no, porque ya están cargados completos);
+  - punto de equilibrio: gastos fijos ÷ contribución (lo que queda de cada peso vendido después de mercadería y variables), en pesos, pedidos y pedidos por noche.
+- Impuestos y facturación quedan fuera: la cuota del monotributo se anota como un gasto más.
+- **Una sucursal:** si un día hay otra, se agrega "sucursal" a `gastos`.
+
 ## Datos de prueba
 
 `scripts/datos-prueba.mts` (se corre en la computadora con la llave secreta):
 - `insumos`: carga insumos, preparaciones y recetas de ejemplo, solo si la tabla está vacía;
 - `pedidos`: carga 60 noches de pedidos inventados con su recorrido de estados, marcados con `es_prueba = true`, y 3 repartidores "(prueba)" inactivos;
 - `stock`: simula el stock de esas noches: conteo inicial, compras martes y viernes, mermas y un conteo cada lunes (el pan de queso no se repone la última semana, para ver el agotado automático);
-- `borrar`: borra todo lo de prueba (pedidos, repartidores, movimientos, compras y conteos), deja los insumos "sin contar" y borra las alertas (se vuelven a revisar con el stock real).
+- `gastos`: gastos de ejemplo (alquiler, sueldos, luz, publicidad…) de cada mes que tiene pedidos de prueba;
+- `borrar`: borra todo lo de prueba (pedidos, repartidores, movimientos, compras, conteos y gastos), deja los insumos "sin contar" y borra las alertas (se vuelven a revisar con el stock real).
 
 Las métricas avisan cuando incluyen pedidos de prueba.
 

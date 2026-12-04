@@ -92,6 +92,19 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 
 Para que funcione "cocina desconectada", el panel de cocina (`/cocina`) tiene que estar abierto en la tablet o celular de la cocina durante el horario.
 
+## Gastos y ganancia del mes
+
+`/admin` → **💵 Gastos**. Con las flechas ‹ › elegís el mes.
+
+1. **Una sola vez:** en "Gastos que se repiten cada mes", tocá **🔁 Agregar** y cargá el alquiler, los sueldos, internet, el monotributo… Elegí el día del mes: se cargan solos todos los meses.
+2. **Si un mes cambia el monto** (ej.: llegó la luz más cara): tocá **Editar** en ese gasto, en la lista del mes. Si un mes no se pagó, ponelo en 0.
+3. **Lo demás** (un arreglo, publicidad, artículos de limpieza): **➕ Cargar un gasto**.
+4. **La mercadería no se carga acá:** sale sola del stock (lo que dicen las recetas de lo vendido, más mermas y faltantes de los conteos).
+
+Arriba ves las ventas, la ganancia y cuánto te queda de cada $100 vendidos. En el mes en curso, cómo cerrarías si sigue igual. Más abajo, el **punto de equilibrio**: cuánto hay que vender por mes (y cuántos pedidos por noche) para pagar los gastos fijos.
+
+**Fijo o variable:** fijo es lo que se paga igual vendas mucho o poco (alquiler, sueldos); variable es lo que sube o baja con las ventas (publicidad, comisiones, pago por viaje a repartidores). Cada categoría trae uno sugerido, pero se puede cambiar.
+
 ## Datos de prueba (antes de abrir al público)
 
 En la terminal, en la carpeta del proyecto:
@@ -99,7 +112,8 @@ En la terminal, en la carpeta del proyecto:
 ```bash
 npx -y tsx --env-file=.env scripts/datos-prueba.mts pedidos   # carga 60 noches de pedidos inventados
 npx -y tsx --env-file=.env scripts/datos-prueba.mts stock     # simula el stock de esas noches (compras, mermas y conteos)
-npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # borra todo lo de prueba (pedidos, repartidores, stock y alertas)
+npx -y tsx --env-file=.env scripts/datos-prueba.mts gastos    # gastos de ejemplo de esos meses (alquiler, sueldos, luz…)
+npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar    # borra todo lo de prueba (pedidos, repartidores, stock, alertas y gastos)
 ```
 
 Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
