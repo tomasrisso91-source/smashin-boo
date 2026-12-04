@@ -48,16 +48,25 @@ export const LARGOS_MAXIMOS = {
   direccion: 100,
   referencia: 100,
   aclaraciones: 200,
+  pagaCon: 15,
 } as const;
+
+/** Tope de "¿Con cuánto pagás?": más que esto es un error de tipeo (y no entra en la base). */
+export const MONTO_MAXIMO_PAGA_CON = 10_000_000;
 
 /** Deja solo los números: "(2273) 42-1475" -> "2273421475" */
 export function soloNumeros(texto: string): string {
   return texto.replace(/\D/g, "");
 }
 
-/** "40.000" o "40000" -> 40000. Devuelve null si no es un número válido. */
+/**
+ * "40.000", "40000" o "$ 40.000" -> 40000. Devuelve null si no hay números.
+ * Los centavos al final se descartan: "15000,50" o "15.000,50" -> 15000
+ * (si no, "15000,50" se leería como 1.500.050).
+ */
 export function leerMonto(texto: string): number | null {
-  const numeros = soloNumeros(texto);
+  const sinCentavos = texto.trim().replace(/[.,]\d{1,2}$/, "");
+  const numeros = soloNumeros(sinCentavos);
   return numeros === "" ? null : Number(numeros);
 }
 
@@ -114,6 +123,8 @@ export function validarPedido(datos: DatosPedido, contexto: Contexto): ErroresPe
     const monto = leerMonto(datos.pagaCon);
     if (monto === null || monto < contexto.total) {
       errores.pagaCon = `El monto tiene que ser de ${formatearPrecio(contexto.total)} o más.`;
+    } else if (monto > MONTO_MAXIMO_PAGA_CON) {
+      errores.pagaCon = "Revisá el monto: parece que sobra algún número.";
     }
   }
 

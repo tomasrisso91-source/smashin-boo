@@ -20,6 +20,7 @@ import {
 } from "@/lib/checkout";
 import { ipDeLaConexion } from "@/lib/conexion";
 import { leerConfiguracion } from "@/lib/configuracion-db";
+import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 
@@ -34,7 +35,13 @@ export interface ItemPedido {
 
 export type ResultadoPedido =
   | { ok: true; numero: number; mensajeWhatsApp: string }
-  | { ok: false; errores: ErroresPedido; mensaje: string };
+  | {
+      ok: false;
+      errores: ErroresPedido;
+      mensaje: string;
+      /** Solo si el total cambió desde que el cliente lo vio: el total real, para que confirme de nuevo. */
+      totalReal?: number;
+    };
 
 const MAXIMO_LINEAS = 50;
 const LARGO_MAXIMO_COMENTARIO = 140;
@@ -61,7 +68,7 @@ function normalizarDatos(entrada: unknown): DatosPedido {
     cuando: uno(d.cuando, ["ya", "programado"] as const, "ya"),
     horario: Number.isInteger(d.horario) ? (d.horario as number) : null,
     pago: uno(d.pago, ["efectivo", "transferencia", "mercadopago"] as const, "efectivo"),
-    pagaCon: texto(d.pagaCon, 20),
+    pagaCon: texto(d.pagaCon, LARGOS_MAXIMOS.pagaCon),
     aclaraciones: texto(d.aclaraciones, LARGOS_MAXIMOS.aclaraciones),
   };
 }
@@ -90,7 +97,15 @@ function normalizarItems(entrada: unknown): ItemPedido[] {
 
 // ---------- la acción ----------
 
-export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown): Promise<ResultadoPedido> {
+/**
+ * Guarda el pedido. `totalVisto` es el total que el cliente vio en el botón:
+ * si los precios o el envío cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
+ */
+export async function crearPedido(
+  datosEntrada: unknown,
+  itemsEntrada: unknown,
+  totalVisto?: unknown,
+): Promise<ResultadoPedido> {
   const datos = normalizarDatos(datosEntrada);
   const items = normalizarItems(itemsEntrada);
   const supabase = supabaseAdmin();
@@ -183,6 +198,16 @@ export async function crearPedido(datosEntrada: unknown, itemsEntrada: unknown):
   });
   if (Object.keys(errores).length > 0) {
     return { ok: false, errores, mensaje: "Revisá los datos marcados en rosa." };
+  }
+
+  // El cliente tiene que confirmar el total que de verdad va a pagar.
+  if (typeof totalVisto === "number" && totalVisto !== total) {
+    return {
+      ok: false,
+      errores: {},
+      mensaje: `Se actualizó algún precio o el envío: el total ahora es ${formatearPrecio(total)}. Si está bien, tocá "Confirmar pedido" de nuevo.`,
+      totalReal: total,
+    };
   }
 
   // 3) Límite contra pedidos falsos en masa (por teléfono y por conexión).

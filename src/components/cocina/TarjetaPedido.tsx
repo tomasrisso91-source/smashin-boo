@@ -65,9 +65,12 @@ export function TarjetaPedido({
   const tachados = pedido.items.filter((item) => hechos.has(claveItem(pedido.id, item.id))).length;
   const todoHecho = sePuedeTachar && pedido.items.length > 0 && tachados === pedido.items.length;
   const [cancelando, setCancelando] = useState(false);
+  // Un pedido recién creado puede llegar un instante antes que sus productos.
+  // Mientras tanto no se acepta ni se imprime: la comanda saldría vacía y no se descontaría el stock.
+  const sinProductos = pedido.items.length === 0;
 
   function avanzar() {
-    if (!siguiente) return;
+    if (!siguiente || sinProductos) return;
     onCambiar({ estado: siguiente });
     if (pedido.estado === "nuevo") onImprimir();
   }
@@ -216,18 +219,19 @@ export function TarjetaPedido({
           <button
             type="button"
             onClick={avanzar}
-            className={`min-h-12 basis-full rounded-lg bg-ki px-4 py-3 font-titulos text-base font-bold text-fondo ${
+            disabled={sinProductos}
+            className={`min-h-12 basis-full rounded-lg bg-ki px-4 py-3 font-titulos text-base font-bold text-fondo disabled:opacity-50 ${
               todoHecho ? "animate-pulse ring-4 ring-green-400" : ""
             }`}
           >
-            {todoHecho ? "✅ " : ""}
-            {textoAvanzar(pedido)}
+            {sinProductos ? "Esperando los productos…" : `${todoHecho ? "✅ " : ""}${textoAvanzar(pedido)}`}
           </button>
         )}
         <button
           type="button"
           onClick={onImprimir}
-          className="rounded-lg border border-ki/40 px-3 py-2 hover:bg-ki/10"
+          disabled={sinProductos}
+          className="rounded-lg border border-ki/40 px-3 py-2 hover:bg-ki/10 disabled:opacity-50"
           title="Imprimir comanda"
         >
           🖨 Comanda

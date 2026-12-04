@@ -47,6 +47,8 @@ import { useMinutoActual } from "./useMinutoActual";
 type Conexion = "conectando" | "en-vivo" | "sin-conexion";
 
 const HORAS_TERMINADOS = 12;
+/** Cuántos pedidos terminados (entregados o cancelados) se muestran como máximo. */
+const MAXIMO_TERMINADOS = 200;
 const SEGUNDOS_RECORDATORIO = 20;
 /** Dos cambios de estado más seguidos que esto (de cualquier pedido) = doble toque: se ignora el segundo. */
 const MS_ENTRE_CAMBIOS = 1000;
@@ -73,6 +75,8 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
   const [cargado, setCargado] = useState(false);
   const [conexion, setConexion] = useState<Conexion>("conectando");
   const [error, setError] = useState<string | null>(null);
+  /** Error al guardar un cambio: queda a la vista hasta que la cocina lo cierra o el siguiente cambio sale bien. */
+  const [errorCambio, setErrorCambio] = useState<string | null>(null);
   const [sonidoActivo, setSonidoActivo] = useState(false);
   const [aImprimir, setAImprimir] = useState<PedidoCocina | null>(null);
   const minutoActual = useMinutoActual();
@@ -106,21 +110,32 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
 
     async function recargar() {
       const desde = new Date(Date.now() - HORAS_TERMINADOS * 3_600_000).toISOString();
-      const { data, error } = await supabase
-        .from("pedidos")
-        .select("*, pedido_items(*)")
-        .or(`estado.in.(${ESTADOS_ACTIVOS.join(",")}),creado_en.gte.${desde}`)
-        .order("creado_en", { ascending: true })
-        .limit(300);
+      const estadosActivos = `(${ESTADOS_ACTIVOS.join(",")})`;
+      // Dos consultas: los activos van TODOS (son los que importan y nunca son muchos);
+      // de los terminados, los más recientes. Así, en una noche enorme no queda afuera
+      // justo un pedido nuevo (antes había un tope de 300 contando desde el más viejo).
+      const [activos, terminados] = await Promise.all([
+        supabase.from("pedidos").select("*, pedido_items(*)").filter("estado", "in", estadosActivos),
+        supabase
+          .from("pedidos")
+          .select("*, pedido_items(*)")
+          .not("estado", "in", estadosActivos)
+          .gte("creado_en", desde)
+          .order("creado_en", { ascending: false })
+          .limit(MAXIMO_TERMINADOS),
+      ]);
       if (!activo) return;
 
-      if (error) {
+      if (activos.error || terminados.error) {
         setError("No se pudieron cargar los pedidos. Reintentando…");
         programarRecarga(5_000);
         return;
       }
 
-      const lista = (data as FilaPedido[]).map(desdeFila);
+      // Juntos y en orden de llegada (el número de pedido crece con cada pedido).
+      const filas = [...activos.data, ...terminados.data] as FilaPedido[];
+      filas.sort((a, b) => a.id - b.id);
+      const lista = filas.map(desdeFila);
       const previos = conocidos.current;
       if (previos && lista.some((p) => p.estado === "nuevo" && !previos.has(p.id))) {
         sonarAviso();
@@ -337,8 +352,11 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
       .eq("id", pedido.id)
       .select("id");
     if (error || !data || data.length === 0) {
-      setError(`No se pudo guardar el cambio del pedido #${pedido.id}. Revisá la conexión.`);
-    } else if (cambios.motivoCancelacion !== undefined) {
+      setErrorCambio(`No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`);
+    } else {
+      setErrorCambio(null);
+    }
+    if (!error && data && data.length > 0 && cambios.motivoCancelacion !== undefined) {
       // El motivo va aparte: si falla (ej.: falta el SQL de métricas), la cancelación igual queda hecha.
       await supabaseNavegador()
         .from("pedidos")
@@ -431,6 +449,14 @@ export function TableroPedidos({ nombre, esAdmin, onSalir }: Props) {
         <p role="alert" className="mx-4 mt-4 rounded-lg border border-rosa/60 bg-rosa/10 px-4 py-3 text-rosa">
           {error}
         </p>
+      )}
+      {errorCambio && (
+        <div role="alert" className="mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-rosa/60 bg-rosa/10 px-4 py-3 text-rosa">
+          <span className="flex-1">{errorCambio}</span>
+          <button type="button" onClick={() => setErrorCambio(null)} className="rounded-lg border border-rosa/50 px-3 py-1 text-sm hover:bg-rosa/15">
+            Entendido
+          </button>
+        </div>
       )}
 
       {cargado && (

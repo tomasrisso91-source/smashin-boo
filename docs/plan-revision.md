@@ -60,7 +60,17 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Otra sucursal: la puerta queda abierta (los SQL anotan qué agregar), pero hay datos de "una sola fila" (`configuracion`, ajustes, `latidos`) y el stock se guarda en `insumos`. Cuando haga falta: tabla `sucursales` y columna `sucursal_id` con 1 por defecto. Ahora no hace falta nada; solo evitar sumar más tablas de "una sola fila".
   - Copias de seguridad: el plan gratis de Supabase no las hace (punto 13). Con ventas reales en la base, conviene resolverlo antes del piloto.
 
-- [ ] **3. Revisión del código** (`code-review`, después las de buenas prácticas y al final `simplify`). Prioridad: checkout, cocina y descuento de stock.
+- [ ] **3. Revisión del código** — `code-review` hecho el 4/12/2026 sobre checkout, cocina y stock (falta: buenas prácticas y `simplify`). Hallazgos, pendientes de decisión:
+  - ✅ Arreglado (botones deshabilitados con "Esperando los productos…"). Cocina: se puede aceptar un pedido mientras dice "Cargando productos…": no descuenta stock (y ya no lo hará) y la comanda sale vacía.
+  - ✅ Arreglado (aviso aparte que queda hasta tocar "Entendido" o el próximo cambio que salga bien). Cocina: si falla guardar un cambio, el aviso de error se borra solo en la recarga siguiente y nadie se entera.
+  - ✅ Arreglado (los activos van todos; de los terminados, los 200 más recientes). Cocina: la lista trae los primeros 300 pedidos de las últimas 12 h; en una noche muy grande, los más nuevos quedarían afuera (sin sonido).
+  - ✅ Resuelto por el semáforo nuevo de la cocina (otra sesión). Cocina: los pedidos programados se pintan "demorados" contando desde que entraron, no desde su hora.
+  - ✅ Arreglado (`leerMonto` descarta centavos, tope de $10.000.000, largo máximo del campo). Checkout: "¿Con cuánto pagás?" con coma ("15000,50") se lee 100 veces más grande; un número enorme hace fallar el pedido con un error genérico.
+  - ✅ Arreglado (elegir una hora marca el pedido como programado). Checkout: si el local abre mientras el cliente elige una hora programada, el pedido entra "para ya" y se pierde la hora.
+  - ✅ Arreglado (`crearPedido` recibe el total que vio el cliente; si no coincide, avisa el total nuevo y pide confirmar de nuevo). Checkout: si un precio o el envío cambia mientras el cliente está en el checkout, se guarda el total nuevo sin avisarle.
+  - ✅ Arreglado (solo pedidos reales aceptados). Stock: la "brecha de inventario" del conteo suma pedidos de prueba y sin aceptar, y el control parece mejor de lo que es.
+  - ✅ Arreglado (solo culpa al SQL si la base dice que algo no existe). Menor: errores de permisos en Stock se muestran como "falta correr el SQL".
+  - Orden previsto: (`code-review`, después las de buenas prácticas y al final `simplify`). Prioridad: checkout, cocina y descuento de stock.
 - [ ] **4. Pruebas automáticas** (`testing-strategy` + `playwright-cli`):
   - precios con extras;
   - horarios en hora argentina;

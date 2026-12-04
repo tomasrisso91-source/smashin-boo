@@ -33,6 +33,8 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const [errores, setErrores] = useState<ErroresPedido>({});
   const [pedidoCreado, setPedidoCreado] = useState<{ numero: number; mensaje: string } | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  /** Si el servidor avisó que el total cambió (precio o envío actualizado): el que vio el cliente y el real. */
+  const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
   // useTransition: mientras el servidor guarda el pedido, "enviando" es true.
   const [enviando, iniciarEnvio] = useTransition();
 
@@ -65,7 +67,10 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // Si el local está cerrado, el pedido solo puede ser programado.
   const cuando = abierto ? datos.cuando : "programado";
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
-  const total = subtotal + envio;
+  const totalCarrito = subtotal + envio;
+  // Si el servidor ya avisó un total nuevo para este mismo pedido, se usa ese.
+  // (Si después el cliente cambia algo, el aviso deja de valer y se vuelve a comparar.)
+  const total = totalCambiado && totalCambiado.visto === totalCarrito ? totalCambiado.real : totalCarrito;
   const montoPagaCon = leerMonto(datos.pagaCon);
   const vuelto = montoPagaCon !== null && montoPagaCon > total ? montoPagaCon - total : null;
 
@@ -104,12 +109,13 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     }));
     iniciarEnvio(async () => {
       try {
-        const resultado = await crearPedido(datosFinales, items);
+        const resultado = await crearPedido(datosFinales, items, total);
         if (resultado.ok) {
           setPedidoCreado({ numero: resultado.numero, mensaje: resultado.mensajeWhatsApp });
           vaciar();
         } else {
           setErrorGeneral(resultado.mensaje);
+          if (resultado.totalReal !== undefined) setTotalCambiado({ visto: totalCarrito, real: resultado.totalReal });
           if (Object.keys(resultado.errores).length > 0) mostrarErrores(resultado.errores);
         }
       } catch {
@@ -280,7 +286,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
               <select
                 id="campo-horario"
                 value={datos.horario ?? ""}
-                onChange={(e) => cambiar("horario", e.target.value === "" ? null : Number(e.target.value))}
+                onChange={(e) => {
+                  cambiar("horario", e.target.value === "" ? null : Number(e.target.value));
+                  // Elegir una hora = pedido programado. Así, si el local abre mientras
+                  // el cliente completa el formulario, no se pierde la hora elegida.
+                  cambiar("cuando", "programado");
+                }}
                 aria-invalid={errores.horario ? true : undefined}
                 className={`rounded-xl border bg-fondo-2 px-3 py-2.5 ${errores.horario ? "border-rosa" : "border-white/15"}`}
               >
@@ -343,6 +354,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
                 : "Si lo dejás vacío, entendemos que pagás justo."
             }
             value={datos.pagaCon}
+            maxLength={LARGOS_MAXIMOS.pagaCon}
             onChange={(e) => cambiar("pagaCon", e.target.value)}
             error={errores.pagaCon}
           />

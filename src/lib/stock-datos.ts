@@ -82,6 +82,10 @@ export const FALTA_SQL_STOCK =
 
 export function mensajeErrorStock(e: unknown): string {
   const mensaje = e instanceof Error ? e.message : "";
+  // Solo se culpa al SQL si la base dice que algo NO EXISTE. Otros errores que nombran
+  // una tabla (ej.: "permission denied for table insumos") no se arreglan corriendo SQL.
+  const faltaAlgo = /does not exist|Could not find|schema cache|42P01|42883|42703|PGRST20[02]/.test(mensaje);
+  if (!faltaAlgo) return "No se pudieron cargar los datos. Revisá la conexión.";
   if (/stock|movimientos|conteos|compras|proveedor|consumo_por_insumo|registrar_|agotado_por_stock/.test(mensaje)) {
     return FALTA_SQL_STOCK;
   }
@@ -230,14 +234,19 @@ export async function guardarAjustesStock(
   if (error) throw new Error(error.message);
 }
 
-/** Ventas (subtotal, sin envío ni cancelados) entre dos momentos: para la brecha del conteo. */
+/**
+ * Ventas (subtotal, sin envío) entre dos momentos: para la brecha del conteo.
+ * Solo cuentan los pedidos reales que la cocina aceptó (los que descuentan stock):
+ * sin cancelados, sin los que nunca se aceptaron ("nuevo") y sin los de prueba.
+ */
 export async function ventasEntre(desde: string, hasta: string): Promise<number> {
   let total = 0;
   for (let inicio = 0; ; inicio += TANDA) {
     const { data, error } = await supabaseNavegador()
       .from("pedidos")
       .select("subtotal")
-      .neq("estado", "cancelado")
+      .not("estado", "in", "(cancelado,nuevo)")
+      .eq("es_prueba", false)
       .gte("creado_en", desde)
       .lt("creado_en", hasta)
       .order("id")
