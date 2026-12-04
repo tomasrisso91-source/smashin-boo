@@ -9,7 +9,7 @@
    los estilos están en src/app/estilos-marca.css (clases "dragon-…").
    ========================================================= */
 
-import { sonarImpacto, sonarToque, sonarVuelo } from "@/lib/sonidos";
+import { sonarAgregado } from "@/lib/sonidos";
 import { DRAGON_CABEZA_SVG } from "./cabeza-svg";
 
 const DURACION_LARGA = 1900; // milisegundos del primer vuelo (con la vuelta en el aire)
@@ -210,7 +210,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
   // "Reducir movimiento": confirmación quieta, sin dragón.
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     confirmarSinMovimiento(botonCarrito, cantidad);
-    sonarImpacto();
+    sonarAgregado();
     vibrar();
     opciones.alLlegar?.();
     return;
@@ -222,7 +222,6 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
     if (opciones.alLlegar) vueloActual.alLlegar.push(opciones.alLlegar);
     marcarToque(rectOrigen);
     estallarAura(opciones.elementoOrigen);
-    sonarToque();
     return;
   }
 
@@ -240,7 +239,6 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
 
   const capa = crearCapa();
   estallarAura(opciones.elementoOrigen);
-  sonarVuelo();
 
   // Carga de energía en el botón
   crearEfimero(capa, "dragon-onda dragon-onda--inicio", inicio);
@@ -359,7 +357,7 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
 
     // El botón "Mi pedido" se sacude con el impacto
     reiniciarClase(destino, "impacto");
-    sonarImpacto();
+    sonarAgregado(); // un solo sonido por producto: cuando llega, no cuando sale
     vibrar();
 
     // El cielo queda libre para el próximo dragón

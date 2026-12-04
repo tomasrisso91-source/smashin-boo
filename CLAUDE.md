@@ -64,7 +64,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 - `src/app/globals.css`: Tailwind + colores como clases (`text-ki`, `bg-fondo`, `border-rosa`, `text-texto-suave`) para pantallas nuevas.
 - Fuentes: Orbitron (títulos) y Rajdhani (texto), vía `next/font` en `layout.tsx`.
 - **El dragón** (`src/lib/dragon/dragon.ts`): `lanzarDragon(rect, imagen)` vuela hasta el elemento con id `abrir-carrito` (`ID_BOTON_CARRITO`). Llamarlo en todo lugar donde se agregue algo al pedido. No cambiar el dibujo de `cabeza-svg.ts` (diseño del dueño). Vuela un solo dragón a la vez (los toques en vuelo suman "+N") y el aura de la tarjeta estalla si se pasa `elementoOrigen`.
-- **Sonidos** (`src/lib/sonidos.ts`): generados con Web Audio, sin archivos. Prendidos por defecto (decisión del dueño), volumen bajo, se apagan con `BotonSonido`. Solo suenan después de un toque del cliente.
+- **Sonidos** (`src/lib/sonidos.ts`, archivos en `public/sonidos/`): los escucha el cliente, así que solo 2: campanita al llegar el dragón y koto al confirmar el pedido. Prendidos por defecto (decisión del dueño), se apagan con `BotonSonido`. En iPhone van en modo "ambient" (no cortan la música). No sumar sonidos a botones de navegación.
 
 ## Trampas conocidas
 

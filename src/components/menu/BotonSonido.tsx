@@ -1,9 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   cambiarSonido,
-  sonarFase,
+  precargarSonidos,
+  sonarAgregado,
   sonidoPrendido,
   sonidoPrendidoEnServidor,
   suscribirseAlSonido,
@@ -18,9 +19,16 @@ export function BotonSonido() {
   // se lee lo guardado (así no hay errores de "hydration").
   const prendido = useSyncExternalStore(suscribirseAlSonido, sonidoPrendido, sonidoPrendidoEnServidor);
 
+  // En el primer toque del cliente en cualquier parte de la página se descargan los
+  // sonidos (son 2 archivos chicos), así suenan sin demora la primera vez.
+  useEffect(() => {
+    window.addEventListener("pointerdown", precargarSonidos, { once: true });
+    return () => window.removeEventListener("pointerdown", precargarSonidos);
+  }, []);
+
   function alternar() {
     cambiarSonido(!prendido);
-    if (!prendido) sonarFase(); // al prenderlo, un "tic" confirma que suena
+    if (!prendido) sonarAgregado(); // al prenderlo, la campanita confirma que suena
   }
 
   return (
