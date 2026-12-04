@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Smashing Buu — Smash Burgers",
     description: "Pedí tus smash burgers online. Delivery y take away en Carmen de Areco.",
-    images: ["/img/logo.webp"],
+    // La imagen de la vista previa la arma src/app/opengraph-image.tsx (1200 × 630).
     locale: "es_AR",
     type: "website",
   },
