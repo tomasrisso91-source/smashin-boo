@@ -20,10 +20,11 @@ const CLAVE_ALMACENAMIENTO = "smashingbuu:sonido:v1";
 const VOLUMEN_GENERAL = 0.6; // de 0 a 1
 
 // desde: segundo del archivo donde arranca (saltea el silencio del principio).
-// duracion: segundos que suena. volumen: empareja los archivos entre sí
-// (el pop viene grabado al máximo, por eso se baja a la mitad).
+// duracion: segundos que suena. volumen: empareja los archivos entre sí.
+// El pop es un golpe de apenas 0,05 s: a media potencia casi no se oía
+// (sobre todo en el parlante del celular), por eso va entero.
 const SONIDOS = {
-  agregado: { archivo: "/sonidos/pop.mp3", desde: 0.12, duracion: 0.4, volumen: 0.5 },
+  agregado: { archivo: "/sonidos/pop.mp3", desde: 0.12, duracion: 0.4, volumen: 1 },
   confirmado: { archivo: "/sonidos/koto.mp3", desde: 0, duracion: 1.0, volumen: 0.6 },
 } as const;
 
