@@ -17,7 +17,7 @@ export default async function PaginaMenu() {
         <section className="hero">
           <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
           <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>
-          <p>Aumentá tu poder comiendo las mejores hamburguesas smash</p>
+          <p>Aumentá tu poder con cada mordida</p>
           <div className="hero__linea" />
           <div className="hero__datos">
             <span>

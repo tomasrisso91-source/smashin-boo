@@ -1391,7 +1391,7 @@ button.producto__foto {
     cursor: pointer;
 }
 
-/* Link chico "Agregar con comentarios" debajo de la descripción */
+/* Link chico "Agregar un comentario" debajo de la descripción */
 .producto__detalle {
     align-self: flex-start;
     background: none;

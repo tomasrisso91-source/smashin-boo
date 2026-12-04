@@ -11,6 +11,7 @@ import {
   DATOS_INICIALES,
   LARGOS_MAXIMOS,
   leerMonto,
+  armarMensajeWhatsApp,
   linkWhatsApp,
   validarPedido,
   type DatosPedido,
@@ -399,9 +400,20 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       </div>
 
       {(errorGeneral || Object.values(errores).some(Boolean)) && (
-        <p role="alert" className="rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
-          {errorGeneral ?? "Revisá los datos marcados en rosa."}
-        </p>
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
+          <p>{errorGeneral ?? "Revisá los datos marcados: cada uno dice qué falta."}</p>
+          {/* Si el servidor sugiere WhatsApp (falla al guardar, pausa, límite), el pedido ya va escrito. */}
+          {errorGeneral?.includes("WhatsApp") && (
+            <a
+              href={linkWhatsApp(armarMensajeWhatsApp({ ...datos, cuando }, lineas, config), config.whatsapp)}
+              target="_blank"
+              rel="noopener"
+              className="font-semibold text-ki underline"
+            >
+              💬 Pedir por WhatsApp
+            </a>
+          )}
+        </div>
       )}
 
       {/* Cocina sin señal: el cartel de arriba explica; acá solo se frena el botón. */}

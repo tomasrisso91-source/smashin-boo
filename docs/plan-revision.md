@@ -97,7 +97,7 @@ el dueño decide qué arreglar; recién ahí se cambia código.
 - [ ] **5. Conversión del menú y del checkout** (`cro`): pasos hasta pedir, trabas en el celular, dudas sin responder (horario, envío, demora).
   - ✅ Hecho (4/12/2026): el checkout dice "Cargando tu pedido…" en vez del falso "Tu pedido está vacío" mientras carga; la portada muestra "Abierto hasta las 00 hs" o "Cerrado · abrimos a las 20 hs" (con "podés armar tu pedido y programarlo"); la demora se muestra en la portada y en "Lo antes posible" ("Llega en unos 30 min"). La demora se cambia en /admin → Local (es la misma que el mínimo para programar).
   - Descartado por ahora: aclarar la zona de delivery; que la pantalla final destaque el seguimiento en vez del WhatsApp.
-  - Para después del piloto: link a Instagram en el pie; medir visitas → pedido (Vercel Analytics gratis, consultar antes); pruebas A/B.
+  - Para después del piloto (el link a Instagram ya está en el pie): medir visitas → pedido (Vercel Analytics gratis, consultar antes); pruebas A/B.
 - [ ] **6. Uso en celular y accesibilidad** (`web-design-guidelines` + `accessibility-review`): tamaño de botones, contraste sobre el fondo holograma, uso con teclado.
   - Revisión (4/12/2026, `web-design-guidelines`): contraste bien (texto suave 7,3:1; rosa 7,7:1); los campos no hacen zoom en iPhone; la ventana del producto ya maneja bien el teclado; "reducir movimiento" respetado.
   - ✅ Panel "Mi pedido": − / + de 44 px (antes 32) y con el nombre del producto para el lector de pantalla; ✕ de quitar y de cerrar con zona táctil de 44 px; "Vaciar pedido" pide un segundo toque; el cartel de sugerencia se esconde con el panel abierto; el panel se comporta como ventana (el foco entra, Tab da vueltas adentro, Escape cierra y el foco vuelve); la lista no arrastra la página de atrás.
@@ -106,6 +106,10 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Pendiente (foco visible): anillo amarillo al navegar con teclado en todo el sitio; los campos con error del checkout y los extras del producto no muestran el foco.
   - Pendiente (detalles): ✕ del producto (40 px), links de texto chicos, texto de categoría de 10 px, efectos de "pasar el mouse" que quedan pegados al tocar, `color-scheme: dark` para el desplegable de hora, autocompletado de referencia y monto.
 - [ ] **7. Textos** (`copywriting` → `humanizer` → `ux-copy`): descripciones de productos, botones del checkout, mensajes de error y confirmación, mensaje de WhatsApp.
+  - ✅ Hecho (4/12/2026, `copywriting`): portada "Aumentá tu poder con cada mordida" (antes prometía "las mejores", sin forma de probarlo); papas y bebidas "✎ Agregar un comentario" (parecía que agregaba el producto); errores del checkout: "Revisá los datos marcados: cada uno dice qué falta" (antes dependía del color rosa), nombra el producto o el extra agotado, y si falla al guardar ofrece "💬 Pedir por WhatsApp" con el pedido ya escrito.
+  - Dueño: se escribe **Saiyajin**. Cambiar en /admin → Productos "Papas Sayajin" y "Papas Súper Sayajin".
+  - Dueño, revisar descripciones: "carne smash" contra "medallón smash"; ¿el Broly Fase 1 lleva papas?; ¿el Broly Fase 3 es doble y no triple?
+  - Descartado por ahora: "Retiro en el local" en vez de "Take away".
 - [ ] **8. Pulido visual** (`top-design` + `frontend-design`): estados de carga, pantallas vacías, foco visible. `top-design` choca en parte con el estilo del sitio (prohíbe emojis, prefiere el minimalismo): se toma como inspiración y no se tocan las llamas de ki ni el dragón.
 
 ## Bloque 3: operación interna (cocina, reparto, admin)

@@ -81,7 +81,7 @@ export function GrillaProductos({ productos, categorias, extras, alAgregar }: Pr
                 <button type="button" className="producto__detalle" onClick={() => setSeleccionado(producto)}>
                   {extras.some((e) => e.categorias.includes(producto.categoriaId))
                     ? "✎ Extras y comentarios"
-                    : "✎ Agregar con comentarios"}
+                    : "✎ Agregar un comentario"}
                 </button>
               )}
               <div className="producto__precio">{formatearPrecio(producto.precio)}</div>
