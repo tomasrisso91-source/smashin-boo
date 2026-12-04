@@ -136,6 +136,21 @@ body {
     display: none;
 }
 
+/* botón del parlante (prende/apaga los sonidos): sin la línea de neón */
+.nav .nav__sonido {
+    font-size: 1.05rem;
+    letter-spacing: 0;
+    line-height: 1;
+}
+
+.nav .nav__sonido::after {
+    display: none;
+}
+
+.nav .nav__sonido[aria-pressed="true"] {
+    opacity: 0.55;
+}
+
 .nav .nav__carrito:hover {
     color: var(--texto);
     background-color: rgba(250, 113, 171, 0.15);

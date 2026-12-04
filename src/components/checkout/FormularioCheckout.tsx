@@ -6,6 +6,7 @@ import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { usePausaCocina } from "@/components/menu/usePausaCocina";
 import { textoExtras } from "@/lib/carrito";
+import { sonarConfirmado } from "@/lib/sonidos";
 import {
   calcularEnvio,
   DATOS_INICIALES,
@@ -115,6 +116,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         const resultado = await crearPedido(datosFinales, items, total);
         if (resultado.ok) {
           setPedidoCreado({ numero: resultado.numero, mensaje: resultado.mensajeWhatsApp });
+          sonarConfirmado();
           vaciar();
         } else {
           setErrorGeneral(resultado.mensaje);

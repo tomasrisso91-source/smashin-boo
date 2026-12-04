@@ -63,7 +63,8 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 - `src/app/estilos-marca.css` es el CSS del sitio original portado: fondo holograma, llamas de ki (Fase 1/2/3), dragón, entrada escalonada de tarjetas, etc. **Reutilizar sus clases** (`producto`, `producto__boton`, `ki ki--2`, `nav__enlace`…) antes de inventar estilos nuevos.
 - `src/app/globals.css`: Tailwind + colores como clases (`text-ki`, `bg-fondo`, `border-rosa`, `text-texto-suave`) para pantallas nuevas.
 - Fuentes: Orbitron (títulos) y Rajdhani (texto), vía `next/font` en `layout.tsx`.
-- **El dragón** (`src/lib/dragon/dragon.ts`): `lanzarDragon(rect, imagen)` vuela hasta el elemento con id `abrir-carrito` (`ID_BOTON_CARRITO`). Llamarlo en todo lugar donde se agregue algo al pedido. No cambiar el dibujo de `cabeza-svg.ts` (diseño del dueño).
+- **El dragón** (`src/lib/dragon/dragon.ts`): `lanzarDragon(rect, imagen)` vuela hasta el elemento con id `abrir-carrito` (`ID_BOTON_CARRITO`). Llamarlo en todo lugar donde se agregue algo al pedido. No cambiar el dibujo de `cabeza-svg.ts` (diseño del dueño). Vuela un solo dragón a la vez (los toques en vuelo suman "+N") y el aura de la tarjeta estalla si se pasa `elementoOrigen`.
+- **Sonidos** (`src/lib/sonidos.ts`): generados con Web Audio, sin archivos. Prendidos por defecto (decisión del dueño), volumen bajo, se apagan con `BotonSonido`. Solo suenan después de un toque del cliente.
 
 ## Trampas conocidas
 

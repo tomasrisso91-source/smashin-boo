@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
+import { sonarFase } from "@/lib/sonidos";
+import { BotonSonido } from "./BotonSonido";
 import { LlamasKi } from "./LlamasKi";
 
 type Filtro = "todos" | IdCategoria;
@@ -51,6 +53,7 @@ export function TiendaMenu({ categorias, productos, extras, children }: Props) {
                 {categoria.nombre}
               </BotonFiltro>
             ))}
+            <BotonSonido />
             <BotonCarrito />
           </nav>
         </div>
@@ -79,7 +82,15 @@ function BotonFiltro({ activo, nivelKi = null, alElegir, children }: PropsFiltro
   const clases = ["nav__enlace", activo ? "activo" : "", nivelKi ? `ki ki--${nivelKi}` : ""].join(" ").trim();
 
   return (
-    <button type="button" onClick={alElegir} aria-pressed={activo} className={clases}>
+    <button
+      type="button"
+      onClick={() => {
+        sonarFase(nivelKi);
+        alElegir();
+      }}
+      aria-pressed={activo}
+      className={clases}
+    >
       {nivelKi && <LlamasKi />}
       {children}
     </button>

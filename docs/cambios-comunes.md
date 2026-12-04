@@ -163,6 +163,13 @@ Si la impresora nueva tiene otra medida, agregá una línea en [`src/lib/formato
 
 Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver qué lleva cada uno).
 
+## Sonidos y animaciones de la tienda
+
+- **Volumen de los sonidos:** `VOLUMEN_GENERAL` en `src/lib/sonidos.ts` (de 0 a 1; hoy 0.15). Cada sonido es una función de ese archivo (`sonarVuelo`, `sonarImpacto`, `sonarFase`, `sonarConfirmado`): para cambiar una nota, se cambia su frecuencia.
+- **Prendidos por defecto:** cada cliente los apaga con el parlante del menú, y la elección queda guardada en su navegador.
+- **Duración del dragón:** `DURACION_LARGA` (primer vuelo, con la vuelta en el aire) y `DURACION_CORTA` (los siguientes) en `src/lib/dragon/dragon.ts`.
+- **Auras de ki:** colores, alto y velocidad de cada Fase en `.ki--1`, `.ki--2` y `.ki--3` de `src/app/estilos-marca.css`.
+
 ## Guardar cambios de código en Git
 
 Después de cambiar un archivo, probá con `npm run dev` y revisá con `npm run build` que no haya errores.
