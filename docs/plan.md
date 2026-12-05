@@ -133,6 +133,8 @@ Decisiones del dueño (4/12/2026):
 
 Después, a pedido del dueño: tarjetas con la foto grande en el celular, encabezado en dos filas y la hoja **"Armá tu burger"** (subir de fase = sumar medallón; Fase 3 → Nivel Dios; mejorar papas; bebida adentro de la hoja; sin el cartel flotante). Necesita `0022_extras_grupo.sql` para "Mejorá tus papas" y "Nivel Dios".
 
+En el celular, el encabezado se esconde al bajar y aparece al subir (y cuando sale el dragón).
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"

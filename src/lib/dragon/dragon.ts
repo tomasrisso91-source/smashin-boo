@@ -9,6 +9,7 @@
    los estilos están en src/app/estilos-marca.css (clases "dragon-…").
    ========================================================= */
 
+import { EVENTO_MOSTRAR_ENCABEZADO } from "@/lib/encabezado";
 import { sonarAgregado, sonarSalida } from "@/lib/sonidos";
 import { DRAGON_CABEZA_SVG } from "./cabeza-svg";
 
@@ -206,6 +207,10 @@ export function lanzarDragon(rectOrigen: DOMRect, imagen: string, opciones: Opci
     opciones.alLlegar?.();
     return;
   }
+
+  // En el celular el encabezado (donde está la bolsa) puede estar escondido: que aparezca.
+  // El dragón mide la bolsa en cada cuadro, así que la sigue mientras baja.
+  window.dispatchEvent(new Event(EVENTO_MOSTRAR_ENCABEZADO));
 
   // "Reducir movimiento": confirmación quieta, sin dragón.
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

@@ -1621,6 +1621,17 @@ button.producto__foto {
 }
 
 @media (max-width: 600px) {
+    /* ----- Encabezado que se esconde al bajar y aparece al subir -----
+       La clase la pone useEncabezadoOculto.ts. Se usa "translate" (y no "transform")
+       porque la animación de entrada "bajar" ya ocupa transform y le ganaría. */
+    .header {
+        transition: translate 0.3s ease;
+    }
+
+    .header--oculto {
+        translate: 0 -100%;
+    }
+
     /* ----- Encabezado en dos filas -----
        La nav "desaparece" como caja (display: contents) y sus hijos se acomodan en la
        fila del encabezado: el carrito sube al lado del logo y las categorías bajan a

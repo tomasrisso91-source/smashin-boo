@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
 import type { Etiqueta } from "@/lib/etiquetas";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
 import { LlamasKi } from "./LlamasKi";
+import { useEncabezadoOculto } from "./useEncabezadoOculto";
 
 type Filtro = "todos" | IdCategoria;
 
@@ -29,6 +30,9 @@ const ID_TITULO_MENU = "nuestro-menu";
 
 export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, children }: Props) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  // En el celular, el encabezado se esconde al bajar y aparece al subir.
+  const encabezado = useRef<HTMLElement>(null);
+  const encabezadoOculto = useEncabezadoOculto(encabezado);
   /** Cambia de categoría. Si el cliente ya bajó por el menú, lo lleva al principio de la lista. */
   function elegir(nuevo: Filtro) {
     setFiltro(nuevo);
@@ -45,7 +49,7 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
 
   return (
     <>
-      <header className="header">
+      <header ref={encabezado} className={`header${encabezadoOculto ? " header--oculto" : ""}`}>
         <div className="header__contenido">
           <a href="#" className="marca">
             <Image src="/img/logo.webp" alt="Logo de Smashing Buu" width={52} height={52} className="marca__logo" />

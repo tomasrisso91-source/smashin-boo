@@ -296,6 +296,7 @@ Salen solas (`lib/etiquetas.ts`), no se cargan a mano. "Más pedido": las 3 hamb
 - **Prendidos por defecto:** cada cliente los apaga con el parlante del menú, y la elección queda guardada en su navegador.
 - **Duración del dragón:** `DURACION_LARGA` (primer vuelo, con la vuelta en el aire) y `DURACION_CORTA` (los siguientes) en `src/lib/dragon/dragon.ts`.
 - **Auras de ki:** colores, alto y velocidad de cada Fase en `.ki--1`, `.ki--2` y `.ki--3` de `src/app/estilos-marca.css`.
+- **Encabezado que se esconde (celular):** al bajar por el menú se esconde y al subir aparece. Cuánto hay que moverse para que reaccione: `UMBRAL_SCROLL` en `src/lib/encabezado.ts`; la velocidad, en `.header` dentro del bloque del celular de `estilos-marca.css`. Aparece solo cuando sale el dragón (vuela hasta la bolsa). Para que quede fijo como antes, borrar las reglas `.header--oculto`.
 
 ## Guardar cambios de código en Git
 
