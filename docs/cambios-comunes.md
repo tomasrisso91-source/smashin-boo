@@ -158,7 +158,7 @@ En `/cocina`, botón **🎓 Práctica**: entra un pedido de mentira marcado **PR
 
 El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 números. El celular donde ya entró queda "de confianza" por 60 días: si alguien prueba PIN al azar, a ese celular no lo bloquean. Si en 🔔 Alertas aparece "PIN de reparto equivocados", puede ser un repartidor que se olvidó el PIN (dale uno nuevo) o alguien probando.
 
-## Equipo: dar acceso, cambiar el rol o la contraseña, quitar el acceso
+## Equipo: dar acceso, cambiar el nombre, el rol o la contraseña, quitar el acceso
 
 `/admin` → **Equipo** (solo el admin). Se ve todo el personal con su email, su rol y la última vez que entró.
 
@@ -167,6 +167,7 @@ El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 númer
   - **Encargado**: la cocina y el día a día de `/admin` (alertas, cierre de caja, stock, precios y agotados, local), sin ver gastos, ganancia, costos ni el registro, y sin crear o borrar productos;
   - **Admin**: todo, incluido este equipo.
 - **Cambiar el rol**: elegilo en la lista de esa persona (pide confirmación).
+- **Cambiar el nombre** (el que se ve en el sistema y en el Registro): **Nombre** → escribilo → **Guardar nombre**. Se puede cambiar el propio. Lo que ya está en el Registro queda con el nombre de ese momento.
 - **Se olvidó la contraseña**: **Contraseña** → aparece una nueva (podés escribir otra) → **Guardar contraseña**.
 - **Ya no trabaja**: **Quitar acceso**. Se borra su cuenta; lo que hizo sigue en el Registro con su nombre. Si vuelve, se la agrega de nuevo.
 - **Repartidores**: abajo, **Manejar repartidores** (lo mismo que el botón de la cocina).

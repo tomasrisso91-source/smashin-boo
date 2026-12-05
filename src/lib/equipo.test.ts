@@ -8,6 +8,7 @@ import {
   motivoParaNoTocar,
   ordenarEquipo,
   problemaContrasena,
+  problemaNombre,
   problemaNuevaPersona,
 } from "@/lib/equipo";
 
@@ -73,4 +74,10 @@ test("la contraseña generada cumple las reglas", () => {
   assert.equal(generarContrasena(() => 0), "kame-0000");
   assert.equal(generarContrasena(() => 0.9999), "esfera-9999");
   for (let i = 0; i < 50; i++) assert.equal(problemaContrasena(generarContrasena(Math.random)), null);
+});
+
+test("el nombre tiene que tener entre 2 y 40 letras", () => {
+  assert.equal(problemaNombre("Administrador"), null);
+  assert.match(problemaNombre("  A  ")!, /nombre/);
+  assert.match(problemaNombre("x".repeat(41))!, /largo/);
 });

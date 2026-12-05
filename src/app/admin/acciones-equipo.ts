@@ -1,7 +1,7 @@
 "use server";
 
-// Acciones de /admin → Equipo: ver al personal, agregar personas, cambiar el rol o
-// la contraseña y quitar el acceso. Solo el admin.
+// Acciones de /admin → Equipo: ver al personal, agregar personas, cambiar el nombre,
+// el rol o la contraseña y quitar el acceso. Solo el admin.
 //
 // Por qué en el servidor: crear cuentas y cambiar contraseñas necesita la llave
 // SECRETA de Supabase, que nunca puede llegar al navegador.
@@ -18,6 +18,7 @@ import {
   limpiarNombre,
   ordenarEquipo,
   problemaContrasena,
+  problemaNombre,
   problemaNuevaPersona,
   type DatosNuevaPersona,
   type PersonaEquipo,
@@ -131,6 +132,24 @@ export async function cambiarRol(token: string, userId: string, rol: string): Pr
   const { data, error } = await admin.comoAdmin.from("personal").update({ rol }).eq("user_id", userId).select("user_id");
   if (error) return { ok: false, error: mensajeDeLaBase(error, "No se pudo cambiar el rol.") };
   if (!data?.length) return { ok: false, error: "No se pudo cambiar el rol. ¿Ya se corrió 0025_equipo.sql en Supabase?" };
+  return { ok: true, datos: null };
+}
+
+/** Cambia el nombre que se ve en el sistema y en el Registro. Se puede cambiar el propio. */
+export async function cambiarNombre(token: string, userId: string, nombre: string): Promise<ResultadoEquipo> {
+  const admin = await verificarAdmin(token);
+  if (!admin) return { ok: false, error: NO_ADMIN };
+  if (!esUuid(userId) || typeof nombre !== "string") return { ok: false, error: "Datos inválidos." };
+  const problema = problemaNombre(nombre);
+  if (problema) return { ok: false, error: problema };
+
+  const { data, error } = await admin.comoAdmin
+    .from("personal")
+    .update({ nombre: limpiarNombre(nombre) })
+    .eq("user_id", userId)
+    .select("user_id");
+  if (error) return { ok: false, error: mensajeDeLaBase(error, "No se pudo cambiar el nombre.") };
+  if (!data?.length) return { ok: false, error: "No se pudo cambiar el nombre. ¿Ya se corrió 0025_equipo.sql en Supabase?" };
   return { ok: true, datos: null };
 }
 

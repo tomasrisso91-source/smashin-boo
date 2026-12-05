@@ -64,11 +64,18 @@ export interface DatosNuevaPersona {
   contrasena: string;
 }
 
+/** Devuelve el problema del nombre, o null si está bien. Es el que aparece en el Registro de cambios. */
+export function problemaNombre(nombre: string): string | null {
+  const limpio = limpiarNombre(nombre);
+  if (limpio.length < 2) return "Escribí el nombre de la persona.";
+  if (limpio.length > 40) return "El nombre es demasiado largo (máximo 40 letras).";
+  return null;
+}
+
 /** Devuelve el primer problema de los datos de una persona nueva, o null si están bien. */
 export function problemaNuevaPersona(datos: DatosNuevaPersona): string | null {
-  const nombre = limpiarNombre(datos.nombre);
-  if (nombre.length < 2) return "Escribí el nombre de la persona.";
-  if (nombre.length > 40) return "El nombre es demasiado largo (máximo 40 letras).";
+  const problema = problemaNombre(datos.nombre);
+  if (problema) return problema;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpiarEmail(datos.email))) return "Revisá el email.";
   if (!esRolEquipo(datos.rol)) return "Elegí un rol.";
   return problemaContrasena(datos.contrasena);

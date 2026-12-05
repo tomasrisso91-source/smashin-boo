@@ -1,10 +1,11 @@
 "use client";
 
-import { Bike, Dices, KeyRound, RefreshCw, UserMinus, UserPlus, UsersRound } from "lucide-react";
+import { Bike, Dices, KeyRound, Pencil, RefreshCw, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import {
   agregarPersona,
   cambiarContrasena,
+  cambiarNombre,
   cambiarRol,
   quitarAcceso,
   traerEquipo,
@@ -16,6 +17,7 @@ import {
   motivoParaNoTocar,
   nombreRol,
   problemaContrasena,
+  problemaNombre,
   problemaNuevaPersona,
   ROLES_EQUIPO,
   type PersonaEquipo,
@@ -25,7 +27,7 @@ import type { RepartidorCocina } from "@/lib/pedidos-cocina";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso, Campo, claseCampo } from "./campos";
 
-// Equipo (/admin → Equipo, solo el admin): quién puede entrar al sistema y con qué rol,
+// Equipo (/admin → Equipo, solo el admin): quién puede entrar al sistema, con qué nombre y rol,
 // y los repartidores. Las cuentas las crea el servidor (app/admin/acciones-equipo.ts);
 // las reglas están en lib/equipo.ts y la base las vuelve a controlar (0025_equipo.sql).
 
@@ -58,8 +60,8 @@ export function AdminEquipo() {
   const [mensaje, setMensaje] = useState<Mensaje>(null);
   const [ocupado, setOcupado] = useState(false);
   const [nueva, setNueva] = useState(formularioVacio);
-  /** Persona a la que se le está cambiando la contraseña (y la contraseña escrita). */
-  const [cambiandoClave, setCambiandoClave] = useState<{ userId: string; contrasena: string } | null>(null);
+  /** Lo que se está editando de una persona (nombre o contraseña) y lo escrito. */
+  const [editando, setEditando] = useState<{ userId: string; campo: "nombre" | "contrasena"; valor: string } | null>(null);
 
   const [repartidores, setRepartidores] = useState<RepartidorCocina[]>([]);
   const [verRepartidores, setVerRepartidores] = useState(false);
@@ -127,16 +129,32 @@ export function AdminEquipo() {
     void ejecutar((token) => quitarAcceso(token, persona.userId), `${persona.nombre} ya no tiene acceso.`);
   }
 
-  async function guardarClave(persona: PersonaEquipo) {
-    if (!cambiandoClave) return;
-    const problema = problemaContrasena(cambiandoClave.contrasena);
-    if (problema) return setMensaje({ tipo: "error", texto: problema });
-    const { contrasena } = cambiandoClave;
-    const ok = await ejecutar(
-      (token) => cambiarContrasena(token, persona.userId, contrasena),
-      `Contraseña nueva de ${persona.nombre}: ${contrasena}. Pasásela en persona.`,
+  /** Abre (o cierra, si ya estaba abierto) el recuadro para editar el nombre o la contraseña. */
+  function alternarEdicion(persona: PersonaEquipo, campo: "nombre" | "contrasena") {
+    const abierto = editando?.userId === persona.userId && editando.campo === campo;
+    setEditando(
+      abierto
+        ? null
+        : { userId: persona.userId, campo, valor: campo === "nombre" ? persona.nombre : generarContrasena(azarSeguro) },
     );
-    if (ok) setCambiandoClave(null);
+  }
+
+  async function guardarEdicion(persona: PersonaEquipo) {
+    if (!editando) return;
+    const { campo, valor } = editando;
+    const problema = campo === "nombre" ? problemaNombre(valor) : problemaContrasena(valor);
+    if (problema) return setMensaje({ tipo: "error", texto: problema });
+    const ok =
+      campo === "nombre"
+        ? await ejecutar(
+            (token) => cambiarNombre(token, persona.userId, valor),
+            `Listo: ${persona.nombre} ahora se llama ${valor.trim()}.`,
+          )
+        : await ejecutar(
+            (token) => cambiarContrasena(token, persona.userId, valor),
+            `Contraseña nueva de ${persona.nombre}: ${valor}. Pasásela en persona.`,
+          );
+    if (ok) setEditando(null);
   }
 
   return (
@@ -164,7 +182,7 @@ export function AdminEquipo() {
           {equipo?.map((persona) => {
             const soyYo = persona.userId === miUserId;
             const motivoQuitar = motivoParaNoTocar(persona, equipo, miUserId, "quitar");
-            const editandoClave = cambiandoClave?.userId === persona.userId;
+            const edicion = editando?.userId === persona.userId ? editando : null;
             return (
               <li key={persona.userId} className="flex flex-col gap-3 py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -195,13 +213,19 @@ export function AdminEquipo() {
                       ))}
                     </select>
                   </label>
-                  <span className="flex gap-2">
+                  <span className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={ocupado}
-                      onClick={() =>
-                        setCambiandoClave(editandoClave ? null : { userId: persona.userId, contrasena: generarContrasena(azarSeguro) })
-                      }
+                      onClick={() => alternarEdicion(persona, "nombre")}
+                      className="boton boton-borde boton-chico"
+                    >
+                      <Pencil size={15} /> Nombre
+                    </button>
+                    <button
+                      type="button"
+                      disabled={ocupado}
+                      onClick={() => alternarEdicion(persona, "contrasena")}
                       className="boton boton-borde boton-chico"
                     >
                       <KeyRound size={15} /> Contraseña
@@ -218,27 +242,36 @@ export function AdminEquipo() {
                   </span>
                 </div>
 
-                {editandoClave && (
+                {edicion && (
                   <div className="flex flex-wrap items-end gap-3 rounded-lg bg-white/4 p-3">
-                    <Campo etiqueta={`Contraseña nueva para ${persona.nombre}`} ayuda="Letras y números, 8 o más caracteres.">
+                    <Campo
+                      etiqueta={edicion.campo === "nombre" ? `Nombre de ${persona.nombre}` : `Contraseña nueva para ${persona.nombre}`}
+                      ayuda={
+                        edicion.campo === "nombre"
+                          ? "Así aparece en el sistema y en el Registro de cambios."
+                          : "Letras y números, 8 o más caracteres."
+                      }
+                    >
                       <input
-                        value={cambiandoClave.contrasena}
-                        onChange={(e) => setCambiandoClave({ userId: persona.userId, contrasena: e.target.value })}
-                        autoComplete="new-password"
+                        value={edicion.valor}
+                        onChange={(e) => setEditando({ ...edicion, valor: e.target.value })}
+                        autoComplete={edicion.campo === "nombre" ? "off" : "new-password"}
                         spellCheck={false}
-                        maxLength={72}
+                        maxLength={edicion.campo === "nombre" ? 40 : 72}
                         className={claseCampo}
                       />
                     </Campo>
-                    <button
-                      type="button"
-                      onClick={() => setCambiandoClave({ userId: persona.userId, contrasena: generarContrasena(azarSeguro) })}
-                      className="boton boton-fantasma boton-chico"
-                    >
-                      <Dices size={15} /> Otra
-                    </button>
-                    <button type="button" disabled={ocupado} onClick={() => void guardarClave(persona)} className="boton boton-principal boton-chico">
-                      Guardar contraseña
+                    {edicion.campo === "contrasena" && (
+                      <button
+                        type="button"
+                        onClick={() => setEditando({ ...edicion, valor: generarContrasena(azarSeguro) })}
+                        className="boton boton-fantasma boton-chico"
+                      >
+                        <Dices size={15} /> Otra
+                      </button>
+                    )}
+                    <button type="button" disabled={ocupado} onClick={() => void guardarEdicion(persona)} className="boton boton-principal boton-chico">
+                      {edicion.campo === "nombre" ? "Guardar nombre" : "Guardar contraseña"}
                     </button>
                   </div>
                 )}
