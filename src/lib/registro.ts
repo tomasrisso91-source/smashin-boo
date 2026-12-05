@@ -23,6 +23,7 @@ export interface CambioRegistro {
 /** Qué es cada tabla, en singular (para los títulos y el filtro). */
 export const NOMBRE_TABLA: Record<string, string> = {
   productos: "Producto",
+  categorias: "Categoría",
   extras: "Extra",
   configuracion: "Local",
   pedidos: "Pedido",

@@ -1,7 +1,9 @@
 // Tipos de datos principales de la tienda.
 // Están pensados para que coincidan con las tablas que vamos a crear en Supabase.
 
-export type IdCategoria = "combos" | "fase-1" | "fase-2" | "fase-3" | "papas" | "bebidas";
+// Las que usa el sistema, más las que cree el admin (ej.: "postres"). El "string & {}"
+// deja usar cualquier texto sin perder la ayuda del editor con las conocidas.
+export type IdCategoria = "combos" | "fase-1" | "fase-2" | "fase-3" | "papas" | "bebidas" | (string & {});
 
 export interface Categoria {
   id: IdCategoria;

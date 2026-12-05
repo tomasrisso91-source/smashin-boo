@@ -248,6 +248,14 @@ Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver
 - Para sumar una sección al admin: una línea en `PESTANAS` de `src/components/admin/PanelAdmin.tsx` (`titulo`, `icono`, `grupo` y `soloAdmin: true` si el encargado no la tiene que ver) y su caso en el `<main>`.
 - No usar emojis como íconos en pantalla (sí en los mensajes de WhatsApp). Para los botones, usar las clases `boton boton-principal` / `boton-borde` / `boton-peligro` / `boton-fantasma` de `globals.css`.
 
+## Crear, renombrar u ordenar categorías
+
+1. Una sola vez: correr `supabase/migrations/0023_categorias_admin.sql` en el SQL Editor de Supabase (le da permiso al admin).
+2. /admin → Productos → **Categorías del menú** (arriba de todo): cambiar nombre, orden (menor = primero) y estación de cocina, y **Guardar** en esa fila. Abajo, **Nueva categoría** con su nombre y estación.
+3. Una categoría nueva aparece en la tienda recién cuando tiene al menos un producto.
+
+Las que tienen candado (Fase 1/2/3, Papas, Bebidas, Combos) las usa la tienda por su código interno: se pueden renombrar, pero no borrar. Las demás se borran solo si no tienen productos. Cada cambio queda en el Registro.
+
 ## Armar un combo
 
 1. Una sola vez: correr `supabase/migrations/0021_combos.sql` en el SQL Editor de Supabase.

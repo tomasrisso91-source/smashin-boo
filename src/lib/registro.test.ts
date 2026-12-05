@@ -46,4 +46,5 @@ test("ajustes de WhatsApp: título y campos en castellano", () => {
 
 test("los cambios en lo que trae un combo se ven como \"Combo\"", () => {
   assert.equal(NOMBRE_TABLA.combo_items, "Combo");
+  assert.equal(NOMBRE_TABLA.categorias, "Categoría");
 });

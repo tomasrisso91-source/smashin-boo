@@ -40,6 +40,8 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
   }
 
   const visibles = filtro === "todos" ? productos : productos.filter((p) => p.categoriaId === filtro);
+  // Una categoría recién creada en /admin no aparece hasta que tenga productos.
+  const conProductos = categorias.filter((c) => productos.some((p) => p.categoriaId === c.id));
 
   return (
     <>
@@ -59,7 +61,7 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
               <BotonFiltro activo={filtro === "todos"} alElegir={() => elegir("todos")}>
                 Menú
               </BotonFiltro>
-              {categorias.map((categoria) => (
+              {conProductos.map((categoria) => (
                 <BotonFiltro
                   key={categoria.id}
                   activo={filtro === categoria.id}

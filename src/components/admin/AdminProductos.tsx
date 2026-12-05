@@ -5,10 +5,12 @@ import { CircleCheck, CircleSlash, PackageX, Pencil, Plus } from "lucide-react";
 import { formatearPrecio } from "@/lib/formato";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
+import { AdminCategorias } from "./AdminCategorias";
 import { Aviso } from "./campos";
 import { EditorProducto, type ProductoAdmin } from "./EditorProducto";
 
 // Lista de productos por categoría: marcar agotado con un toque, editar, crear y borrar.
+// Arriba, el admin también maneja las categorías (AdminCategorias).
 
 export interface CategoriaAdmin {
   id: string;
@@ -97,6 +99,13 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
       </div>
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+
+      {esAdmin && (
+        <AdminCategorias
+          productosPorCategoria={Object.fromEntries(categorias.map((c) => [c.id, productos.filter((p) => p.categoria_id === c.id).length]))}
+          alCambiar={() => void cargar()}
+        />
+      )}
 
       {categorias.map((categoria) => {
         const deLaCategoria = productos.filter((p) => p.categoria_id === categoria.id);
