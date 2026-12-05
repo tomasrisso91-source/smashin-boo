@@ -94,6 +94,12 @@ export function ComandaImpresion({ pedido, formato }: { pedido: PedidoCocina; fo
             <dd>{formatearPrecio(pedido.envio)}</dd>
           </>
         )}
+        {pedido.descuentoPuntos > 0 && (
+          <>
+            <dt>Desc. puntos</dt>
+            <dd>−{formatearPrecio(pedido.descuentoPuntos)}</dd>
+          </>
+        )}
         <dt className="comanda__total">TOTAL</dt>
         <dd className="comanda__total">{formatearPrecio(pedido.total)}</dd>
         {cambio !== null && cambio > 0 && (

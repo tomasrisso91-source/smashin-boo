@@ -37,6 +37,8 @@ export interface PedidoCocina {
   aclaraciones: string | null;
   subtotal: number;
   envio: number;
+  /** Pesos descontados con puntos (0024). El total ya viene con el descuento restado. */
+  descuentoPuntos: number;
   total: number;
   /** Repartidor asignado (solo delivery). null = sin asignar. */
   repartidorId: string | null;
@@ -226,6 +228,8 @@ export interface FilaPedido {
   total: number;
   repartidor_id: string | null;
   pedido_items: FilaItem[] | null;
+  /** Existe si ya se corrió 0024_puntos.sql. */
+  descuento_puntos?: number;
   /** Existen si ya se corrió 0014_seguimiento_mostrador_practica.sql. */
   origen?: OrigenPedido;
   practica?: boolean;
@@ -249,6 +253,7 @@ export function desdeFila(fila: FilaPedido): PedidoCocina {
     aclaraciones: fila.aclaraciones,
     subtotal: fila.subtotal,
     envio: fila.envio,
+    descuentoPuntos: fila.descuento_puntos ?? 0,
     total: fila.total,
     repartidorId: fila.repartidor_id ?? null,
     origen: fila.origen ?? "tienda",

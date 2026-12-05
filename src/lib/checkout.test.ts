@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { agregarLinea } from "@/lib/carrito";
+import { formatearPrecio } from "@/lib/formato";
 import {
+  armarMensajeWhatsApp,
   calcularEnvio,
   DATOS_INICIALES,
   leerMonto,
@@ -91,4 +93,13 @@ test("mensaje del comprobante: número de pedido y monto", () => {
   const mensaje = mensajeComprobante(2760, 26000);
   assert.ok(mensaje.includes("#2760"));
   assert.ok(mensaje.includes("26.000"));
+});
+
+test("mensaje de WhatsApp con puntos: muestra el descuento y lo resta del total y del vuelto", () => {
+  const datos = { ...DATOS_INICIALES, nombre: "Ana", telefono: "2273 421475", direccion: "San Martín 123", pagaCon: "20000" };
+  const mensaje = armarMensajeWhatsApp(datos, CARRITO, { costoEnvio: 1000, direccion: "Larrea 959" }, 12, undefined, 3000);
+  assert.ok(mensaje.includes(`*Descuento con puntos:* −${formatearPrecio(3000)}`));
+  assert.ok(mensaje.includes(`*Total:* ${formatearPrecio(10000)}`)); // 12.000 + 1.000 de envío − 3.000
+  assert.ok(mensaje.includes(`vuelto: ${formatearPrecio(10000)}`)); // paga con 20.000
+  assert.ok(!armarMensajeWhatsApp(datos, CARRITO, { costoEnvio: 1000, direccion: "Larrea 959" }).includes("puntos"));
 });

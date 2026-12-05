@@ -293,6 +293,14 @@ En la tienda, el "Agregar" de cada hamburguesa abre una hoja con: ¿Le sacamos a
 - **Mejorá tus papas:** mismo lugar, con **Dónde se muestra: Mejorá tus papas** (ej.: "Papas Sayajin" a $1.500 = la diferencia). Se ofrece solo a las hamburguesas que ya traen papas: lo sabe porque la descripción dice "papas". A las que no traen (ej.: Broly) se les ofrece sumar papas sueltas. La receta del extra: lo que se agrega (ej.: el baño de cheddar).
 - **Bebida:** se elige en la hoja (ninguna marcada) y va como renglón aparte. Si el pedido no tiene bebida, "Mi pedido" la ofrece una vez; si el cliente dice "No, gracias", no vuelve a aparecer en esa visita.
 
+## Programa de puntos (fidelización)
+
+- **Dónde:** /admin → **Fidelización** (solo el admin). Arranca **apagado**: los puntos no se suman ni se pueden usar hasta que lo prendas.
+- **Reglas que elegís:** qué porcentaje de cada compra vuelve en puntos (1 punto = $1), hasta qué porcentaje de un pedido se puede pagar con puntos, la compra mínima para usarlos y, si querés, a los cuántos días sin comprar se vencen (vacío = no vencen).
+- **Cómo lo vive el cliente:** en el checkout, al escribir su teléfono aparece "Tenés $X en puntos" con la opción de usarlos. Los puntos se suman cuando el pedido queda **entregado**; si se cancela, se le devuelven los que había usado.
+- **Quién es quién:** el cliente se reconoce por su teléfono (con característica). Ojo: cualquiera que escriba ese teléfono puede usar esos puntos; por eso conviene un tope de canje moderado.
+- Los pedidos del mostrador, de prueba y de práctica no suman ni usan puntos. El descuento sale en la comanda, en la tarjeta de la cocina y en el mensaje de WhatsApp.
+
 ## Etiquetas "Más pedido" y "Nuevo"
 
 Salen solas (`lib/etiquetas.ts`), no se cargan a mano. "Más pedido": las 3 hamburguesas o combos con más unidades en 30 días (mínimo 10; papas y bebidas no compiten). "Nuevo": productos agregados hace menos de 3 semanas (lo cargado el primer día no cuenta). Para cambiar los números, tocar las constantes al principio de ese archivo. Necesitan `0021_combos.sql` (función `productos_mas_pedidos`).

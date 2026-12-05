@@ -145,10 +145,12 @@ export function armarMensajeWhatsApp(
   numeroPedido?: number,
   /** Link de seguimiento: queda en el chat del cliente para volver a mirarlo cuando quiera. */
   linkSeguimiento?: string,
+  /** Pesos descontados con puntos (programa de fidelización). */
+  descuentoPuntos = 0,
 ): string {
   const subtotal = carrito.reduce((suma, linea) => suma + linea.precioUnitario * linea.cantidad, 0);
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
-  const total = subtotal + envio;
+  const total = subtotal + envio - descuentoPuntos;
 
   const lineas: string[] = [];
   lineas.push(
@@ -183,6 +185,7 @@ export function armarMensajeWhatsApp(
   if (datos.entrega === "delivery") {
     lineas.push(`*Envío:* ${envio === 0 ? "gratis" : formatearPrecio(envio)}`);
   }
+  if (descuentoPuntos > 0) lineas.push(`*Descuento con puntos:* −${formatearPrecio(descuentoPuntos)}`);
   lineas.push(`*Total:* ${formatearPrecio(total)}`, "");
 
   let pago = `*Pago:* ${NOMBRES_PAGO[datos.pago]}`;

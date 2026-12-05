@@ -192,6 +192,8 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - **Decisiones del dueño (5/12/2026):** se arranca con **puntos** (el % y las demás reglas se eligen en /admin); los puntos acumulados en Fudo **no se migran** (los clientes arrancan de cero); se hace **antes del piloto**.
   - Pendiente de decidir más adelante: ¿se pueden juntar cupón y puntos en el mismo pedido? ¿Reseñas desde el arranque?
   - Orden: 1) pestaña de configuración + puntos (sumar al entregar, canjear en el checkout); 2) lista de clientes con ajustes a mano; 3) cupones; 4) reseñas; 5) promos automáticas.
+  - ✅ **Paso 1 hecho (5/12/2026):** `0024_puntos.sql` (tabla `puntos_config` editable solo por el admin, `puntos_movimientos`, `saldo_puntos()`, trigger `puntos_por_pedido` y `crear_pedido` que revisa el saldo con un candado por teléfono). Pestaña **/admin → Fidelización** (prender o apagar, %, tope, compra mínima, vencimiento por días sin comprar). Caja de puntos en el checkout (`CajaPuntos`, `usePuntosCliente`), descuento en la comanda, la tarjeta de cocina, el mensaje de WhatsApp y el Registro. Lógica en `lib/puntos.ts` (teléfono normalizado, puntos ganados, máximo de canje) con prueba, y prueba contra la base en `scripts/probar-puntos.test.mts`. El programa queda **apagado** hasta que el dueño lo prenda.
+    - Los pedidos del mostrador todavía no suman puntos (no guardan `telefono_puntos`): se puede sumar en el paso 2.
 
 ## Extra opcional
 

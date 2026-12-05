@@ -269,6 +269,9 @@ export function TarjetaPedido({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-bold">{formatearPrecio(pedido.total)}</span>
         <span className="text-texto-suave">· {NOMBRE_PAGO[pedido.pago]}</span>
+        {pedido.descuentoPuntos > 0 && (
+          <span className="text-texto-suave">· {formatearPrecio(pedido.descuentoPuntos)} pagado con puntos</span>
+        )}
         {cambio !== null && cambio > 0 && (
           <span className="text-texto-suave">
             · paga con {formatearPrecio(pedido.pagaCon ?? 0)} (vuelto {formatearPrecio(cambio)})

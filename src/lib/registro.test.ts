@@ -39,6 +39,7 @@ test("al crear se muestran los datos (sin ids internos)", () => {
 
 test("ajustes de WhatsApp: título y campos en castellano", () => {
   assert.equal(tituloCambio({ tabla: "whatsapp_ajustes", registro: "1", etiqueta: null }), "Ajustes de WhatsApp");
+  assert.equal(tituloCambio({ tabla: "puntos_config", registro: "1", etiqueta: null }), "Programa de puntos");
   assert.deepEqual(detalleCambio({ accion: "cambiar", cambios: { avisos_pedidos: [true, false] } }), [
     { campo: "Avisar a los clientes", texto: "sí → no" },
   ]);

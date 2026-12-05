@@ -36,6 +36,7 @@ export const NOMBRE_TABLA: Record<string, string> = {
   gastos_recurrentes: "Gasto que se repite",
   cierres_dia: "Cierre de caja",
   whatsapp_ajustes: "WhatsApp",
+  puntos_config: "Programa de puntos",
 };
 
 /** Nombres de los campos que más se ven. Los demás se muestran con espacios en vez de "_". */
@@ -91,7 +92,7 @@ const NOMBRE_CAMPO: Record<string, string> = {
 const CAMPOS_PESOS = new Set([
   "precio", "total", "subtotal", "envio", "costo_compra", "monto", "costo_envio", "paga_con",
   "efectivo_contado", "efectivo_esperado", "fondo_inicial", "salidas", "ventas", "efectivo",
-  "transferencia", "mercadopago",
+  "transferencia", "mercadopago", "compra_minima", "descuento_puntos",
 ]);
 
 /** Campos que son una hora del día en minutos desde la medianoche. */
@@ -131,6 +132,7 @@ export function tituloCambio(c: Pick<CambioRegistro, "tabla" | "registro" | "eti
   if (c.tabla === "pedidos") return `Pedido #${c.registro}${c.etiqueta ? ` (${c.etiqueta})` : ""}`;
   if (c.tabla === "configuracion") return "Datos del local";
   if (c.tabla === "whatsapp_ajustes") return "Ajustes de WhatsApp";
+  if (c.tabla === "puntos_config") return "Programa de puntos";
   return c.etiqueta ? `${tipo} «${c.etiqueta}»` : tipo;
 }
 

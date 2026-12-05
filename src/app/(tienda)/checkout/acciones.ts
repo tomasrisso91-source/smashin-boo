@@ -23,6 +23,8 @@ import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
 import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
 import { leerPausaCocina } from "@/lib/pausa-cocina-db";
+import { maximoCanje, normalizarTelefono, type ConfigPuntos } from "@/lib/puntos";
+import { leerConfigPuntos, leerSaldoPuntos } from "@/lib/puntos-db";
 import { recalcularPedido, type FilaExtra, type FilaProducto, type ItemPedido } from "@/lib/precios-pedido";
 import { linkSeguimiento } from "@/lib/seguimiento";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
@@ -139,6 +141,35 @@ function normalizarItems(entrada: unknown): ItemPedido[] {
   });
 }
 
+// ---------- puntos ----------
+
+export interface PuntosDelCliente {
+  /** Reglas del programa (para calcular el descuento a medida que cambia el carrito). */
+  config: ConfigPuntos;
+  saldo: number;
+}
+
+/**
+ * Saldo de puntos de un teléfono, para que el checkout ofrezca usarlos.
+ * null si el programa está apagado o el teléfono no está completo.
+ * Solo devuelve un número (no nombres ni pedidos): lo que ve cualquiera que escriba ese teléfono.
+ */
+export async function consultarPuntos(telefonoEntrada: unknown): Promise<PuntosDelCliente | null> {
+  const telefono = normalizarTelefono(texto(telefonoEntrada, LARGOS_MAXIMOS.telefono));
+  if (!telefono) return null;
+  const config = await leerConfigPuntos();
+  if (!config.activo) return null;
+  return { config, saldo: await leerSaldoPuntos(telefono) };
+}
+
+/** Cuánto se descuenta con puntos. Se calcula acá con el saldo real (nunca con lo que dice el navegador). */
+async function descuentoConPuntos(telefono: string | null, subtotal: number): Promise<number> {
+  if (!telefono) return 0;
+  const config = await leerConfigPuntos();
+  if (!config.activo) return 0;
+  return maximoCanje(await leerSaldoPuntos(telefono), subtotal, config);
+}
+
 // ---------- la acción ----------
 
 /** Si algo falla al guardar: además de reintentar, se ofrece pedir por WhatsApp para no perder la venta. */
@@ -152,12 +183,14 @@ const MENSAJE_FRENO = {
 
 /**
  * Guarda el pedido. `totalVisto` es el total que el cliente vio en el botón:
- * si los precios o el envío cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
+ * si los precios, el envío o sus puntos cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
+ * `usarPuntos`: el cliente marcó "usar mis puntos" (se descuenta lo máximo que permiten las reglas).
  */
 export async function crearPedido(
   datosEntrada: unknown,
   itemsEntrada: unknown,
   totalVisto?: unknown,
+  usarPuntos?: unknown,
 ): Promise<ResultadoPedido> {
   const datos = normalizarDatos(datosEntrada);
   const items = normalizarItems(itemsEntrada);
@@ -201,7 +234,13 @@ export async function crearPedido(
 
   // 2) Validación con la hora del servidor (hora argentina).
   // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
-  const [config, pausada] = await Promise.all([leerConfiguracion(), leerPausaCocina()]);
+  // Teléfono normalizado: con él suma puntos este pedido (y usa los que tenga, si eligió usarlos).
+  const telefonoPuntos = normalizarTelefono(datos.telefono);
+  const [config, pausada, descuento] = await Promise.all([
+    leerConfiguracion(),
+    leerPausaCocina(),
+    usarPuntos === true ? descuentoConPuntos(telefonoPuntos, subtotal) : Promise.resolve(0),
+  ]);
   // Si la cocina no da señales (internet cortado, tablet apagada), nadie vería el pedido.
   if (pausada) {
     return { ok: false, errores: {}, mensaje: MENSAJE_PAUSA };
@@ -209,7 +248,7 @@ export async function crearPedido(
   const minutosAhora = minutosDelDiaEnElLocal(new Date());
   const abierto = estaAbierto(minutosAhora, config);
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
-  const total = subtotal + envio;
+  const total = subtotal + envio - descuento;
 
   const errores = validarPedido(datos, {
     carrito,
@@ -226,7 +265,7 @@ export async function crearPedido(
     return {
       ok: false,
       errores: {},
-      mensaje: `Se actualizó algún precio o el envío: el total ahora es ${formatearPrecio(total)}. Si está bien, tocá "Confirmar pedido" de nuevo.`,
+      mensaje: `Se actualizó algún precio, el envío o tus puntos: el total ahora es ${formatearPrecio(total)}. Si está bien, tocá "Confirmar pedido" de nuevo.`,
       totalReal: total,
     };
   }
@@ -262,6 +301,8 @@ export async function crearPedido(
       subtotal,
       envio,
       total,
+      telefono_puntos: telefonoPuntos,
+      descuento_puntos: descuento,
     },
     p_items: carrito.map((linea) => ({
       producto_id: linea.productoId,
@@ -275,6 +316,14 @@ export async function crearPedido(
     })),
   });
 
+  // La base revisa de nuevo el saldo (por si el mismo cliente mandó dos pedidos a la vez).
+  if (errorPedido?.message?.startsWith("PUNTOS:")) {
+    return {
+      ok: false,
+      errores: {},
+      mensaje: "No pudimos usar tus puntos: cambió tu saldo. Revisá el total y confirmá de nuevo.",
+    };
+  }
   if (errorPedido || !pedido) {
     // Si dice que la función no existe, falta correr 0020_crear_pedido.sql en Supabase.
     console.error("crearPedido: error guardando el pedido", errorPedido);
@@ -287,7 +336,7 @@ export async function crearPedido(
   return {
     ok: true,
     numero,
-    mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, numero, link ?? undefined),
+    mensajeWhatsApp: armarMensajeWhatsApp(datos, carrito, config, numero, link ?? undefined, descuento),
     linkSeguimiento: link,
   };
 }

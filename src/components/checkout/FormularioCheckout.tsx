@@ -24,10 +24,13 @@ import type { ConfigLocal } from "@/lib/configuracion";
 import { CLAVE_DATOS_CLIENTE, datosParaGuardar, hayDatosGuardados, leerDatosGuardados } from "@/lib/datos-cliente";
 import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
+import { maximoCanje } from "@/lib/puntos";
+import { CajaPuntos } from "./CajaPuntos";
 import { CampoTexto } from "./CampoTexto";
 import { DatosTransferencia } from "./DatosTransferencia";
 import { OpcionTarjeta } from "./OpcionTarjeta";
 import { useMinutosAhora } from "./useMinutosAhora";
+import { usePuntosCliente } from "./usePuntosCliente";
 
 /** Lo guardado en este celular del último pedido (vacío en el servidor o si no hay nada). */
 function datosDeLaUltimaVez(): DatosPedido {
@@ -75,6 +78,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   /** Si el servidor avisó que el total cambió (precio o envío actualizado): el que vio el cliente y el real. */
   const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
+  // Programa de puntos: el saldo se consulta con el teléfono; por defecto se usan si hay.
+  const puntos = usePuntosCliente(datos.telefono);
+  const [usarPuntos, setUsarPuntos] = useState(true);
   // useTransition: mientras el servidor guarda el pedido, "enviando" es true.
   const [enviando, iniciarEnvio] = useTransition();
   /** true si la cocina no da señales: no se puede confirmar (el servidor también lo frena). */
@@ -126,7 +132,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // Si el local está cerrado, el pedido solo puede ser programado.
   const cuando = abierto ? datos.cuando : "programado";
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
-  const totalCarrito = subtotal + envio;
+  // Puntos: el servidor recalcula el descuento con el saldo real; este es solo para mostrar.
+  const descuento = usarPuntos && puntos ? maximoCanje(puntos.saldo, subtotal, puntos.config) : 0;
+  const totalCarrito = subtotal + envio - descuento;
   // Si el servidor ya avisó un total nuevo para este mismo pedido, se usa ese.
   // (Si después el cliente cambia algo, el aviso deja de valer y se vuelve a comparar.)
   const total = totalCambiado && totalCambiado.visto === totalCarrito ? totalCambiado.real : totalCarrito;
@@ -168,7 +176,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     }));
     iniciarEnvio(async () => {
       try {
-        const resultado = await crearPedido(datosFinales, items, total);
+        const resultado = await crearPedido(datosFinales, items, total, descuento > 0);
         if (resultado.ok) {
           setPedidoCreado({
             numero: resultado.numero,
@@ -217,6 +225,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
             <div className="flex justify-between text-texto-suave">
               <span>Envío</span>
               <span>{envio === 0 ? "Gratis" : formatearPrecio(envio)}</span>
+            </div>
+          )}
+          {descuento > 0 && (
+            <div className="flex justify-between text-ki">
+              <span>Descuento con puntos</span>
+              <span>−{formatearPrecio(descuento)}</span>
             </div>
           )}
           <div className="flex justify-between text-lg">
@@ -269,6 +283,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           onChange={(e) => cambiar("telefono", e.target.value)}
           error={errores.telefono}
         />
+        {puntos && (
+          <CajaPuntos puntos={puntos} subtotal={subtotal} usar={usarPuntos} alCambiarUsar={setUsarPuntos} />
+        )}
       </fieldset>
 
       {/* ===== Entrega ===== */}

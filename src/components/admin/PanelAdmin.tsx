@@ -7,6 +7,7 @@ import {
   ChartColumn,
   ChefHat,
   Coins,
+  Gift,
   Hamburger,
   History,
   MessageCircle,
@@ -27,6 +28,7 @@ import { AdminCierre } from "./AdminCierre";
 import { AdminCostos } from "./AdminCostos";
 import { AdminEquipo } from "./AdminEquipo";
 import { AdminExtras } from "./AdminExtras";
+import { AdminFidelizacion } from "./AdminFidelizacion";
 import { AdminGastos } from "./AdminGastos";
 import { AdminInsumos } from "./AdminInsumos";
 import { AdminLocal } from "./AdminLocal";
@@ -48,6 +50,7 @@ const PESTANAS = [
   { id: "metricas", titulo: "Métricas", icono: ChartColumn, grupo: "Negocio", soloAdmin: true },
   { id: "gastos", titulo: "Gastos", icono: Wallet, grupo: "Negocio", soloAdmin: true },
   { id: "costos", titulo: "Costos", icono: Coins, grupo: "Negocio", soloAdmin: true },
+  { id: "fidelizacion", titulo: "Fidelización", icono: Gift, grupo: "Negocio", soloAdmin: true },
   { id: "stock", titulo: "Stock", icono: Package, grupo: "Cocina y stock", soloAdmin: false },
   { id: "recetas", titulo: "Recetas", icono: BookOpenText, grupo: "Cocina y stock", soloAdmin: true },
   { id: "insumos", titulo: "Insumos", icono: Beef, grupo: "Cocina y stock", soloAdmin: true },
@@ -174,6 +177,7 @@ export function PanelAdmin() {
               {pestana === "cierre" && <AdminCierre />}
               {pestana === "stock" && <AdminStock />}
               {pestana === "costos" && <AdminCostos />}
+              {pestana === "fidelizacion" && sesion.esAdmin && <AdminFidelizacion />}
               {pestana === "recetas" && <AdminRecetas />}
               {pestana === "insumos" && <AdminInsumos />}
               {pestana === "local" && <AdminLocal />}
