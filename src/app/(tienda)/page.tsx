@@ -3,6 +3,7 @@ import Image from "next/image";
 import { BotonSonido } from "@/components/menu/BotonSonido";
 import { EstadoLocal } from "@/components/menu/EstadoLocal";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
+import { telefonoParaMostrar } from "@/lib/checkout";
 import { obtenerConfiguracion } from "@/lib/configuracion-db";
 import { obtenerEtiquetas } from "@/lib/etiquetas-db";
 import { horaCorta } from "@/lib/horarios";
@@ -44,23 +45,58 @@ export default async function PaginaMenu() {
         </section>
       </TiendaMenu>
 
+      {/* Pie: tres grupos (marca, dónde y cuándo, contacto) en columnas en la compu
+          y uno debajo del otro en el celular; abajo, el copyright y el parlante.
+          (.footer viene del sitio original: fondo, borde y letras en mayúscula;
+          por eso los datos llevan normal-case.) */}
       <footer className="footer">
-        <div className="footer__datos">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin size={15} /> {config.direccion}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock size={15} /> Todos los días de {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
-          </span>
-          <a href={`https://wa.me/${config.whatsapp}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5">
-            <MessageCircle size={15} /> WhatsApp {config.whatsapp.replace(/^54/, "")}
-          </a>
-          <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5">
-            <Camera size={15} /> @smashingbuu_
-          </a>
-          <BotonSonido />
+        <div className="mx-auto grid max-w-5xl gap-8 text-left normal-case tracking-normal sm:grid-cols-3">
+          <div className="flex items-center gap-3">
+            <Image src="/img/logo.webp" alt="" width={48} height={48} className="rounded-full" />
+            <div>
+              <p className="font-titulos text-base font-black text-texto">Smashing Buu</p>
+              <p className="text-sm text-texto-suave">Smash burgers con poder saiyajin</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-bold tracking-widest text-ki uppercase">Dónde y cuándo</p>
+            <p className="flex items-start gap-2 text-texto-suave">
+              <MapPin size={16} className="mt-0.5 shrink-0 text-ki" /> {config.direccion}
+            </p>
+            <p className="flex items-start gap-2 text-texto-suave">
+              <Clock size={16} className="mt-0.5 shrink-0 text-ki" />
+              Todos los días de {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-bold tracking-widest text-ki uppercase">Contacto</p>
+            <a
+              href={`https://wa.me/${config.whatsapp}`}
+              target="_blank"
+              rel="noopener"
+              className="flex items-center gap-2 text-texto-suave hover:text-ki"
+            >
+              <MessageCircle size={16} className="shrink-0 text-ki" /> WhatsApp {telefonoParaMostrar(config.whatsapp)}
+            </a>
+            <a
+              href="https://www.instagram.com/smashingbuu_/"
+              target="_blank"
+              rel="noopener"
+              className="flex items-center gap-2 text-texto-suave hover:text-ki"
+            >
+              <Camera size={16} className="shrink-0 text-ki" /> @smashingbuu_
+            </a>
+          </div>
         </div>
-        <p>© 2026 Smashing Buu — Smash Burgers</p>
+
+        <div className="mx-auto mt-8 flex max-w-5xl flex-col-reverse items-center gap-3 border-t border-white/8 pt-4 text-xs sm:flex-row sm:justify-between">
+          <p>© 2026 Smashing Buu — Smash Burgers</p>
+          <span className="normal-case tracking-normal">
+            <BotonSonido />
+          </span>
+        </div>
       </footer>
     </>
   );
