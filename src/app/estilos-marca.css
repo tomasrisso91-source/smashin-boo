@@ -336,6 +336,13 @@ body {
     transition: transform 0.6s ease, filter var(--transicion);
 }
 
+/* sin foto (o no cargó): el logo chico y centrado, en vez de un hueco */
+.producto__imagen.producto__imagen--respaldo {
+    object-fit: contain;
+    padding: 18%;
+    opacity: 0.85;
+}
+
 /* botellas y fotos con bandas: se ven completas sobre el fondo desenfocado */
 .producto__foto--ajustada .producto__imagen {
     object-fit: contain;

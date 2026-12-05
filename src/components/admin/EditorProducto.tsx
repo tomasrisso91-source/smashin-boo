@@ -4,7 +4,8 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { ArrowLeft, Camera, ImageOff, Minus, Plus, Trash2 } from "lucide-react";
 import { soloNumeros } from "@/lib/checkout";
 import { formatearPrecio } from "@/lib/formato";
-import { aSlug, prepararFoto } from "@/lib/fotos";
+import { aSlug, avisosFoto, prepararFoto, type DatosFoto } from "@/lib/fotos";
+import { VistaPreviaFoto } from "./VistaPreviaFoto";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import type { CategoriaAdmin } from "./AdminProductos";
@@ -50,6 +51,8 @@ export function EditorProducto({ producto, categorias, idsExistentes, productos 
   const [disponible, setDisponible] = useState(producto?.disponible ?? true);
   const [imagen, setImagen] = useState(producto?.imagen ?? "");
   const [subiendo, setSubiendo] = useState(false);
+  /** Datos de la foto recién subida (para los avisos: chica, vertical, bebida con fondo). */
+  const [datosFoto, setDatosFoto] = useState<DatosFoto | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Solo los combos: id de producto → cuántos trae. */
@@ -111,9 +114,10 @@ export function EditorProducto({ producto, categorias, idsExistentes, productos 
       const foto = await prepararFoto(archivo);
       const ruta = `${producto?.id ?? (aSlug(nombre) || "producto")}-${Date.now()}.webp`;
       const almacen = supabaseNavegador().storage.from("productos");
-      const { error } = await almacen.upload(ruta, foto, { contentType: "image/webp" });
+      const { error } = await almacen.upload(ruta, foto.archivo, { contentType: "image/webp" });
       if (error) throw error;
       setImagen(almacen.getPublicUrl(ruta).data.publicUrl);
+      setDatosFoto(foto.datos);
     } catch {
       setError("No se pudo subir la foto. Probá con otra (JPG, PNG o WebP).");
     } finally {
@@ -246,6 +250,14 @@ export function EditorProducto({ producto, categorias, idsExistentes, productos 
           </label>
         </div>
       </div>
+
+      {imagen && (
+        <VistaPreviaFoto
+          imagen={imagen}
+          categoriaId={categoriaId}
+          avisos={datosFoto ? avisosFoto(datosFoto, categoriaId) : []}
+        />
+      )}
 
       {esCombo && esAdmin && (
         <section className="flex flex-col gap-3 rounded-xl border border-ki/30 p-4">

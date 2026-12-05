@@ -79,14 +79,13 @@ export function GrillaProductos({ productos, menu, categorias, extras, etiquetas
                 aria-label={`Ver ${producto.nombre}`}
                 className={`producto__foto ${producto.categoriaId === "bebidas" ? "producto__foto--ajustada" : ""}`}
                 // --foto: la misma imagen, desenfocada, rellena el fondo del marco
-                style={{ "--foto": `url('${producto.imagen}')` } as CSSProperties}
+                style={{ "--foto": `url('${producto.imagen || FOTO_DE_RESPALDO}')` } as CSSProperties}
               >
-                <Image
+                <FotoProducto
                   src={producto.imagen}
-                  alt=""
-                  fill
-                  sizes="(min-width: 1200px) 280px, (min-width: 601px) 45vw, 100vw"
-                  className="producto__imagen"
+                  nombre={producto.nombre}
+                  // Las primeras tarjetas se ven apenas abre la página: se piden antes que el resto.
+                  primera={indice < 2}
                 />
                 {etiqueta && !agotado && <EtiquetaProducto etiqueta={etiqueta} />}
               </button>
@@ -180,4 +179,26 @@ function EtiquetaCategoria({ categoria }: { categoria: Categoria }) {
     );
   }
   return <span className="producto__categoria">{categoria.nombre}</span>;
+}
+
+/** Si un producto no tiene foto o no carga, se muestra el logo (mejor que un hueco). */
+const FOTO_DE_RESPALDO = "/img/logo.webp";
+
+function FotoProducto({ src, nombre, primera }: { src: string; nombre: string; primera: boolean }) {
+  // Guarda qué foto falló: si el admin la cambia, se vuelve a intentar con la nueva.
+  const [fallida, setFallida] = useState<string | null>(null);
+  const foto = !src || fallida === src ? FOTO_DE_RESPALDO : src;
+
+  return (
+    <Image
+      src={foto}
+      alt={nombre}
+      fill
+      sizes="(min-width: 1200px) 280px, (min-width: 601px) 45vw, 100vw"
+      loading={primera ? "eager" : "lazy"}
+      fetchPriority={primera ? "high" : "auto"}
+      onError={() => setFallida(src)}
+      className={`producto__imagen ${foto === FOTO_DE_RESPALDO ? "producto__imagen--respaldo" : ""}`}
+    />
+  );
 }
