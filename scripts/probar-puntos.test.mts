@@ -150,4 +150,13 @@ test("programa de puntos, de punta a punta", async (t) => {
     await reglas({ vencimiento_dias: null });
     assert.equal(await saldo(), 1000); // sin vencimiento vuelven a contar
   });
+
+  await t.test("si un pedido entregado se marca de prueba, pierde sus puntos", async () => {
+    const { id } = await pedir(5000);
+    await estado(id!, "entregado");
+    assert.equal(await saldo(), 1500); // 1000 + 10 % de 5.000
+    const { error } = await db.from("pedidos").update({ es_prueba: true }).eq("id", id!);
+    if (error) throw new Error(`marcar de prueba: ${error.message}`);
+    assert.equal(await saldo(), 1000);
+  });
 });
