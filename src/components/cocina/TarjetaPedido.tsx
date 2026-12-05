@@ -71,7 +71,8 @@ interface Props {
   onTachar: (itemId: number) => void;
   estacionVista: Estacion | "todas";
   estacionPorProducto: Map<string, Estacion>;
-  onCambiar: (cambios: CambiosPedido) => void;
+  /** Guarda el cambio; devuelve true si quedó guardado en la base. */
+  onCambiar: (cambios: CambiosPedido) => Promise<boolean>;
   onImprimir: () => void;
 }
 
@@ -97,15 +98,18 @@ export function TarjetaPedido({
   const IconoEntrega = ICONO_ENTREGA[pedido.entrega];
   const IconoOrigen = pedido.origen ? ICONO_ORIGEN[pedido.origen] : null;
 
-  function avanzar() {
+  async function avanzar() {
     if (!siguiente) return;
-    onCambiar({ estado: siguiente });
-    if (pedido.estado === "nuevo") onImprimir();
+    const eraNuevo = pedido.estado === "nuevo";
+    const guardado = await onCambiar({ estado: siguiente });
+    // La comanda sale solo si "Aceptar" quedó guardado. Si falló (sin internet) o fue un
+    // doble toque, no se imprime: así al reintentar no sale una segunda comanda.
+    if (eraNuevo && guardado) onImprimir();
   }
 
   function cancelar(motivo: string) {
     setCancelando(false);
-    onCambiar({ estado: "cancelado", motivoCancelacion: motivo });
+    void onCambiar({ estado: "cancelado", motivoCancelacion: motivo });
   }
 
   return (
@@ -240,7 +244,7 @@ export function TarjetaPedido({
           <IconoEntrega size={16} className="text-texto-suave" /> Repartidor:
           <select
             value={pedido.repartidorId ?? ""}
-            onChange={(e) => onCambiar({ repartidorId: e.target.value || null })}
+            onChange={(e) => void onCambiar({ repartidorId: e.target.value || null })}
             className={`flex-1 rounded-lg border bg-fondo-2 px-2 py-1 ${
               pedido.repartidorId ? "border-ki/30" : "border-rosa/50 text-rosa"
             }`}
@@ -268,7 +272,7 @@ export function TarjetaPedido({
         )}
         <button
           type="button"
-          onClick={() => onCambiar({ pagado: !pedido.pagado })}
+          onClick={() => void onCambiar({ pagado: !pedido.pagado })}
           title={pedido.pagado ? "Tocar para marcar como NO pagado" : "Tocar para marcar como pagado"}
           className={`chip ml-auto min-h-8 cursor-pointer text-sm ${
             pedido.pagado ? "bg-green-500/20 text-green-300" : "border border-rosa/50 text-rosa"
@@ -316,7 +320,7 @@ export function TarjetaPedido({
         {anterior && (
           <button
             type="button"
-            onClick={() => onCambiar({ estado: anterior })}
+            onClick={() => void onCambiar({ estado: anterior })}
             className="boton boton-borde min-h-12 w-12 p-0"
             title="Volver al paso anterior"
             aria-label="Volver al paso anterior"

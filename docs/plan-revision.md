@@ -124,8 +124,8 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - En el reparto: cartel "Sin señal" y un mensaje claro si falla "Salgo" o "Entregado" (antes saltaba la página de error).
     - Semáforo visible de lejos: la tarjeta se tiñe (amarilla o rosa) y el reloj es más grande.
     - "Cancelar" quedó solo a la izquierda, separado de "Comanda" y "Volver", y los tres miden 48 px.
+  - ✅ Arreglado (5/12/2026): la comanda sale solo si "Aceptar" quedó guardado. Antes se imprimía aunque fallara (sin internet) o en un doble toque, y al reintentar salía otra.
   - Pendiente (el dueño eligió no hacerlo por ahora):
-    - que la comanda no salga dos veces si falla guardar "Aceptar";
     - "Pagado/Sin pagar" de 44 px;
     - repartidor con botones grandes;
     - "¿Cobrado?" al tocar "Lo retiraron";

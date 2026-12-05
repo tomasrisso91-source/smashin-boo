@@ -441,11 +441,12 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     setStickerAImprimir(sticker);
   }
 
-  async function cambiar(pedido: PedidoCocina, cambios: CambiosPedido) {
+  /** Guarda un cambio del pedido. Devuelve true si quedó guardado (la tarjeta lo usa para imprimir la comanda). */
+  async function cambiar(pedido: PedidoCocina, cambios: CambiosPedido): Promise<boolean> {
     // Anti doble toque: la tarjeta salta a la columna siguiente al instante y la de abajo
     // sube a su lugar, así que un segundo toque sin querer caería sobre OTRO pedido.
     // Por eso se ignora cualquier cambio de estado durante 1 segundo después de otro.
-    if (cambios.estado !== undefined && esDobleToque(ultimoCambioEstado.current)) return;
+    if (cambios.estado !== undefined && esDobleToque(ultimoCambioEstado.current)) return false;
     // Lo mostramos al instante; si falla, recargamos y vuelve a como estaba.
     setPedidos((lista) => lista.map((p) => (p.id === pedido.id ? { ...p, ...cambios } : p)));
     // En la base los nombres van con guion bajo.
@@ -473,6 +474,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
         .eq("id", pedido.id);
     }
     recargarRef.current();
+    return guardado;
   }
 
   function activar() {
@@ -754,7 +756,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
                     onTachar={(itemId) => tacharItem(pedido.id, itemId)}
                     estacionVista={estacionVista}
                     estacionPorProducto={estacionPorProducto}
-                    onCambiar={(cambios) => void cambiar(pedido, cambios)}
+                    onCambiar={(cambios) => cambiar(pedido, cambios)}
                     onImprimir={() => setAImprimir(pedido)}
                   />
                 ))}
