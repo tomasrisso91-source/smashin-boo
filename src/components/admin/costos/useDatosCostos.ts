@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MIGRACION, mensajeDeError } from "@/lib/falta-sql";
 import { traerDatosCostos, type DatosCostos } from "@/lib/costos-datos";
 
 /** Carga insumos, recetas, productos y ajustes. `recargar()` vuelve a pedirlos (después de guardar). */
@@ -13,11 +14,8 @@ export function useDatosCostos() {
       setDatos(await traerDatosCostos());
       setError(null);
     } catch (e) {
-      const mensaje = e instanceof Error ? e.message : "";
       setError(
-        /insumos|receta_items|ajustes_costos/.test(mensaje)
-          ? "Falta correr el SQL de insumos y recetas (supabase/migrations/0006_insumos_recetas.sql) en Supabase."
-          : "No se pudieron cargar los datos. Revisá la conexión.",
+        mensajeDeError(e, [[/insumos|receta_items|ajustes_costos/, MIGRACION.insumos]], "No se pudieron cargar los datos. Revisá la conexión."),
       );
     }
   }, []);

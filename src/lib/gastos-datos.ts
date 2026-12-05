@@ -2,19 +2,21 @@
 // Los permisos los controla la base (0010_gastos.sql): solo un admin ve y cambia esto.
 
 import { ultimoDiaDelMes, type CategoriaGasto, type Gasto, type GastoRecurrente, type TipoGasto } from "@/lib/gastos";
+import { MIGRACION, mensajeDeError, textoDelError } from "@/lib/falta-sql";
 import type { MesRentabilidad } from "@/lib/rentabilidad";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
-export const FALTA_SQL_GASTOS = "Falta correr el SQL de gastos (supabase/migrations/0010_gastos.sql) en Supabase.";
-
+/** Aviso para un error de gastos: dato inválido, qué SQL falta correr, o el mensaje común (ver lib/falta-sql.ts). */
 export function mensajeErrorGastos(e: unknown): string {
-  const mensaje = e instanceof Error ? e.message : "";
-  if (/gastos|rentabilidad_mensual|generar_gastos/.test(mensaje)) return FALTA_SQL_GASTOS;
-  if (/movimientos_stock/.test(mensaje)) {
-    return "Falta correr el SQL del stock (supabase/migrations/0007_stock.sql) en Supabase.";
-  }
-  if (/check constraint/.test(mensaje)) return "Revisá los datos: falta la descripción o el monto no es válido.";
-  return "No se pudieron cargar los datos. Revisá la conexión.";
+  if (/check constraint/.test(textoDelError(e))) return "Revisá los datos: falta la descripción o el monto no es válido.";
+  return mensajeDeError(
+    e,
+    [
+      [/gastos|rentabilidad_mensual|generar_gastos/, MIGRACION.gastos],
+      [/movimientos_stock/, MIGRACION.stock],
+    ],
+    "No se pudieron cargar los datos. Revisá la conexión.",
+  );
 }
 
 // ---------- Gastos ----------

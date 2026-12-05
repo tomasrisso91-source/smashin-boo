@@ -36,6 +36,7 @@ import {
 import { traerDatosMetricas, type DatosMetricas } from "@/lib/metricas-datos";
 import { NOMBRE_PAGO } from "@/lib/pedidos-cocina";
 import { ICONO_ENTREGA, ICONO_PAGO, IconoAgregar } from "@/components/ui/iconos";
+import { MIGRACION, mensajeDeError } from "@/lib/falta-sql";
 import { Aviso, claseCampo } from "./campos";
 import { BarrasHorizontales, BarrasVerticales, Indicador, Seccion, VerComoTabla } from "./metricas/Graficos";
 
@@ -89,13 +90,15 @@ export function AdminMetricas() {
       });
     } catch (e) {
       if (consulta !== ultimaConsulta.current) return;
-      const mensaje = e instanceof Error ? e.message : "";
       setError(
-        /es_prueba/.test(mensaje)
-          ? "Falta correr el SQL de insumos y recetas (supabase/migrations/0006_insumos_recetas.sql) en Supabase."
-          : /pedido_eventos|motivo_cancelacion|primer_pedido_clientes/.test(mensaje)
-            ? "Falta correr el SQL de métricas (supabase/migrations/0005_metricas.sql) en Supabase."
-            : "No se pudieron cargar las métricas. Revisá la conexión y tocá Actualizar.",
+        mensajeDeError(
+          e,
+          [
+            [/es_prueba/, MIGRACION.insumos],
+            [/pedido_eventos|motivo_cancelacion|primer_pedido_clientes/, MIGRACION.metricas],
+          ],
+          "No se pudieron cargar las métricas. Revisá la conexión y tocá Actualizar.",
+        ),
       );
     } finally {
       if (consulta === ultimaConsulta.current) setCargando(false);

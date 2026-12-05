@@ -4,6 +4,7 @@
 
 import type { ItemReceta } from "@/lib/costos";
 import { COLUMNAS_INSUMO, desdeFilaInsumo, type FilaInsumo } from "@/lib/costos-datos";
+import { MIGRACION, mensajeDeError } from "@/lib/falta-sql";
 import { DIAS_CONSUMO, type InsumoStock, type Movimiento, type TipoMovimiento } from "@/lib/stock";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
@@ -76,23 +77,16 @@ export interface DatosStock {
   ultimoConteo: string | null;
 }
 
-/** Error que se muestra cuando falta correr el SQL del stock. */
-export const FALTA_SQL_STOCK =
-  "Falta correr el SQL del stock (supabase/migrations/0007_stock.sql) en Supabase.";
-
+/** Aviso para un error del stock: qué SQL falta correr, o el mensaje común (ver lib/falta-sql.ts). */
 export function mensajeErrorStock(e: unknown): string {
-  const mensaje = e instanceof Error ? e.message : "";
-  // Solo se culpa al SQL si la base dice que algo NO EXISTE. Otros errores que nombran
-  // una tabla (ej.: "permission denied for table insumos") no se arreglan corriendo SQL.
-  const faltaAlgo = /does not exist|Could not find|schema cache|42P01|42883|42703|PGRST20[02]/.test(mensaje);
-  if (!faltaAlgo) return "No se pudieron cargar los datos. Revisá la conexión.";
-  if (/stock|movimientos|conteos|compras|proveedor|consumo_por_insumo|registrar_|agotado_por_stock/.test(mensaje)) {
-    return FALTA_SQL_STOCK;
-  }
-  if (/insumos|receta_items/.test(mensaje)) {
-    return "Falta correr el SQL de insumos y recetas (supabase/migrations/0006_insumos_recetas.sql) en Supabase.";
-  }
-  return "No se pudieron cargar los datos. Revisá la conexión.";
+  return mensajeDeError(
+    e,
+    [
+      [/stock|movimientos|conteos|compras|proveedor|consumo_por_insumo|registrar_|agotado_por_stock/, MIGRACION.stock],
+      [/insumos|receta_items/, MIGRACION.insumos],
+    ],
+    "No se pudieron cargar los datos. Revisá la conexión.",
+  );
 }
 
 export async function traerDatosStock(): Promise<DatosStock> {

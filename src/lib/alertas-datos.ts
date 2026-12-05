@@ -17,20 +17,20 @@ import { traerDatosCostos } from "@/lib/costos-datos";
 import { inicioJornada, jornadaDe, sumarDias } from "@/lib/metricas";
 import { ESTADOS_ACTIVOS, type EstadoPedido } from "@/lib/pedidos-cocina";
 import type { InsumoStock } from "@/lib/stock";
+import { MIGRACION, mensajeDeError } from "@/lib/falta-sql";
 import { COLUMNAS_INSUMO_STOCK, desdeFilaInsumoStock, type FilaInsumoStock } from "@/lib/stock-datos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
-/** Error que se muestra cuando falta correr el SQL de las alertas. */
-export const FALTA_SQL_ALERTAS =
-  "Falta correr el SQL de las alertas (supabase/migrations/0008_alertas.sql) en Supabase.";
-
+/** Aviso para un error de las alertas: qué SQL falta correr, o el mensaje común (ver lib/falta-sql.ts). */
 export function mensajeErrorAlertas(e: unknown): string {
-  const mensaje = e instanceof Error ? e.message : "";
-  if (/alertas|ajustes_alertas|latidos/.test(mensaje)) return FALTA_SQL_ALERTAS;
-  if (/stock|consumo_por_insumo|movimientos/.test(mensaje)) {
-    return "Falta correr el SQL del stock (supabase/migrations/0007_stock.sql) en Supabase.";
-  }
-  return "No se pudieron cargar las alertas. Revisá la conexión.";
+  return mensajeDeError(
+    e,
+    [
+      [/alertas|ajustes_alertas|latidos/, MIGRACION.alertas],
+      [/stock|consumo_por_insumo|movimientos/, MIGRACION.stock],
+    ],
+    "No se pudieron cargar las alertas. Revisá la conexión.",
+  );
 }
 
 // ---------- Alertas guardadas ----------

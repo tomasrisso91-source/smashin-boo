@@ -6,6 +6,7 @@ import { soloNumeros } from "@/lib/checkout";
 import { formatearPrecio } from "@/lib/formato";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
+import { faltaAlgoEnLaBase } from "@/lib/falta-sql";
 import type { CategoriaAdmin } from "./AdminProductos";
 import { Aviso, Campo, claseCampo } from "./campos";
 
@@ -135,7 +136,8 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
         : await supabase.from("extras").update(fila).eq("id", borrador.id);
     setGuardando(false);
     if (error) {
-      const faltaSql = /tipo|quita_insumo_id|schema cache/.test(error.message);
+      // Solo culpa al SQL si la base dice que falta la columna (no ante un dato inválido o un permiso).
+      const faltaSql = faltaAlgoEnLaBase(error.message) && /tipo|quita_insumo_id/.test(error.message);
       return setAviso({ tipo: "error", texto: faltaSql ? FALTA_SQL_MODIFICADORES : "No se pudo guardar. Revisá los datos." });
     }
 
