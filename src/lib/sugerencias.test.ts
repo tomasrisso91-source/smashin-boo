@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { productosASugerir } from "./sugerencias";
+import { bebidasParaOfrecer } from "./sugerencias";
 import type { Producto } from "./tipos";
 
 const p = (id: string, categoriaId: Producto["categoriaId"], extra: Partial<Producto> = {}): Producto => ({
@@ -16,34 +16,27 @@ const p = (id: string, categoriaId: Producto["categoriaId"], extra: Partial<Prod
 
 const gohan = p("gohan", "fase-1");
 const papas = p("papas", "papas");
-const papasSuper = p("papas-super", "papas");
-const papasTercera = p("papas-3", "papas");
 const coca = p("coca", "bebidas");
 const sprite = p("sprite", "bebidas", { disponible: false });
+const fanta = p("fanta", "bebidas");
 const combo = p("combo-gohan", "combos", {
   incluye: [
     { productoId: "gohan", nombre: "Gohan", cantidad: 1, precio: 12000 },
-    { productoId: "papas", nombre: "papas", cantidad: 1, precio: 7000 },
+    { productoId: "coca", nombre: "Coca", cantidad: 1, precio: 3000 },
   ],
 });
-const menu = [gohan, papas, papasSuper, papasTercera, coca, sprite, combo];
+const menu = [gohan, papas, coca, sprite, fanta, combo];
+const ids = (lista: Producto[]) => lista.map((x) => x.id);
 
-test("después de una hamburguesa: hasta 2 papas y las bebidas a la venta", () => {
-  const ids = productosASugerir(gohan, menu, [{ productoId: "gohan" }]).map((x) => x.id);
-  assert.deepEqual(ids, ["papas", "papas-super", "coca"]);
+test("pedido sin bebida: se ofrecen las bebidas a la venta", () => {
+  assert.deepEqual(ids(bebidasParaOfrecer(menu, [{ productoId: "gohan" }, { productoId: "papas" }])), ["coca", "fanta"]);
 });
 
-test("si ya hay papas en el pedido, solo bebidas", () => {
-  const ids = productosASugerir(gohan, menu, [{ productoId: "gohan" }, { productoId: "papas" }]).map((x) => x.id);
-  assert.deepEqual(ids, ["coca"]);
+test("con bebida en el pedido (suelta o dentro de un combo) no se ofrece nada", () => {
+  assert.deepEqual(bebidasParaOfrecer(menu, [{ productoId: "gohan" }, { productoId: "coca" }]), []);
+  assert.deepEqual(bebidasParaOfrecer(menu, [{ productoId: "combo-gohan" }]), []);
 });
 
-test("después de papas, una bebida o un combo no se sugiere nada", () => {
-  assert.deepEqual(productosASugerir(papas, menu, [{ productoId: "papas" }]), []);
-  assert.deepEqual(productosASugerir(combo, menu, [{ productoId: "combo-gohan" }]), []);
-});
-
-test("las papas de un combo cuentan: después de otra hamburguesa solo se ofrece bebida", () => {
-  const ids = productosASugerir(gohan, menu, [{ productoId: "combo-gohan" }, { productoId: "gohan" }]).map((x) => x.id);
-  assert.deepEqual(ids, ["coca"]);
+test("pedido vacío: no se ofrece nada", () => {
+  assert.deepEqual(bebidasParaOfrecer(menu, []), []);
 });

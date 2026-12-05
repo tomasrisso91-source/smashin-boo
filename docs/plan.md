@@ -131,6 +131,8 @@ Decisiones del dueño (4/12/2026):
 11. Combos con precio cerrado y "Ahorrás $X" (`0021_combos.sql`; se arman en /admin → Productos, categoría Combos).
 12. La tienda se puede instalar en el celular como una app (ícono, pantalla completa).
 
+Después, a pedido del dueño: tarjetas con la foto grande en el celular, encabezado en dos filas y la hoja **"Armá tu burger"** (subir de fase = sumar medallón; Fase 3 → Nivel Dios; mejorar papas; bebida adentro de la hoja; sin el cartel flotante). Necesita `0022_extras_grupo.sql` para "Mejorá tus papas" y "Nivel Dios".
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"

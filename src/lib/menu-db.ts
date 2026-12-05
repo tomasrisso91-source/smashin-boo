@@ -3,7 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { supabasePublico } from "@/lib/supabase/servidor";
 import { armarCombos } from "@/lib/combos";
-import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
+import type { Categoria, Extra, GrupoExtra, IdCategoria, Producto } from "@/lib/tipos";
 
 export interface Menu {
   categorias: Categoria[];
@@ -71,6 +71,8 @@ export async function obtenerMenu(): Promise<Menu> {
       // Si todavía no se corrió 0012_modificadores.sql no hay columna "tipo": todos suman.
       tipo: fila.tipo === "quitar" ? ("quitar" as const) : ("agregar" as const),
       categorias: fila.categorias as IdCategoria[],
+      // Si todavía no se corrió 0022_extras_grupo.sql no hay columna "grupo": todos van en "Sumale extras".
+      grupo: fila.grupo === "papas" || fila.grupo === "fase" ? (fila.grupo as GrupoExtra) : null,
     })),
   };
 }

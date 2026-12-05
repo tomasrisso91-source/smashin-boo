@@ -1,39 +1,29 @@
-// "¿Le sumás papas o una bebida?": qué ofrecer después de agregar una hamburguesa.
+// "¿Le sumás una bebida?" en el panel "Mi pedido": la última oportunidad antes del checkout.
 // Función pura: recibe los datos y devuelve la lista, sin tocar la pantalla.
 //
 // Reglas:
-//   - Solo después de agregar una hamburguesa (no si lo agregado es papas, bebida o un combo,
-//     que ya trae su acompañamiento).
-//   - Papas solo si el pedido todavía no tiene papas; bebidas solo si no tiene bebida
-//     (lo que viene adentro de un combo también cuenta).
-//   - Solo productos a la venta, como mucho 2 de cada tipo (pocos botones = decisión rápida).
-//   - Precio normal: no es un combo con descuento.
+//   - Solo si hay algo en el pedido y todavía no hay bebida (lo que viene adentro de un
+//     combo también cuenta).
+//   - Solo bebidas a la venta, como mucho 4 (pocos botones = decisión rápida).
+//   - Las papas ya no se ofrecen acá: se eligen en la hoja de cada hamburguesa
+//     (ver lib/armar-burger.ts), donde se sabe si ya trae papas.
 
-import type { IdCategoria, Producto } from "@/lib/tipos";
+import type { Producto } from "@/lib/tipos";
 
-/** Categorías que acompañan (en el orden en que se ofrecen). */
-const ACOMPANAMIENTOS: IdCategoria[] = ["papas", "bebidas"];
-/** Después de agregar algo de estas categorías no se sugiere nada. */
-const SIN_SUGERENCIA: IdCategoria[] = [...ACOMPANAMIENTOS, "combos"];
-const MAXIMO_POR_CATEGORIA = 2;
+const MAXIMO_BEBIDAS = 4;
 
-export function productosASugerir(
-  agregado: Pick<Producto, "categoriaId">,
-  productos: Producto[],
-  /** Lo que ya hay en el pedido (incluido lo recién agregado). */
-  lineas: { productoId: string }[],
+export function bebidasParaOfrecer(
+  productos: readonly Producto[],
+  /** Lo que ya hay en el pedido. */
+  lineas: readonly { productoId: string }[],
 ): Producto[] {
-  if (SIN_SUGERENCIA.includes(agregado.categoriaId)) return [];
-
+  if (lineas.length === 0) return [];
   const porId = new Map(productos.map((p) => [p.id, p]));
-  const enElPedido = new Set<IdCategoria | undefined>();
-  for (const linea of lineas) {
+  const hayBebida = lineas.some((linea) => {
     const producto = porId.get(linea.productoId);
-    enElPedido.add(producto?.categoriaId);
-    for (const componente of producto?.incluye ?? []) enElPedido.add(porId.get(componente.productoId)?.categoriaId);
-  }
-
-  return ACOMPANAMIENTOS.filter((categoria) => !enElPedido.has(categoria)).flatMap((categoria) =>
-    productos.filter((p) => p.categoriaId === categoria && p.disponible).slice(0, MAXIMO_POR_CATEGORIA),
-  );
+    if (producto?.categoriaId === "bebidas") return true;
+    return (producto?.incluye ?? []).some((c) => porId.get(c.productoId)?.categoriaId === "bebidas");
+  });
+  if (hayBebida) return [];
+  return productos.filter((p) => p.categoriaId === "bebidas" && p.disponible).slice(0, MAXIMO_BEBIDAS);
 }

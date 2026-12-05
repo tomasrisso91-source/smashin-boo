@@ -7,6 +7,7 @@ import { formatearPrecio } from "@/lib/formato";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { faltaAlgoEnLaBase } from "@/lib/falta-sql";
+import type { GrupoExtra } from "@/lib/tipos";
 import type { CategoriaAdmin } from "./AdminProductos";
 import { Aviso, Campo, claseCampo } from "./campos";
 
@@ -27,6 +28,8 @@ interface ExtraAdmin {
   /** "agregar" o "quitar" (si no se corrió 0012_modificadores.sql, no viene). */
   tipo?: "agregar" | "quitar";
   quita_insumo_id?: number | null;
+  /** Dónde se muestra en la tienda (si no se corrió 0022_extras_grupo.sql, no viene). */
+  grupo?: GrupoExtra | null;
   /** Agotado automático por falta de stock (lo marca la base). */
   agotado_por_stock?: boolean;
 }
@@ -42,14 +45,26 @@ type Borrador = {
   categorias: string[];
   /** Insumo que saca (solo "quitar"); "" = ninguno. */
   quitaInsumoId: string;
+  /** Solo los que suman: "" = Sumale extras; "papas" = Mejorá tus papas; "fase" = Subí de fase. */
+  grupo: "" | GrupoExtra;
 };
 
-const BORRADOR_VACIO: Borrador = { id: null, tipo: "agregar", nombre: "", precio: "", orden: "100", categorias: [], quitaInsumoId: "" };
+const BORRADOR_VACIO: Borrador = { id: null, tipo: "agregar", nombre: "", precio: "", orden: "100", categorias: [], quitaInsumoId: "", grupo: "" };
 
 interface InsumoOpcion {
   id: number;
   nombre: string;
 }
+
+const FALTA_SQL_GRUPO =
+  'Para usar "Mejorá tus papas" o "Subí de fase" falta correr supabase/migrations/0022_extras_grupo.sql en el SQL Editor de Supabase.';
+
+/** Dónde se muestra un extra que suma, en la hoja "Armá tu burger" de la tienda. */
+const GRUPOS: { valor: "" | GrupoExtra; titulo: string; ayuda: string }[] = [
+  { valor: "", titulo: "Sumale extras", ayuda: "Lo común: bacon, cheddar…" },
+  { valor: "papas", titulo: "Mejorá tus papas", ayuda: "Ej.: Papas Sayajin. Precio = la diferencia" },
+  { valor: "fase", titulo: "Subí de fase", ayuda: "Para Fase 3. Ej.: Nivel Dios (un medallón más)" },
+];
 
 const FALTA_SQL_MODIFICADORES =
   'Para crear "Sin …" falta correr supabase/migrations/0012_modificadores.sql en el SQL Editor de Supabase.';
@@ -115,6 +130,11 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       return setAviso({ tipo: "error", texto: "Marcá al menos una categoría donde se ofrece." });
     }
 
+    // El grupo solo se manda si cambió (así se puede guardar sin haber corrido 0022).
+    const grupoNuevo = esQuitar ? null : borrador.grupo || null;
+    const grupoAntes = borrador.id === null ? null : (extras.find((e) => e.id === borrador.id)?.grupo ?? null);
+    const cambioDeGrupo: { grupo?: GrupoExtra | null } = grupoNuevo !== grupoAntes ? { grupo: grupoNuevo } : {};
+
     const fila = {
       nombre: borrador.nombre.trim(),
       // Los "Sin …" siempre son gratis.
@@ -127,6 +147,7 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       ...(!esQuitar && borrador.id !== null && extras.find((e) => e.id === borrador.id)?.tipo === "quitar"
         ? { tipo: "agregar", quita_insumo_id: null }
         : {}),
+      ...cambioDeGrupo,
     };
     setGuardando(true);
     const supabase = supabaseNavegador();
@@ -138,7 +159,11 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
     if (error) {
       // Solo culpa al SQL si la base dice que falta la columna (no ante un dato inválido o un permiso).
       const faltaSql = faltaAlgoEnLaBase(error.message) && /tipo|quita_insumo_id/.test(error.message);
-      return setAviso({ tipo: "error", texto: faltaSql ? FALTA_SQL_MODIFICADORES : "No se pudo guardar. Revisá los datos." });
+      const faltaGrupo = faltaAlgoEnLaBase(error.message) && /grupo/.test(error.message);
+      return setAviso({
+        tipo: "error",
+        texto: faltaGrupo ? FALTA_SQL_GRUPO : faltaSql ? FALTA_SQL_MODIFICADORES : "No se pudo guardar. Revisá los datos.",
+      });
     }
 
     void refrescarTienda();
@@ -257,6 +282,30 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
               />
             </Campo>
           </div>
+          {!saca && (
+            <fieldset className="flex flex-wrap gap-2">
+              <legend className="mb-2 font-semibold">Dónde se muestra en la tienda</legend>
+              {GRUPOS.map((g) => (
+                <label
+                  key={g.valor || "comun"}
+                  className={`flex cursor-pointer flex-col rounded-lg border px-3 py-1.5 ${
+                    borrador.grupo === g.valor ? "border-ki bg-ki/10" : "border-ki/20"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <input
+                      type="radio"
+                      name="grupo-extra"
+                      checked={borrador.grupo === g.valor}
+                      onChange={() => setBorrador({ ...borrador, grupo: g.valor })}
+                    />
+                    {g.titulo}
+                  </span>
+                  <span className="text-sm text-texto-suave">{g.ayuda}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <fieldset className="flex flex-wrap gap-2">
             <legend className="mb-2 font-semibold">Se ofrece en</legend>
             {categorias.map((c) => (
@@ -307,6 +356,8 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
               </p>
               <p className="text-sm text-texto-suave">
                 {extra.categorias.map(nombreCategoria).join(", ")}
+                {extra.grupo === "papas" && " · en «Mejorá tus papas»"}
+                {extra.grupo === "fase" && " · en «Subí de fase»"}
                 {extra.tipo === "quitar" &&
                   (extra.quita_insumo_id ? ` · no descuenta: ${nombreInsumo(extra.quita_insumo_id)}` : " · solo avisa a la cocina")}
               </p>
@@ -345,6 +396,7 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
                   orden: String(extra.orden),
                   categorias: extra.categorias,
                   quitaInsumoId: extra.quita_insumo_id ? String(extra.quita_insumo_id) : "",
+                  grupo: extra.grupo ?? "",
                 });
               }}
               className="boton boton-borde boton-chico"

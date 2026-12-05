@@ -3,13 +3,10 @@
 import Image from "next/image";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
-import { useCarrito } from "@/components/carrito/useCarrito";
 import type { Etiqueta } from "@/lib/etiquetas";
-import { productosASugerir } from "@/lib/sugerencias";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
 import { LlamasKi } from "./LlamasKi";
-import { SugerenciaAcompanamiento } from "./SugerenciaAcompanamiento";
 
 type Filtro = "todos" | IdCategoria;
 
@@ -27,25 +24,11 @@ interface Props {
  * Encabezado con los filtros del menú + la grilla de productos.
  * Van juntos porque comparten la categoría elegida.
  */
-/** Para no volver a ofrecer papas o bebida en esta visita si el cliente dijo "No, gracias". */
-const CLAVE_SIN_SUGERENCIAS = "smashingbuu_sin_sugerencias";
-
 /** Id del título "Nuestro menú": al elegir una categoría, la página vuelve ahí. */
 const ID_TITULO_MENU = "nuestro-menu";
 
 export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, children }: Props) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const { lineas } = useCarrito();
-  /** Último producto agregado: si es una hamburguesa, se sugieren papas o bebida. */
-  const [ultimoAgregado, setUltimoAgregado] = useState<Producto | null>(null);
-  /** Si el cliente dijo "No, gracias", no se le vuelve a ofrecer en esta visita. */
-  // Se guarda en la pestaña (sessionStorage): dura la visita, aunque recargue la página.
-  // En el servidor no hay sessionStorage: arranca en false (no cambia nada en pantalla
-  // porque el cartel recién aparece al agregar algo).
-  const [noQuiereSugerencias, setNoQuiereSugerencias] = useState(
-    () => typeof window !== "undefined" && window.sessionStorage.getItem(CLAVE_SIN_SUGERENCIAS) === "1",
-  );
-
   /** Cambia de categoría. Si el cliente ya bajó por el menú, lo lleva al principio de la lista. */
   function elegir(nuevo: Filtro) {
     setFiltro(nuevo);
@@ -57,9 +40,6 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
   }
 
   const visibles = filtro === "todos" ? productos : productos.filter((p) => p.categoriaId === filtro);
-  // Se calcula con el pedido actual: si el cliente ya sumó papas, se dejan de ofrecer.
-  const sugeridos =
-    ultimoAgregado && !noQuiereSugerencias ? productosASugerir(ultimoAgregado, productos, lineas) : [];
 
   return (
     <>
@@ -106,23 +86,13 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
         <GrillaProductos
           key={filtro}
           productos={visibles}
+          menu={productos}
           categorias={categorias}
           extras={extras}
           etiquetas={etiquetas}
-          alAgregar={setUltimoAgregado}
         />
       </main>
 
-      {sugeridos.length > 0 && (
-        <SugerenciaAcompanamiento
-          productos={sugeridos}
-          alCerrar={() => {
-            setUltimoAgregado(null);
-            setNoQuiereSugerencias(true);
-            window.sessionStorage.setItem(CLAVE_SIN_SUGERENCIAS, "1");
-          }}
-        />
-      )}
     </>
   );
 }

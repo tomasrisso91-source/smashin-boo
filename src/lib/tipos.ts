@@ -47,4 +47,13 @@ export interface Extra {
   tipo: "agregar" | "quitar";
   /** Categorías donde se ofrece (ej.: las tres fases). */
   categorias: IdCategoria[];
+  /**
+   * Dónde aparece en la hoja "Armá tu burger" (0022_extras_grupo.sql):
+   *   - null: "Sumale extras" (lo común: bacon, cheddar…);
+   *   - "papas": "Mejorá tus papas" (ej.: Papas Sayajin, se cobra la diferencia);
+   *   - "fase": "Subí de fase", para las Fase 3 (ej.: Nivel Dios = un medallón más).
+   */
+  grupo?: GrupoExtra | null;
 }
+
+export type GrupoExtra = "papas" | "fase";

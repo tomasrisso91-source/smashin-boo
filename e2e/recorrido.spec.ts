@@ -64,11 +64,15 @@ async function cocina(cambios: Record<string, unknown>) {
 test("un pedido de delivery, del menú a entregado", async ({ page, context, baseURL }) => {
   // ---------- 1. El cliente arma el pedido ----------
   await page.goto("/");
-  // Un toque antes de que la página termine de cargar no hace nada: se reintenta hasta que sume.
+  // La primera tarjeta es una hamburguesa: "Agregar" abre la hoja "Armá tu burger".
+  // Un toque antes de que la página termine de cargar no hace nada: se reintenta hasta que abra.
+  const hoja = page.getByRole("dialog");
   await expect(async () => {
     await page.getByRole("button", { name: "Agregar al pedido" }).first().click();
-    await expect(page.locator("#abrir-carrito")).toContainText("1", { timeout: 2_000 });
+    await expect(hoja).toBeVisible({ timeout: 2_000 });
   }).toPass();
+  await hoja.getByRole("button", { name: /^Agregar\s*\$/ }).click();
+  await expect(page.locator("#abrir-carrito")).toContainText("1");
 
   await page.goto("/checkout");
   await page.getByLabel("Nombre").fill("Recorrido Prueba");

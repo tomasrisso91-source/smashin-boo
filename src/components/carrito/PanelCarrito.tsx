@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { textoModificadores } from "@/lib/carrito";
 import { ID_BOTON_CARRITO } from "@/lib/dragon/dragon";
-import { productosASugerir } from "@/lib/sugerencias";
+import { bebidasParaOfrecer } from "@/lib/sugerencias";
 import type { Producto } from "@/lib/tipos";
 import { formatearPrecio } from "@/lib/formato";
 import { ID_BARRA_PEDIDO } from "./BarraPedidoMovil";
@@ -17,6 +17,8 @@ import { useCarrito } from "./useCarrito";
 
 /** Cuánto espera "Vaciar pedido" el segundo toque antes de volver a la normalidad. */
 const SEGUNDOS_CONFIRMAR_VACIAR = 4;
+/** Para no volver a ofrecer bebida en esta visita si el cliente dijo "No, gracias". */
+const CLAVE_SIN_BEBIDA = "smashingbuu_sin_bebida";
 
 /** Panel lateral "Mi pedido" (mismo diseño que el sitio original + cantidades y comentarios). */
 export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
@@ -80,11 +82,19 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
     return () => window.clearTimeout(temporizador);
   }, [confirmandoVaciar]);
 
-  // Si en el pedido hay una hamburguesa, se ofrecen papas o bebida (las mismas reglas
-  // que el cartel del menú: lib/sugerencias.ts). Así quien abre "Mi pedido" también las ve.
-  const porId = new Map(productos.map((p) => [p.id, p]));
-  const hamburguesa = lineas.map((l) => porId.get(l.productoId)).find((p) => p?.categoriaId.startsWith("fase-"));
-  const sugeridos = hamburguesa ? productosASugerir(hamburguesa, productos, lineas).slice(0, 3) : [];
+  // Si el pedido no tiene bebida, se ofrece una vez (lib/sugerencias.ts). Si dice
+  // "No, gracias", no se le vuelve a ofrecer en esta visita (queda guardado en la pestaña).
+  // En el servidor no hay sessionStorage: arranca en false, y no cambia nada en pantalla
+  // porque en el servidor el pedido siempre está vacío.
+  const [noQuiereBebida, setNoQuiereBebida] = useState(
+    () => typeof window !== "undefined" && window.sessionStorage.getItem(CLAVE_SIN_BEBIDA) === "1",
+  );
+  const sugeridos = noQuiereBebida ? [] : bebidasParaOfrecer(productos, lineas);
+
+  function noGracias() {
+    setNoQuiereBebida(true);
+    window.sessionStorage.setItem(CLAVE_SIN_BEBIDA, "1");
+  }
 
   function sumar(producto: Producto, evento: MouseEvent<HTMLButtonElement>) {
     agregar({
@@ -181,20 +191,30 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
           )}
 
           {lineas.length > 0 && sugeridos.length > 0 && (
-            <section aria-label="Para acompañar" className="mt-4">
-              <h3 className="mb-2 font-titulos text-sm font-bold text-ki">¿Le sumás algo?</h3>
-              <ul className="flex flex-col gap-2">
+            <section aria-label="Para acompañar" className="mt-4 rounded-2xl border border-ki/40 bg-ki/5 p-3">
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <h3 className="font-titulos text-sm font-bold text-ki">¿Le sumás una bebida?</h3>
+                <button
+                  type="button"
+                  onClick={noGracias}
+                  className="shrink-0 text-sm whitespace-nowrap text-texto-suave underline hover:text-texto"
+                >
+                  No, gracias
+                </button>
+              </div>
+              <ul className="grid grid-cols-4 gap-2">
                 {sugeridos.map((producto) => (
                   <li key={producto.id}>
                     <button
                       type="button"
                       onClick={(evento) => sumar(producto, evento)}
-                      className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2 text-left hover:border-ki/60"
+                      className="flex h-full w-full flex-col items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1.5 pb-2 text-center text-xs leading-tight font-semibold hover:border-ki/60"
                     >
-                      <Image src={producto.imagen} alt="" width={40} height={40} className="size-10 rounded-lg object-cover" />
-                      <span className="flex-1 font-semibold">{producto.nombre}</span>
-                      <span className="font-bold text-rosa">+ {formatearPrecio(producto.precio)}</span>
-                      <Plus size={18} className="text-ki" aria-hidden />
+                      <Image src={producto.imagen} alt="" width={72} height={72} className="aspect-square w-full rounded-lg object-cover" />
+                      {producto.nombre}
+                      <span className="mt-auto flex items-center gap-0.5 font-bold text-rosa">
+                        <Plus size={12} aria-hidden /> {formatearPrecio(producto.precio)}
+                      </span>
                     </button>
                   </li>
                 ))}

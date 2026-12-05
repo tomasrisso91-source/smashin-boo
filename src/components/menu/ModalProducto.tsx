@@ -2,9 +2,10 @@
 
 import { Check, MessageSquarePlus, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ControlCantidad } from "@/components/carrito/ControlCantidad";
 import { useCarrito } from "@/components/carrito/useCarrito";
+import { opcionesDelProducto } from "@/lib/armar-burger";
 import { ahorroCombo, textoIncluye } from "@/lib/combos";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
@@ -14,38 +15,57 @@ const LARGO_MAXIMO_COMENTARIO = 140;
 
 interface Props {
   producto: Producto;
-  /** Modificadores que se ofrecen para este producto: los que suman (Bacon) y los que sacan (Sin cebolla). */
+  /** Todo el menú: para subir de fase, sumar papas o elegir la bebida. */
+  productos: Producto[];
+  /** Todos los extras (acá se eligen los que corresponden al producto). */
   extras: Extra[];
   alCerrar: () => void;
-  /** Avisa que se agregó al pedido (para sugerir papas o bebida). */
-  alAgregar?: () => void;
 }
 
+/** Lo elegido en "Subí de fase": nada, una versión con más medallones, o un extra (Nivel Dios). */
+type EleccionFase = { tipo: "igual" } | { tipo: "producto"; id: string } | { tipo: "extra"; id: number };
+
 /**
- * Ventana que se abre al tocar un producto (estilo apps de delivery):
- *   - En el celular sube desde abajo como una "hoja"; en la compu aparece centrada.
- *   - Arriba la foto; en el medio "¿Le sacamos algo?" (Sin cebolla…), los extras
- *     y el comentario (se desliza si no entra);
- *     y abajo, siempre visible, la cantidad + "Agregar" con el precio total.
- * Usa el elemento <dialog> del navegador, que ya resuelve solo:
- * cerrar con Escape, oscurecer el fondo y no dejar tocar lo de atrás.
+ * Hoja "Armá tu burger" (estilo apps de delivery): se abre al agregar una hamburguesa
+ * o al tocar la foto de cualquier producto.
+ *   - En el celular sube desde abajo; en la compu aparece centrada.
+ *   - En el medio, en este orden: ¿Le sacamos algo? → Subí de fase → Sumale extras →
+ *     Mejorá tus papas (o ¿Le sumás papas?) → ¿Con bebida? → comentario.
+ *     Qué se ofrece lo decide lib/armar-burger.ts.
+ *   - Abajo, siempre visible, la cantidad + "Agregar" con el total, que cambia en vivo.
+ * Subir de fase cambia la hamburguesa por su versión siguiente (Gohan → Gohan Fase 2).
+ * Las papas sueltas y la bebida van al pedido como renglones aparte (la cocina y el
+ * stock los ven igual que si se agregaran del menú).
+ * Usa el elemento <dialog> del navegador: cierra con Escape y oscurece el fondo solo.
  */
-export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) {
+export function ModalProducto({ producto, productos, extras, alCerrar }: Props) {
   const refDialogo = useRef<HTMLDialogElement>(null);
+  const { agregar } = useCarrito();
+  const opciones = useMemo(() => opcionesDelProducto(producto, productos, extras), [producto, productos, extras]);
+
   const [cantidad, setCantidad] = useState(1);
   const [comentario, setComentario] = useState("");
   const [verComentario, setVerComentario] = useState(false);
-  const [elegidos, setElegidos] = useState<number[]>([]);
-  const { agregar } = useCarrito();
+  const [quitar, setQuitar] = useState<number[]>([]);
+  const [sumar, setSumar] = useState<number[]>([]);
+  const [fase, setFase] = useState<EleccionFase>({ tipo: "igual" });
+  const [mejoraPapas, setMejoraPapas] = useState<number | null>(null);
+  const [papasSueltas, setPapasSueltas] = useState<string | null>(null);
+  const [bebida, setBebida] = useState<string | null>(null);
 
-  // Los "Sin …" van como botones de un toque; los extras con precio, en lista.
-  const paraQuitar = extras.filter((e) => e.tipo === "quitar");
-  const paraSumar = extras.filter((e) => e.tipo !== "quitar");
-  const extrasElegidos = extras.filter((e) => elegidos.includes(e.id));
-  const precioUnitario = producto.precio + extrasElegidos.reduce((suma, e) => suma + e.precio, 0);
+  // La hamburguesa que va al pedido: la misma, o su versión de fase más alta.
+  const destino =
+    (fase.tipo === "producto" && opciones.fases.find((f) => f.producto.id === fase.id)?.producto) || producto;
+  // Extras elegidos que sirven para esa hamburguesa (los de cada fase se cargan por categoría).
+  const idsElegidos = [...quitar, ...sumar, ...(mejoraPapas ? [mejoraPapas] : []), ...(fase.tipo === "extra" ? [fase.id] : [])];
+  const extrasElegidos = extras.filter((e) => idsElegidos.includes(e.id) && e.categorias.includes(destino.categoriaId));
+  const precioUnitario = destino.precio + extrasElegidos.reduce((suma, e) => suma + (e.tipo === "quitar" ? 0 : e.precio), 0);
+  const papa = opciones.papasSueltas.find((p) => p.id === papasSueltas);
+  const laBebida = opciones.bebidas.find((p) => p.id === bebida);
+  const total = (precioUnitario + (papa?.precio ?? 0) + (laBebida?.precio ?? 0)) * cantidad;
 
-  function alternarExtra(id: number) {
-    setElegidos((actuales) => (actuales.includes(id) ? actuales.filter((x) => x !== id) : [...actuales, id]));
+  function alternar(lista: number[], id: number) {
+    return lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id];
   }
 
   // Al aparecer, abrimos el diálogo en modo "modal".
@@ -57,27 +77,34 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
     refDialogo.current?.close(); // dispara onClose → alCerrar
   }
 
+  function sumarRenglon(p: Producto) {
+    agregar({ productoId: p.id, nombre: p.nombre, precioUnitario: p.precio, imagen: p.imagen, cantidad, comentario: "", extras: [] });
+  }
+
   function agregarAlPedido(evento: MouseEvent<HTMLButtonElement>) {
     // El dragón sale desde este botón (guardamos su posición antes de cerrar la ventana)
     const origen = evento.currentTarget.getBoundingClientRect();
-    alAgregar?.();
     agregar({
-      productoId: producto.id,
-      nombre: producto.nombre,
+      productoId: destino.id,
+      nombre: destino.nombre,
       precioUnitario,
-      imagen: producto.imagen,
+      imagen: destino.imagen,
       cantidad,
       comentario: verComentario ? comentario : "",
       extras: extrasElegidos.map((e) => ({
         id: e.id,
         nombre: e.nombre,
-        precio: e.precio,
+        precio: e.tipo === "quitar" ? 0 : e.precio,
         ...(e.tipo === "quitar" ? { quitar: true } : {}),
       })),
     });
+    if (papa) sumarRenglon(papa);
+    if (laBebida) sumarRenglon(laBebida);
     cerrar();
-    lanzarDragon(origen, producto.imagen, { cantidad });
+    lanzarDragon(origen, destino.imagen, { cantidad });
   }
+
+  const ahorro = ahorroCombo(producto);
 
   return (
     <dialog
@@ -93,15 +120,15 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
         "mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-full rounded-t-3xl",
         "animate-[subir-hoja_0.28s_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none",
         // Compu/tablet: ventana centrada.
-        "sm:m-auto sm:w-[min(92vw,28rem)] sm:rounded-3xl sm:animate-none",
+        "sm:m-auto sm:w-[min(92vw,30rem)] sm:rounded-3xl sm:animate-none",
         // Comunes. "open:flex": solo se muestra (como columna) cuando está abierta.
         "flex-col overflow-hidden border border-ki/30 bg-fondo-2 p-0 text-texto open:flex",
         "backdrop:bg-black/75 backdrop:backdrop-blur-sm",
       ].join(" ")}
     >
-      {/* ---------- Foto ---------- */}
-      <div className="relative aspect-[16/10] max-h-[30dvh] w-full shrink-0">
-        <Image src={producto.imagen} alt={producto.nombre} fill sizes="(min-width: 640px) 28rem, 100vw" className="object-cover" />
+      {/* ---------- Foto (cambia si sube de fase) ---------- */}
+      <div className="relative aspect-[16/10] max-h-[28dvh] w-full shrink-0">
+        <Image src={destino.imagen} alt={destino.nombre} fill sizes="(min-width: 640px) 30rem, 100vw" className="object-cover" />
         {/* Degradado para que el título se lea sobre la foto */}
         <div className="absolute inset-0 bg-gradient-to-t from-fondo-2 via-transparent to-transparent" aria-hidden="true" />
         <button
@@ -117,39 +144,33 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
       </div>
 
       {/* ---------- Contenido (se desliza si no entra) ---------- */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-5 [scrollbar-color:rgba(255,197,49,0.35)_transparent] [scrollbar-width:thin]">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pt-1 pb-5 [scrollbar-color:rgba(255,197,49,0.35)_transparent] [scrollbar-width:thin]">
         <div>
           <h2 id="titulo-modal-producto" className="font-titulos text-2xl font-bold">
-            {producto.nombre}
+            {destino.nombre}
           </h2>
-          {producto.descripcion && <p className="mt-1 leading-snug text-texto-suave">{producto.descripcion}</p>}
+          {destino.descripcion && <p className="mt-1 leading-snug text-texto-suave">{destino.descripcion}</p>}
           {producto.incluye && producto.incluye.length > 0 && (
             <p className="mt-2 leading-snug">
               <span className="font-semibold text-ki">Incluye:</span> {textoIncluye(producto.incluye)}
             </p>
           )}
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3 font-titulos text-lg font-bold text-ki">
-            {formatearPrecio(producto.precio)}
-            {ahorroCombo(producto) > 0 && (
-              <span className="font-sans text-sm text-green-300">Ahorrás {formatearPrecio(ahorroCombo(producto))}</span>
-            )}
+            {formatearPrecio(destino.precio)}
+            {ahorro > 0 && <span className="font-sans text-sm text-green-300">Ahorrás {formatearPrecio(ahorro)}</span>}
           </p>
         </div>
 
-        {paraQuitar.length > 0 && (
-          <fieldset>
-            <legend className="mb-2 flex w-full items-baseline justify-between">
-              <span className="font-titulos font-bold">¿Le sacamos algo?</span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-texto-suave">Un toque</span>
-            </legend>
+        {opciones.quitar.length > 0 && (
+          <Grupo titulo="¿Le sacamos algo?" nota="Un toque">
             <div className="flex flex-wrap gap-2">
-              {paraQuitar.map((extra) => {
-                const marcado = elegidos.includes(extra.id);
+              {opciones.quitar.map((extra) => {
+                const marcado = quitar.includes(extra.id);
                 return (
                   <button
                     key={extra.id}
                     type="button"
-                    onClick={() => alternarExtra(extra.id)}
+                    onClick={() => setQuitar((l) => alternar(l, extra.id))}
                     aria-pressed={marcado}
                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 py-2 font-semibold transition active:scale-95 ${
                       marcado ? "border-rosa bg-rosa/15 text-rosa" : "border-white/15 bg-black/20 hover:border-rosa/50"
@@ -161,47 +182,118 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
                 );
               })}
             </div>
-          </fieldset>
+          </Grupo>
         )}
 
-        {paraSumar.length > 0 && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 flex w-full items-baseline justify-between">
-              <span className="font-titulos font-bold">Sumale extras</span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-texto-suave">Opcional</span>
-            </legend>
-            {paraSumar.map((extra) => {
-              const marcado = elegidos.includes(extra.id);
-              return (
-                <label
+        {(opciones.fases.length > 0 || opciones.nivelDios.length > 0) && (
+          <Grupo titulo="Subí de fase" nota="Más medallones" destacada>
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Subí de fase">
+              <Opcion marcada={fase.tipo === "igual"} redonda alElegir={() => setFase({ tipo: "igual" })} nombre="Como viene" detalle={producto.nombre} precio="" />
+              {opciones.fases.map((f) => (
+                <Opcion
+                  key={f.producto.id}
+                  marcada={fase.tipo === "producto" && fase.id === f.producto.id}
+                  redonda
+                  alElegir={() => setFase({ tipo: "producto", id: f.producto.id })}
+                  imagen={f.producto.imagen}
+                  nombre={f.producto.nombre}
+                  detalle={`+${f.medallones} ${f.medallones === 1 ? "medallón" : "medallones"}`}
+                  precio={`+${formatearPrecio(f.diferencia)}`}
+                />
+              ))}
+              {opciones.nivelDios.map((extra) => (
+                <Opcion
                   key={extra.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 transition active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ki ${
-                    marcado ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={marcado}
-                    onChange={() => alternarExtra(extra.id)}
-                    className="sr-only"
-                  />
-                  {/* Tilde visible (el checkbox real está oculto pero sigue funcionando con teclado) */}
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-black transition ${
-                      marcado ? "border-ki bg-ki text-fondo" : "border-white/30"
+                  marcada={fase.tipo === "extra" && fase.id === extra.id}
+                  redonda
+                  alElegir={() => setFase({ tipo: "extra", id: extra.id })}
+                  nombre={extra.nombre}
+                  detalle="Un medallón más"
+                  precio={`+${formatearPrecio(extra.precio)}`}
+                />
+              ))}
+            </div>
+          </Grupo>
+        )}
+
+        {opciones.sumar.length > 0 && (
+          <Grupo titulo="Sumale extras" nota="Opcional">
+            <div className="flex flex-col gap-2">
+              {opciones.sumar.map((extra) => (
+                <Opcion
+                  key={extra.id}
+                  marcada={sumar.includes(extra.id)}
+                  alElegir={() => setSumar((l) => alternar(l, extra.id))}
+                  nombre={extra.nombre}
+                  precio={`+${formatearPrecio(extra.precio)}`}
+                />
+              ))}
+            </div>
+          </Grupo>
+        )}
+
+        {opciones.mejoraPapas.length > 0 && (
+          <Grupo titulo="Mejorá tus papas" nota="Ya trae papas" destacada>
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Mejorá tus papas">
+              <Opcion marcada={mejoraPapas === null} redonda alElegir={() => setMejoraPapas(null)} nombre="Como vienen" precio="Incluidas" />
+              {opciones.mejoraPapas.map((extra) => (
+                <Opcion
+                  key={extra.id}
+                  marcada={mejoraPapas === extra.id}
+                  redonda
+                  alElegir={() => setMejoraPapas(extra.id)}
+                  imagen={imagenDePapas(extra, productos)}
+                  nombre={extra.nombre}
+                  precio={`+${formatearPrecio(extra.precio)}`}
+                />
+              ))}
+            </div>
+          </Grupo>
+        )}
+
+        {opciones.papasSueltas.length > 0 && (
+          <Grupo titulo="¿Le sumás papas?" nota="Opcional">
+            <div className="flex flex-col gap-2">
+              {opciones.papasSueltas.map((p) => (
+                <Opcion
+                  key={p.id}
+                  marcada={papasSueltas === p.id}
+                  alElegir={() => setPapasSueltas((actual) => (actual === p.id ? null : p.id))}
+                  imagen={p.imagen}
+                  nombre={p.nombre}
+                  precio={`+${formatearPrecio(p.precio)}`}
+                />
+              ))}
+            </div>
+          </Grupo>
+        )}
+
+        {opciones.bebidas.length > 0 && (
+          <Grupo titulo="¿Con bebida?" nota="Opcional">
+            {/* Se desliza de costado si hay más de 4 */}
+            <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+              {opciones.bebidas.map((p) => {
+                const marcada = bebida === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setBebida((actual) => (actual === p.id ? null : p.id))}
+                    aria-pressed={marcada}
+                    className={`flex w-[calc(25%_-_6px)] min-w-[76px] shrink-0 snap-start flex-col items-center gap-1 rounded-2xl border-2 p-1.5 pb-2 text-center text-sm leading-tight font-bold transition active:scale-95 ${
+                      marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
                     }`}
                   >
-                    {marcado && <Check size={16} strokeWidth={3} />}
-                  </span>
-                  <span className="flex-1 font-semibold">{extra.nombre}</span>
-                  <span className={`font-titulos text-sm ${marcado ? "text-ki" : "text-texto-suave"}`}>
-                    +{formatearPrecio(extra.precio)}
-                  </span>
-                </label>
-              );
-            })}
-          </fieldset>
+                    <span className="relative block aspect-square w-full overflow-hidden rounded-xl">
+                      <Image src={p.imagen} alt="" fill sizes="90px" className="object-cover" />
+                    </span>
+                    {p.nombre}
+                    <span className="font-titulos text-[0.7rem] text-rosa">+{formatearPrecio(p.precio)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Grupo>
         )}
 
         {verComentario ? (
@@ -218,7 +310,7 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
               onChange={(evento) => setComentario(evento.target.value)}
               maxLength={LARGO_MAXIMO_COMENTARIO}
               rows={2}
-              placeholder={paraQuitar.length > 0 ? "Ej.: bien cocida, cortada al medio…" : "Ej.: sin cebolla, bien cocida…"}
+              placeholder={opciones.quitar.length > 0 ? "Ej.: bien cocida, cortada al medio…" : "Ej.: sin cebolla, bien cocida…"}
               className="resize-none rounded-2xl border border-white/10 bg-black/30 px-4 py-3 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
             />
           </label>
@@ -228,7 +320,8 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
             onClick={() => setVerComentario(true)}
             className="flex items-center gap-2 self-start rounded-full border border-dashed border-white/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
           >
-            <MessageSquarePlus size={18} aria-hidden /> Agregar un comentario <span className="text-xs">{paraQuitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
+            <MessageSquarePlus size={18} aria-hidden /> Agregar un comentario{" "}
+            <span className="text-xs">{opciones.quitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
           </button>
         )}
       </div>
@@ -236,15 +329,78 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
       {/* ---------- Barra de abajo: cantidad + agregar (siempre visible) ---------- */}
       <div className="flex shrink-0 items-center gap-3 border-t border-white/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
-        <button
-          type="button"
-          onClick={agregarAlPedido}
-          className="producto__boton flex flex-1 items-center justify-between gap-2 mt-0!"
-        >
+        <button type="button" onClick={agregarAlPedido} className="producto__boton flex flex-1 items-center justify-between gap-2 mt-0!">
           <span>Agregar</span>
-          <span>{formatearPrecio(precioUnitario * cantidad)}</span>
+          <span>{formatearPrecio(total)}</span>
         </button>
       </div>
     </dialog>
   );
+}
+
+/** Un bloque de la hoja, con su título y una notita a la derecha. */
+function Grupo({ titulo, nota, destacada = false, children }: { titulo: string; nota: string; destacada?: boolean; children: ReactNode }) {
+  return (
+    // min-w-0: sin esto el grupo se estira para que entren todas las bebidas, en vez de deslizarse.
+    <fieldset className="min-w-0">
+      <legend className="mb-2 flex w-full items-baseline justify-between">
+        <span className="font-titulos font-bold">{titulo}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${destacada ? "bg-ki/15 text-ki" : "bg-white/10 text-texto-suave"}`}>{nota}</span>
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+interface PropsOpcion {
+  marcada: boolean;
+  alElegir: () => void;
+  nombre: string;
+  detalle?: string;
+  precio: string;
+  imagen?: string;
+  /** true = se elige una sola del grupo (círculo); false = se tilda (cuadradito). */
+  redonda?: boolean;
+}
+
+/** Un renglón tocable: tilde o círculo, foto opcional, nombre y precio. */
+function Opcion({ marcada, alElegir, nombre, detalle, precio, imagen, redonda = false }: PropsOpcion) {
+  return (
+    <button
+      type="button"
+      role={redonda ? "radio" : "checkbox"}
+      aria-checked={marcada}
+      onClick={alElegir}
+      className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-3 py-2 text-left transition active:scale-[0.98] ${
+        marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`flex size-6 shrink-0 items-center justify-center border-2 text-sm font-black transition ${
+          redonda ? "rounded-full" : "rounded-lg"
+        } ${marcada ? "border-ki bg-ki text-fondo" : "border-white/30"}`}
+      >
+        {marcada && (redonda ? <span className="size-2.5 rounded-full bg-fondo" /> : <Check size={16} strokeWidth={3} />)}
+      </span>
+      {imagen && (
+        <span className="relative block size-11 shrink-0 overflow-hidden rounded-lg">
+          <Image src={imagen} alt="" fill sizes="44px" className="object-cover" />
+        </span>
+      )}
+      <span className="flex-1 leading-tight">
+        <span className="font-semibold">{nombre}</span>
+        {detalle && <span className="block text-sm text-texto-suave">{detalle}</span>}
+      </span>
+      {precio && <span className={`font-titulos text-sm ${marcada ? "text-ki" : "text-texto-suave"}`}>{precio}</span>}
+    </button>
+  );
+}
+
+/** La foto de "Papas Sayajin" (extra) es la del producto de papas con el mismo nombre, si existe. */
+function imagenDePapas(extra: Extra, productos: Producto[]): string | undefined {
+  const nombre = extra.nombre.toLocaleLowerCase("es-AR");
+  return productos
+    .filter((p) => p.categoriaId === "papas" && nombre.includes(p.nombre.toLocaleLowerCase("es-AR")))
+    .sort((a, b) => b.nombre.length - a.nombre.length)[0]?.imagen;
 }

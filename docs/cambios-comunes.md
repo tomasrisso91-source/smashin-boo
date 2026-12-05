@@ -257,6 +257,15 @@ Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver
 
 Cómo funciona: el stock descuenta la receta de cada cosa que trae (vista `receta_explotada`); si algo se agota, el combo también. En la comanda sale "Combo X (A + B)". Ojo: la pestaña Costos todavía no calcula el costo de los combos (no tienen receta propia).
 
+## Hoja "Armá tu burger": subir de fase, mejorar papas y bebida
+
+En la tienda, el "Agregar" de cada hamburguesa abre una hoja con: ¿Le sacamos algo? → Subí de fase → Sumale extras → Mejorá tus papas (o ¿Le sumás papas?) → ¿Con bebida? → comentario. La lógica está en `lib/armar-burger.ts`.
+
+- **Subir de fase (sumar un medallón):** no se carga nada. La tienda busca la versión siguiente **por el nombre**: "Gohan" → "Gohan Fase 2" → "Gohan Fase 3" (también "Goku Nivel Dios" cuenta como la Fase 3 de "Goku"). Para que funcione, los nombres tienen que seguir esa forma. En el pedido entra el producto de la fase elegida, con su precio y su receta.
+- **Nivel Dios (Fase 3 + medallón):** una sola vez, correr `supabase/migrations/0022_extras_grupo.sql`. Después, /admin → Extras → Nuevo: "Suma algo", nombre "Nivel Dios", su precio, **Dónde se muestra: Subí de fase**, y se ofrece solo en **Fase 3**. En /admin → Recetas, cargarle 1 medallón para que descuente stock.
+- **Mejorá tus papas:** mismo lugar, con **Dónde se muestra: Mejorá tus papas** (ej.: "Papas Sayajin" a $1.500 = la diferencia). Se ofrece solo a las hamburguesas que ya traen papas: lo sabe porque la descripción dice "papas". A las que no traen (ej.: Broly) se les ofrece sumar papas sueltas. La receta del extra: lo que se agrega (ej.: el baño de cheddar).
+- **Bebida:** se elige en la hoja (ninguna marcada) y va como renglón aparte. Si el pedido no tiene bebida, "Mi pedido" la ofrece una vez; si el cliente dice "No, gracias", no vuelve a aparecer en esa visita.
+
 ## Etiquetas "Más pedido" y "Nuevo"
 
 Salen solas (`lib/etiquetas.ts`), no se cargan a mano. "Más pedido": las 3 hamburguesas o combos con más unidades en 30 días (mínimo 10; papas y bebidas no compiten). "Nuevo": productos agregados hace menos de 3 semanas (lo cargado el primer día no cuenta). Para cambiar los números, tocar las constantes al principio de ese archivo. Necesitan `0021_combos.sql` (función `productos_mas_pedidos`).

@@ -4,6 +4,7 @@ import { Flame, MessageSquarePlus, Plus, SlidersHorizontal, Sparkles } from "luc
 import Image from "next/image";
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { useCarrito } from "@/components/carrito/useCarrito";
+import { esHamburguesa } from "@/lib/armar-burger";
 import { ahorroCombo, textoIncluye } from "@/lib/combos";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import type { Etiqueta } from "@/lib/etiquetas";
@@ -13,32 +14,33 @@ import { LlamasKi } from "./LlamasKi";
 import { ModalProducto } from "./ModalProducto";
 
 interface Props {
+  /** Los productos que se muestran (la categoría elegida). */
   productos: Producto[];
+  /** Todo el menú: la hoja de cada hamburguesa ofrece otras fases, papas y bebidas. */
+  menu: Producto[];
   categorias: Categoria[];
   extras: Extra[];
   /** "Más pedido" / "Nuevo" por id de producto. */
   etiquetas?: Record<string, Etiqueta>;
-  /** Avisa qué producto se agregó al pedido (para sugerir papas o bebida). */
-  alAgregar?: (producto: Producto) => void;
 }
 
 /**
  * Grilla de tarjetas (mismo diseño que el sitio original).
- * - "Agregar al pedido": suma 1 y el dragón lleva la foto hasta "Mi pedido".
- * - Tocar la foto o "Extras y comentarios": abre la ventana con cantidad, extras y aclaraciones.
+ * - Hamburguesas: "Agregar" abre la hoja "Armá tu burger" (qué sacarle, subir de fase,
+ *   extras, papas y bebida; ver ModalProducto).
+ * - Papas, bebidas y combos: "Agregar" suma 1 directo y el dragón lleva la foto hasta "Mi pedido".
+ * - Tocar la foto abre la hoja con cualquier producto (para comentarios o extras).
  *
  * Cada tarjeta tiene tres partes: foto, datos (__info) y precio con el botón (__pie).
- * En la compu se ven una debajo de la otra, como siempre; en el celular, la foto chica
- * a la izquierda y el resto al lado (tarjeta compacta, ver estilos-marca.css).
+ * En la compu y en el celular se ven una debajo de la otra (ver estilos-marca.css).
  */
-export function GrillaProductos({ productos, categorias, extras, etiquetas = {}, alAgregar }: Props) {
+export function GrillaProductos({ productos, menu, categorias, extras, etiquetas = {} }: Props) {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
   const { agregar } = useCarrito();
 
   function agregarDirecto(producto: Producto, evento: MouseEvent<HTMLButtonElement>) {
     // Guardamos la posición del botón para que el dragón salga de ahí
     const origen = evento.currentTarget.getBoundingClientRect();
-    alAgregar?.(producto);
     agregar({
       productoId: producto.id,
       nombre: producto.nombre,
@@ -65,6 +67,7 @@ export function GrillaProductos({ productos, categorias, extras, etiquetas = {},
           const etiqueta = etiquetas[producto.id];
           const ahorro = ahorroCombo(producto);
           const conExtras = extras.some((e) => e.categorias.includes(producto.categoriaId));
+          const hamburguesa = esHamburguesa(producto);
 
           return (
             // --i: posición de la tarjeta, para que entren una tras otra
@@ -98,7 +101,8 @@ export function GrillaProductos({ productos, categorias, extras, etiquetas = {},
                 ) : (
                   <p className="producto__descripcion">{producto.descripcion}</p>
                 )}
-                {!agotado && (
+                {/* Las hamburguesas no lo necesitan: "Agregar" ya abre la hoja con todo. */}
+                {!agotado && !hamburguesa && (
                   <button
                     type="button"
                     className="producto__detalle inline-flex min-h-11 items-center gap-1.5"
@@ -120,7 +124,7 @@ export function GrillaProductos({ productos, categorias, extras, etiquetas = {},
                   className="producto__boton"
                   disabled={agotado}
                   aria-label={agotado ? undefined : "Agregar al pedido"}
-                  onClick={(evento) => agregarDirecto(producto, evento)}
+                  onClick={(evento) => (hamburguesa ? setSeleccionado(producto) : agregarDirecto(producto, evento))}
                 >
                   {agotado ? (
                     "Agotado"
@@ -143,9 +147,9 @@ export function GrillaProductos({ productos, categorias, extras, etiquetas = {},
         <ModalProducto
           key={seleccionado.id}
           producto={seleccionado}
-          extras={extras.filter((e) => e.categorias.includes(seleccionado.categoriaId))}
+          productos={menu}
+          extras={extras}
           alCerrar={() => setSeleccionado(null)}
-          alAgregar={() => alAgregar?.(seleccionado)}
         />
       )}
     </>
