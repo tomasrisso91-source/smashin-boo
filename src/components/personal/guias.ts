@@ -6,6 +6,9 @@ import {
   GraduationCap,
   Navigation,
   MonitorCog,
+  MousePointerClick,
+  Star,
+  Zap,
   Printer,
   Scissors,
   SlidersHorizontal,
@@ -115,5 +118,34 @@ export const GUIA_IMPRESORA: PasoGuia[] = [
     titulo: "Probar",
     texto:
       "En la cocina, arriba, elegí \"Rollo térmico 80 mm\" (o 58 mm). Hacé una Práctica y aceptala: tiene que salir un solo ticket, del largo justo. Si sigue saliendo papel de más, anotá la marca y el modelo de la impresora.",
+  },
+];
+
+// Imprimir sin el cartel de Chrome (opcional): un acceso directo que abre la cocina
+// con --kiosk-printing. El destino lo arma DestinoAccesoDirecto en la hoja /guia.
+export const GUIA_IMPRESION_DIRECTA: PasoGuia[] = [
+  {
+    icono: Star,
+    titulo: "Térmica predeterminada",
+    texto:
+      "Hacé antes los pasos de arriba (papel de rollo y corte al final). En Impresoras y escáneres, destildá \"Permitir que Windows administre mi impresora predeterminada\" y marcá la térmica como predeterminada: la comanda sale siempre por ahí.",
+  },
+  {
+    icono: MousePointerClick,
+    titulo: "Crear el acceso directo",
+    texto:
+      "En el escritorio: clic derecho → Nuevo → Acceso directo. En \"Ubicación\" pegá el destino de abajo (botón \"Copiar\"), tocá Siguiente y ponele de nombre \"Cocina Smashing Buu\". Si no abre, Chrome está en otra carpeta: copiá la ubicación del acceso directo de Chrome de siempre (clic derecho → Propiedades → Destino) y reemplazá la primera parte.",
+  },
+  {
+    icono: ChefHat,
+    titulo: "Entrar una vez",
+    texto:
+      "Abrí la cocina con ese acceso directo (se abre en su propia ventana) e ingresá con el usuario de la cocina. Queda guardado: las próximas veces entra directo.",
+  },
+  {
+    icono: Zap,
+    titulo: "Probar",
+    texto:
+      "Hacé una Práctica y aceptala: la comanda tiene que salir sola, sin cartel. Para imprimir en otra impresora (por ejemplo una A4), usá el Chrome de siempre: ahí el cartel sigue apareciendo.",
   },
 ];

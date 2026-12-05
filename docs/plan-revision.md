@@ -124,13 +124,13 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - En el reparto: cartel "Sin señal" y un mensaje claro si falla "Salgo" o "Entregado" (antes saltaba la página de error).
     - Semáforo visible de lejos: la tarjeta se tiñe (amarilla o rosa) y el reloj es más grande.
     - "Cancelar" quedó solo a la izquierda, separado de "Comanda" y "Volver", y los tres miden 48 px.
+  - ✅ Hecho (5/12/2026): impresión sin el cartel de Chrome con un acceso directo (`--kiosk-printing`, perfil propio y ventana de app). Pasos y destino para copiar en `/guia` (`DestinoAccesoDirecto.tsx`), junto con la configuración de la térmica en Windows.
   - ✅ Arreglado (5/12/2026): la comanda sale solo si "Aceptar" quedó guardado. Antes se imprimía aunque fallara (sin internet) o en un doble toque, y al reintentar salía otra.
   - Pendiente (el dueño eligió no hacerlo por ahora):
     - "Pagado/Sin pagar" de 44 px;
     - repartidor con botones grandes;
     - "¿Cobrado?" al tocar "Lo retiraron";
     - número de pedido y "Sin…" más grandes;
-    - Chrome con impresión sin diálogo (`--kiosk-printing`);
     - minutos del semáforo editables en /admin;
     - botones secundarios de 44 px.
   - Más adelante: una vista con solo los productos de cada estación y una pantalla de turnos para el salón.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { GUIA_COCINA, GUIA_IMPRESORA, GUIA_REPARTO } from "@/components/personal/guias";
+import { DestinoAccesoDirecto } from "@/components/personal/DestinoAccesoDirecto";
+import { GUIA_COCINA, GUIA_IMPRESION_DIRECTA, GUIA_IMPRESORA, GUIA_REPARTO } from "@/components/personal/guias";
 import { PasosGuia } from "@/components/personal/PasosGuia";
 
 // Hoja para imprimir y pegar en la cocina: los mismos pasos del botón "¿Cómo se usa?".
@@ -35,6 +36,15 @@ export default function PaginaGuia() {
           es esto.
         </p>
         <PasosGuia pasos={GUIA_IMPRESORA} />
+      </section>
+
+      <section className="flex flex-col gap-3 print:break-inside-avoid">
+        <h2 className="font-titulos text-xl font-bold">Imprimir sin el cartel de Chrome (opcional)</h2>
+        <p className="text-sm text-texto-suave">
+          Con este acceso directo la comanda sale sola apenas se acepta el pedido, sin tocar nada en el cartel de impresión.
+        </p>
+        <PasosGuia pasos={GUIA_IMPRESION_DIRECTA} />
+        <DestinoAccesoDirecto />
       </section>
     </main>
   );
