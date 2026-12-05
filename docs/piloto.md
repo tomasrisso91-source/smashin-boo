@@ -35,6 +35,7 @@ El día que entre el primer pedido de verdad, se pasa al paso B.
    - `SUPABASE_SECRET_KEY` (la secreta: solo acá y en tu `.env`)
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `WEB_PUSH_CLAVE_PUBLICA` y `WEB_PUSH_CLAVE_PRIVADA` (avisos al celular del repartidor; la privada, igual que la secreta, solo acá y en tu `.env`)
 4. **Deploy** (publicar). Tarda unos minutos. Al final Vercel muestra la dirección, por ejemplo `https://smashin-boo.vercel.app`.
 5. Volver a **Settings → Environment Variables**, agregar `NEXT_PUBLIC_URL_SITIO` con esa dirección y, en **Deployments**, tocar **Redeploy** (volver a publicar). Sin esto, la vista previa del link en WhatsApp apunta a la compu.
 6. En Supabase → **Authentication → URL Configuration** → **Redirect URLs**, agregar la dirección de Vercel (dejando también la de `localhost`). Sirve para los mails de "olvidé mi contraseña" del personal.
