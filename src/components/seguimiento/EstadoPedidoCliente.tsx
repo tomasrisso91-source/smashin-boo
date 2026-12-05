@@ -33,6 +33,8 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
 
   const pasos = pasosSeguimiento(pedido.entrega);
   const actual = indicePaso(pasos, pedido.estado);
+  // Entregado es el último paso: ya no "está pasando", así que se muestra hecho (con tilde, sin titilar).
+  const entregado = pedido.estado === "entregado";
 
   return (
     <>
@@ -57,10 +59,11 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
       ) : (
         <ol className="flex flex-col" aria-label="Estado del pedido">
           {pasos.map((paso, i) => {
-            const hecho = i < actual;
-            const ahora = i === actual;
+            const final = entregado && i === actual;
+            const hecho = i < actual || final;
+            const ahora = i === actual && !entregado;
             return (
-              <li key={paso.estado} className="flex gap-4" aria-current={ahora ? "step" : undefined}>
+              <li key={paso.estado} className="flex gap-4" aria-current={ahora || final ? "step" : undefined}>
                 {/* Punto y línea que lo une con el siguiente */}
                 <div className="flex flex-col items-center">
                   <span
@@ -77,10 +80,10 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
                   {i < pasos.length - 1 && <span className={`w-0.5 flex-1 ${hecho ? "bg-ki" : "bg-white/15"}`} />}
                 </div>
                 <div className="pb-6">
-                  <p className={`font-titulos font-bold ${ahora ? "text-ki" : hecho ? "" : "text-texto-suave"}`}>
+                  <p className={`font-titulos font-bold ${ahora || final ? "text-ki" : hecho ? "" : "text-texto-suave"}`}>
                     {paso.titulo}
                   </p>
-                  {ahora && <p className="text-sm">{paso.detalle}</p>}
+                  {(ahora || final) && <p className="text-sm">{paso.detalle}</p>}
                 </div>
               </li>
             );
