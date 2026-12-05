@@ -543,6 +543,7 @@ body {
 
 .carrito-item__info {
     flex: 1;
+    min-width: 0; /* un nombre largo se corta en renglones en vez de ensanchar la fila */
 }
 
 .carrito-item__titulo {
@@ -558,10 +559,14 @@ body {
     font-size: 0.9rem;
 }
 
+/* Precio arriba y tacho abajo: lado a lado no entraban en un celular de 390 px
+   (la lista se ensanchaba y el tacho quedaba cortado). */
 .carrito-item__derecha {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
 }
 
 .carrito-item__derecha strong {
