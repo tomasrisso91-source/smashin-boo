@@ -8,7 +8,6 @@ import type { Etiqueta } from "@/lib/etiquetas";
 import { productosASugerir } from "@/lib/sugerencias";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
-import { BotonSonido } from "./BotonSonido";
 import { LlamasKi } from "./LlamasKi";
 import { SugerenciaAcompanamiento } from "./SugerenciaAcompanamiento";
 
@@ -74,8 +73,8 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
           </a>
 
           <nav className="nav" aria-label="Menú">
-            {/* En el celular las categorías van en una tira que se desliza de costado
-                (un solo renglón); en la compu se ven todas, como siempre. */}
+            {/* En el celular las categorías van en su propia fila, que se desliza de costado;
+                en la compu se ven todas, como siempre. El botón de sonido está en el pie. */}
             <div className="nav__categorias">
               <BotonFiltro activo={filtro === "todos"} alElegir={() => elegir("todos")}>
                 Menú
@@ -91,7 +90,6 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
                 </BotonFiltro>
               ))}
             </div>
-            <BotonSonido />
             <BotonCarrito />
           </nav>
         </div>

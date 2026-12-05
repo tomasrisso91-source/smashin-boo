@@ -82,7 +82,7 @@ export function GrillaProductos({ productos, categorias, extras, etiquetas = {},
                   src={producto.imagen}
                   alt=""
                   fill
-                  sizes="(min-width: 1200px) 280px, (min-width: 601px) 45vw, 112px"
+                  sizes="(min-width: 1200px) 280px, (min-width: 601px) 45vw, 100vw"
                   className="producto__imagen"
                 />
                 {etiqueta && !agotado && <EtiquetaProducto etiqueta={etiqueta} />}

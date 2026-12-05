@@ -12,7 +12,8 @@ import {
 } from "@/lib/sonidos";
 
 /**
- * Botón del parlante en el menú: prende o apaga los efectos de sonido.
+ * Botón del parlante, en el pie de la tienda: prende o apaga los efectos de sonido.
+ * (Estaba en el encabezado; el dueño prefirió sacarlo de ahí para no recargarlo.)
  * La elección queda guardada en el navegador (ver lib/sonidos.ts).
  */
 export function BotonSonido() {
@@ -38,10 +39,10 @@ export function BotonSonido() {
       onClick={alternar}
       aria-pressed={!prendido}
       aria-label={prendido ? "Silenciar sonidos" : "Activar sonidos"}
-      title={prendido ? "Silenciar sonidos" : "Activar sonidos"}
-      className="nav__enlace nav__sonido inline-flex items-center"
+      className="inline-flex items-center gap-1.5 hover:text-texto"
     >
-      {prendido ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+      {prendido ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
+      {prendido ? "Sonidos prendidos" : "Sonidos apagados"}
     </button>
   );
 }

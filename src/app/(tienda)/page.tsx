@@ -1,5 +1,6 @@
 import { Camera, Clock, MapPin, MessageCircle } from "lucide-react";
 import Image from "next/image";
+import { BotonSonido } from "@/components/menu/BotonSonido";
 import { EstadoLocal } from "@/components/menu/EstadoLocal";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
 import { obtenerConfiguracion } from "@/lib/configuracion-db";
@@ -57,6 +58,7 @@ export default async function PaginaMenu() {
           <a href="https://www.instagram.com/smashingbuu_/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5">
             <Camera size={15} /> @smashingbuu_
           </a>
+          <BotonSonido />
         </div>
         <p>© 2026 Smashing Buu — Smash Burgers</p>
       </footer>
