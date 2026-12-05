@@ -49,3 +49,6 @@ next-env.d.ts
 
 # piezas de marca generadas con la skill marca-smashing-buu (imágenes, no código)
 /piezas/
+
+# dibujos originales de los stickers que trajo el dueño (los que usa el sistema están en public/stickers/)
+/Dragon_Ball_100_Stickers_Termicos_80mm/

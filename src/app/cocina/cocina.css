@@ -179,10 +179,12 @@
   border-radius: 4mm;
 }
 
+/* Dibujo del personaje: cuadrado y lo más grande posible sin pasarse del ancho del papel
+   (los PNG están hechos para 70 mm a la resolución de la térmica). */
 .sticker__dibujo {
   display: block;
-  width: calc(22mm * var(--comanda-escala, 1));
-  height: calc(22mm * var(--comanda-escala, 1));
+  width: min(100%, 70mm);
+  aspect-ratio: 1;
   margin: 0 auto 2mm;
 }
 
@@ -197,6 +199,10 @@
 
 .sticker__personaje--largo {
   font-size: 1.75em;
+}
+
+.sticker__personaje--muy-largo {
+  font-size: 1.45em;
 }
 
 .sticker__frase {

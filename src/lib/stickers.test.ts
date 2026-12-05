@@ -1,12 +1,20 @@
 // Pruebas de los stickers sorpresa. Se corren con: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { elegirSticker, LARGO_MAXIMO_FRASE, STICKERS } from "@/lib/stickers";
+import { existsSync } from "node:fs";
+import { elegirSticker, LARGO_MAXIMO_FRASE, rutaImagenSticker, STICKERS } from "@/lib/stickers";
 
-test("hay por lo menos 30 personajes y ninguno repetido", () => {
-  assert.ok(STICKERS.length >= 30, `hay ${STICKERS.length}`);
-  const nombres = new Set(STICKERS.map((s) => s.personaje));
-  assert.equal(nombres.size, STICKERS.length);
+test("están los 100 personajes, sin nombres ni dibujos repetidos", () => {
+  assert.equal(STICKERS.length, 100);
+  assert.equal(new Set(STICKERS.map((s) => s.personaje)).size, STICKERS.length);
+  assert.equal(new Set(STICKERS.map((s) => s.imagen)).size, STICKERS.length);
+});
+
+test("cada sticker tiene su dibujo en public/stickers/", () => {
+  for (const s of STICKERS) {
+    const archivo = `public${rutaImagenSticker(s)}`;
+    assert.ok(existsSync(archivo), `${s.personaje}: falta ${archivo}`);
+  }
 });
 
 test("todas las frases entran en el papel", () => {

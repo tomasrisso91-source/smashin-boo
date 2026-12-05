@@ -418,9 +418,14 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
       setStickerAImprimir(null);
     };
     window.addEventListener("afterprint", terminar, { once: true });
+    let cancelado = false;
 
-    const espera = window.setTimeout(() => {
+    const espera = window.setTimeout(async () => {
       const comanda = document.querySelector<HTMLElement>(".comanda-impresion");
+      // Si tiene imágenes (el dibujo del sticker), esperar a que carguen: si no, saldría en blanco.
+      const imagenes = Array.from(comanda?.querySelectorAll("img") ?? []);
+      await Promise.all(imagenes.map((img) => img.decode().catch(() => undefined)));
+      if (cancelado) return;
       const altoMm = comanda ? (comanda.offsetHeight * 25.4) / 96 : 150; // 96 px = 1 pulgada = 25,4 mm
       estiloPagina.textContent = `@page { size: ${tamanoPagina(formato, altoMm)}; margin: 0; }`;
       document.head.appendChild(estiloPagina);
@@ -428,6 +433,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     }, 50);
 
     return () => {
+      cancelado = true;
       window.clearTimeout(espera);
       window.removeEventListener("afterprint", terminar);
       estiloPagina.remove();

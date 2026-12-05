@@ -173,4 +173,5 @@ el dueño decide qué arreglar; recién ahí se cambia código.
 - [x] **15. Skill de marca propia** (`skill-creator`): colores, Orbitron y Rajdhani, llamas, dragón y tono con el cliente, para folletos, posteos y presentaciones.
   - ✅ Hecho (4/12/2026): skill `.claude/skills/marca-smashing-buu/` (colores, fuentes, logo, llamas de ki por fase, dragón, tono con el cliente, medidas de Instagram, impresos, presentaciones y stickers térmicos; scripts para pasar a PNG/PDF y a blanco y negro de térmica; aura de ki reutilizable). Probada con un posteo, una tira de stickers y un texto. Las piezas se guardan en `piezas/` (no se sube a Git).
   - ✅ Botón "Sticker sorpresa" en la cocina: 36 personajes con nombre, frase propia y dibujo propio, al azar sin repetir los últimos 10 (`lib/stickers.ts`, con prueba). Sin arte del animé (derechos de autor).
+  - ✅ Hecho (5/12/2026): los stickers ahora llevan el dibujo de cada personaje (100 PNG del dueño en `public/stickers/`) y una frase marketinera propia para cada uno.
   - Pendiente del dueño: probar el sticker en la impresora térmica; si tiene el logo en vector, pasarlo para que salga prolijo en blanco y negro.
