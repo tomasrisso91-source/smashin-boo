@@ -189,8 +189,25 @@ export function unidadesTotales(pedido: PedidoCocina): number {
 }
 
 /** Link para abrir la dirección en Google Maps (o la app de mapas del celular). */
-export function linkMapa(direccion: string, localidad: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${direccion}, ${localidad}`)}`;
+/** Texto que se le pasa a Google Maps para encontrar la casa: "San Martín 123, Carmen de Areco". */
+function destinoMapa(direccion: string, localidad: string): string {
+  return encodeURIComponent(`${direccion.trim()}, ${localidad}`);
+}
+
+/**
+ * Mapa para mostrar DENTRO de la app del repartidor (en un iframe, sin salir de la pantalla).
+ * Es el mapa "embebido" común de Google: no necesita clave ni cuenta.
+ */
+export function linkMapaEmbebido(direccion: string, localidad: string): string {
+  return `https://maps.google.com/maps?q=${destinoMapa(direccion, localidad)}&z=16&output=embed`;
+}
+
+/**
+ * Abre Google Maps con el recorrido hasta la casa (el GPS que va guiando).
+ * En el celular abre la app de Google Maps si está instalada.
+ */
+export function linkComoLlegar(direccion: string, localidad: string): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${destinoMapa(direccion, localidad)}`;
 }
 
 // ---------- lectura de la base de datos ----------

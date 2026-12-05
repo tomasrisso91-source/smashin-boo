@@ -1,7 +1,16 @@
 // Pruebas del recorrido de un pedido en la cocina. Se corren con: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { estadoAnterior, preguntarCobro, siguienteEstado, vuelto, type EstadoPedido, type PedidoCocina } from "@/lib/pedidos-cocina";
+import {
+  estadoAnterior,
+  linkComoLlegar,
+  linkMapaEmbebido,
+  preguntarCobro,
+  siguienteEstado,
+  vuelto,
+  type EstadoPedido,
+  type PedidoCocina,
+} from "@/lib/pedidos-cocina";
 
 /** Un pedido con lo mínimo que usan estas funciones. */
 function pedido(cambios: Partial<PedidoCocina>): PedidoCocina {
@@ -52,4 +61,17 @@ test("\"¿Lo cobraste?\": solo al entregar un pedido sin pagar que no es prácti
   // Antes de entregar no se pregunta (ej.: "Salió el delivery" o "Está listo").
   assert.equal(preguntarCobro(pedido({ entrega: "delivery", estado: "listo", pagado: false })), false);
   assert.equal(preguntarCobro(pedido({ entrega: "take-away", estado: "en_preparacion", pagado: false })), false);
+});
+
+test("links del mapa del repartidor", () => {
+  // Dentro de la app: mapa embebido, con la dirección y la localidad (los espacios y tildes se codifican).
+  assert.equal(
+    linkMapaEmbebido(" San Martín 123 ", "Carmen de Areco"),
+    "https://maps.google.com/maps?q=San%20Mart%C3%ADn%20123%2C%20Carmen%20de%20Areco&z=16&output=embed",
+  );
+  // Botón "Cómo llegar": recorrido de Google Maps hasta la casa.
+  assert.equal(
+    linkComoLlegar("Mitre 45 & Belgrano", "Carmen de Areco"),
+    "https://www.google.com/maps/dir/?api=1&destination=Mitre%2045%20%26%20Belgrano%2C%20Carmen%20de%20Areco",
+  );
 });

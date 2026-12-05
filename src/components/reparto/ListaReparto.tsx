@@ -9,6 +9,7 @@ import {
   CircleHelp,
   GraduationCap,
   LogOut,
+  Map as IconoMapa,
   MapPin,
   MessageSquareText,
   Navigation,
@@ -30,7 +31,8 @@ import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
 import {
-  linkMapa,
+  linkComoLlegar,
+  linkMapaEmbebido,
   NOMBRE_ESTADO,
   NOMBRE_PAGO,
   unidadesTotales,
@@ -40,7 +42,8 @@ import {
 import { PATRON_VIBRACION, pedidosNuevos } from "@/lib/reparto/avisos";
 import type { DatosReparto } from "@/lib/reparto/datos";
 
-// Pedidos asignados al repartidor. Se actualiza solo cada 20 segundos.
+// Pedidos asignados al repartidor. Se actualiza al instante cuando llega la notificación
+// push de un pedido asignado (si están activadas) y, por las dudas, cada 20 segundos.
 // Cuando la cocina le asigna uno nuevo, suena (el mismo "ding" de la cocina) y vibra.
 // Los navegadores no dejan sonar hasta que la persona toca la pantalla: se activa con
 // el primer toque o con el botón "Activar aviso". Con el celular bloqueado la página no
@@ -94,7 +97,13 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
     document.addEventListener("visibilitychange", alVolver);
     // Al volver la señal, actualiza enseguida.
     window.addEventListener("online", actualizar);
+    // Llegó una notificación push (public/sw-reparto.js avisa): actualiza ya, así suena enseguida.
+    const alAvisoPush = (evento: MessageEvent) => {
+      if (evento.data?.tipo === "pedido-nuevo") actualizar();
+    };
+    navigator.serviceWorker?.addEventListener("message", alAvisoPush);
     return () => {
+      navigator.serviceWorker?.removeEventListener("message", alAvisoPush);
       window.clearInterval(intervalo);
       document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener("online", actualizar);
@@ -192,6 +201,8 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
 function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
   const [enviando, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  /** Mapa abierto dentro de la tarjeta (no sale de la app). */
+  const [verMapa, setVerMapa] = useState(false);
   const cambio = vuelto(pedido);
   const aCobrar = !pedido.pagado;
 
@@ -287,18 +298,40 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <a
-          href={linkMapa(pedido.direccion ?? "", LOCAL.localidad)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="boton boton-borde min-h-12"
+        <button
+          type="button"
+          onClick={() => setVerMapa((v) => !v)}
+          aria-expanded={verMapa}
+          className={`boton min-h-12 ${verMapa ? "boton-principal" : "boton-borde"}`}
         >
-          <Navigation size={18} /> Mapa
-        </a>
+          <IconoMapa size={18} /> {verMapa ? "Ocultar mapa" : "Mapa"}
+        </button>
         <a href={`tel:${pedido.clienteTelefono}`} className="boton boton-borde min-h-12">
           <Phone size={18} /> Llamar
         </a>
       </div>
+
+      {/* Mapa dentro de la app. "Cómo llegar" abre el GPS de Google Maps (ahí sí sale de la app,
+          porque la guía paso a paso solo la da la app de Google). */}
+      {verMapa && (
+        <div className="flex flex-col gap-2">
+          <iframe
+            src={linkMapaEmbebido(pedido.direccion ?? "", LOCAL.localidad)}
+            title={`Mapa: ${pedido.direccion ?? ""}`}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="h-64 w-full rounded-lg border border-white/10 bg-white/5"
+          />
+          <a
+            href={linkComoLlegar(pedido.direccion ?? "", LOCAL.localidad)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="boton boton-borde min-h-12"
+          >
+            <Navigation size={18} /> Cómo llegar (GPS)
+          </a>
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="text-rosa">
