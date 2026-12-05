@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GUIA_COCINA, GUIA_REPARTO } from "@/components/personal/guias";
+import { GUIA_COCINA, GUIA_IMPRESORA, GUIA_REPARTO } from "@/components/personal/guias";
 import { PasosGuia } from "@/components/personal/PasosGuia";
 
 // Hoja para imprimir y pegar en la cocina: los mismos pasos del botón "¿Cómo se usa?".
@@ -26,6 +26,15 @@ export default function PaginaGuia() {
       <section className="flex flex-col gap-3 print:break-inside-avoid">
         <h2 className="font-titulos text-xl font-bold">Reparto (celular)</h2>
         <PasosGuia pasos={GUIA_REPARTO} />
+      </section>
+
+      <section className="flex flex-col gap-3 print:break-before-page">
+        <h2 className="font-titulos text-xl font-bold">Configurar la impresora térmica (una sola vez)</h2>
+        <p className="text-sm text-texto-suave">
+          En la compu de la cocina. Si el ticket sale bien pero después tira papel en blanco (como si fuera una hoja A4),
+          es esto.
+        </p>
+        <PasosGuia pasos={GUIA_IMPRESORA} />
       </section>
     </main>
   );

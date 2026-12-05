@@ -5,7 +5,10 @@ import {
   CircleCheck,
   GraduationCap,
   Navigation,
+  MonitorCog,
   Printer,
+  Scissors,
+  SlidersHorizontal,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -76,5 +79,41 @@ export const GUIA_REPARTO: PasoGuia[] = [
     titulo: "Practicar",
     texto:
       "Pedile a la cocina un pedido de práctica de delivery: te aparece marcado PRÁCTICA. No se lleva ni se cobra, y no suma al efectivo a rendir.",
+  },
+];
+
+// Configurar la impresora térmica en la compu de la cocina (una sola vez).
+// Chrome en Windows solo usa los tamaños de papel que ofrece el controlador de la
+// impresora: si está en A4, el ticket sale bien pero tira el resto de una hoja en blanco.
+export const GUIA_IMPRESORA: PasoGuia[] = [
+  {
+    icono: MonitorCog,
+    titulo: "Papel en Windows",
+    texto:
+      "Inicio → Configuración → Bluetooth y dispositivos → Impresoras y escáneres → la térmica → Preferencias de impresión. En Papel elegí el de rollo (\"80mm x 3276mm\", \"Roll Paper 80 x 297 mm\" o parecido; si hay varios, el más largo).",
+  },
+  {
+    icono: Scissors,
+    titulo: "Corte al final",
+    texto:
+      "En las mismas preferencias, si hay una opción de corte (\"Paper cut\", \"Cortar\"), ponela en \"al final del documento\": así corta apenas termina el ticket. Aceptá y marcala como impresora predeterminada.",
+  },
+  {
+    icono: Printer,
+    titulo: "Chrome, la primera vez",
+    texto:
+      "Imprimí una comanda (sirve una Práctica). En el cartel elegí la térmica y abrí \"Más opciones\": Tamaño del papel, el mismo rollo; Márgenes, Ninguno.",
+  },
+  {
+    icono: SlidersHorizontal,
+    titulo: "Escala y detalles",
+    texto:
+      "Escala: Predeterminada. Destildá \"Encabezados y pies de página\" y tildá \"Gráficos de fondo\" (el número del pedido sale en negro). Chrome lo recuerda para la próxima.",
+  },
+  {
+    icono: GraduationCap,
+    titulo: "Probar",
+    texto:
+      "En la cocina, arriba, elegí \"Rollo térmico 80 mm\" (o 58 mm). Hacé una Práctica y aceptala: tiene que salir un solo ticket, del largo justo. Si sigue saliendo papel de más, anotá la marca y el modelo de la impresora.",
   },
 ];
