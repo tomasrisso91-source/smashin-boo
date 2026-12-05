@@ -15,7 +15,7 @@ La parte de **fotografía** (secciones 3 a 5) es para la sesión de fotos; la pa
 * Se aceptan JPG, PNG o WebP de cualquier tamaño (la del celular directo está bien).
 * Se guarda en **Supabase Storage**, bucket **`productos`** (público para leer; solo el admin sube), con el nombre `{id-del-producto}-{fecha}.webp`. La dirección queda en `productos.imagen`.
 * Debajo del formulario aparece **"Así se ve en la tienda"**: la foto en los tres marcos reales, con avisos si es chica (menos de 1000 px), si está vertical (salvo bebidas) o si una bebida tiene fondo.
-* Las fotos del sitio original están en `public/img/` (800×600 px); se van reemplazando al subir las nuevas. A las 6 bebidas ya se les sacó el fondo (con rembg, un programa gratuito, modelo `isnet-general-use`).
+* Las fotos del sitio original están en `public/img/` (800×600 px); se van reemplazando al subir las nuevas. Las 6 bebidas ya tienen fotos de estudio sin fondo (1200 px de alto, WebP). Si alguna vez hay que sacarle el fondo a una foto desde la compu, se puede usar rembg (programa gratuito, modelo `isnet-general-use`).
 * Si se reemplaza un archivo de `public/img/` con el mismo nombre y en el sitio de prueba sigue viéndose la foto vieja, borrar `.next/dev/cache/images` (la caché de fotos de Next). En Vercel no hace falta: cada publicación arranca sin caché.
 * No cambiar el nombre del bucket ni la forma de los nombres de archivo: las fotos ya cargadas dejarían de verse.
 
