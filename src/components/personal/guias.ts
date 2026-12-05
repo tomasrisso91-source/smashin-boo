@@ -1,6 +1,6 @@
 import {
   BellRing,
-  Bike,
+  Motorbike,
   ChefHat,
   CircleCheck,
   GraduationCap,
@@ -47,7 +47,7 @@ export const GUIA_COCINA: PasoGuia[] = [
       "Tachá cada producto cuando está hecho (se ve en todas las tablets). Cuando está todo, tocá \"Está listo\". Si la tarjeta se pone amarilla, se está atrasando; rosa, ya está atrasado.",
   },
   {
-    icono: Bike,
+    icono: Motorbike,
     titulo: "Entregarlo",
     texto:
       "Delivery: elegí el repartidor y tocá \"Salió el delivery\". Retiro: cuando lo buscan, tocá \"Lo retiraron\"; si figura sin pagar, te pregunta si lo cobraste (\"Sí, lo cobré\" lo marca pagado).",
@@ -71,7 +71,7 @@ export const GUIA_REPARTO: PasoGuia[] = [
     icono: BellRing,
     titulo: "Aviso de pedido nuevo",
     texto:
-      "Tocá la pantalla una vez al abrir: cuando la cocina te asigna un pedido, suena y vibra. Con el celular bloqueado no suena: dejalo con la pantalla prendida mientras esperás.",
+      "Tocá \"Activar notificaciones\" una sola vez: cuando la cocina te asigna un pedido te llega un aviso, aunque tengas el celular bloqueado. Con la app abierta, además suena y vibra.",
   },
   {
     icono: Navigation,
@@ -80,7 +80,7 @@ export const GUIA_REPARTO: PasoGuia[] = [
       "Aparecen solos cuando la cocina te los asigna (la pantalla se actualiza sola). \"Mapa\" abre la dirección y \"Llamar\" llama al cliente.",
   },
   {
-    icono: Bike,
+    icono: Motorbike,
     titulo: "Salir",
     texto: "Cuando te vas con el pedido, tocá \"Salgo con el pedido\": el cliente ve que va en camino.",
   },

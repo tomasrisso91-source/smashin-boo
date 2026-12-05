@@ -160,7 +160,11 @@ El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 númer
 
 **Ícono en el celular del repartidor** (una sola vez): con `tu-sitio/reparto` abierto, en Chrome menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**); en iPhone, Safari → Compartir → **Agregar a inicio**. Queda un ícono amarillo **"Reparto"** que abre sus pedidos directo, sin barra del navegador (es otro ícono que el de la tienda).
 
-**Aviso de pedido nuevo:** cuando la cocina le asigna un pedido, el celular suena (el mismo "ding" de la cocina) y vibra. Hace falta tocar la pantalla una vez al abrir (los navegadores no dejan sonar antes) y tener la pantalla prendida: con el celular bloqueado no suena.
+**Aviso de pedido nuevo:** cuando la cocina le asigna un pedido al repartidor, le llega una **notificación al celular**, como un WhatsApp, aunque lo tenga bloqueado o la app cerrada. Tocándola se abren sus pedidos. Para eso, en `/reparto` toca **Activar notificaciones** una sola vez y acepta el permiso; con **Probar** se manda una de prueba.
+- **iPhone:** solo funciona si primero agregó el ícono a la pantalla de inicio y abre la app desde ahí (iOS 16.4 o más nuevo).
+- **Si dice "bloqueadas":** alguna vez tocó "No permitir". Se arregla en los ajustes del navegador o del celular (la pantalla le dice dónde).
+- Con la app abierta, además suena (el mismo "ding" de la cocina) y vibra; para eso hay que tocar la pantalla una vez al abrir.
+- Si el repartidor se da de baja, no le llegan más.
 
 ## Instalar las apps en el celular, la tablet o la compu
 

@@ -86,6 +86,8 @@ No es asesoramiento legal: es la lista de cosas para preguntar.
   - `NEXT_PUBLIC_SUPABASE_URL`
   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
   - `NEXT_PUBLIC_URL_SITIO`: la dirección real, por ejemplo `https://smashingbuu.com.ar`. **Si falta, la vista previa del link en WhatsApp apunta a localhost.**
+  - `WEB_PUSH_CLAVE_PUBLICA` y `WEB_PUSH_CLAVE_PRIVADA` (notificaciones a los repartidores; la privada es secreta). Copiá las mismas de tu `.env`: si se cambian, cada repartidor tiene que volver a tocar "Activar notificaciones".
+  - `WEB_PUSH_CONTACTO`: `mailto:` + tu email (Google y Apple lo piden para mandar notificaciones). Sin esto, en iPhone pueden no llegar.
 - [ ] Conectar el dominio (si ya lo compraste).
 - [ ] Encender la copia de seguridad elegida en 1.2 y comprobar que la primera copia se hizo.
 - [ ] Encender el aviso de errores elegido en 1.3.

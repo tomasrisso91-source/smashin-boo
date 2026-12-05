@@ -4,7 +4,7 @@ import {
   AlarmClock,
   Banknote,
   BellRing,
-  Bike,
+  Motorbike,
   CircleCheck,
   CircleHelp,
   GraduationCap,
@@ -24,6 +24,7 @@ import { useEnLinea } from "@/components/ui/useEnLinea";
 import { GUIA_REPARTO } from "@/components/personal/guias";
 import { PasosGuia } from "@/components/personal/PasosGuia";
 import { useValorGuardado } from "@/components/personal/useValorGuardado";
+import { NotificacionesReparto } from "./NotificacionesReparto";
 import { LOCAL } from "@/data/local";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import { formatearPrecio } from "@/lib/formato";
@@ -42,8 +43,8 @@ import type { DatosReparto } from "@/lib/reparto/datos";
 // Pedidos asignados al repartidor. Se actualiza solo cada 20 segundos.
 // Cuando la cocina le asigna uno nuevo, suena (el mismo "ding" de la cocina) y vibra.
 // Los navegadores no dejan sonar hasta que la persona toca la pantalla: se activa con
-// el primer toque o con el botón "Activar aviso". Con el celular bloqueado no suena
-// (el navegador frena la página); para eso harían falta notificaciones push.
+// el primer toque o con el botón "Activar aviso". Con el celular bloqueado la página no
+// suena (el navegador la frena): para eso están las notificaciones push (NotificacionesReparto).
 
 const SEGUNDOS_ACTUALIZAR = 20;
 
@@ -158,6 +159,8 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
           </p>
         </div>
       )}
+
+      <NotificacionesReparto />
 
       {!avisoActivo && (
         <button
@@ -310,7 +313,7 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
           onClick={() => hacer("salir")}
           className="boton boton-principal min-h-13 rounded-xl font-titulos text-base"
         >
-          {!enviando && <Bike size={20} />}
+          {!enviando && <Motorbike size={20} />}
           {enviando ? "Guardando…" : "Salgo con el pedido"}
         </button>
       )}

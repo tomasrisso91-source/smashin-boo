@@ -178,6 +178,7 @@ En el celular, el encabezado se esconde al bajar y aparece al subir (y cuando sa
 - [x] Bloqueo contra los que prueban PIN al azar (5 fallidos en 15 min, o 20 en total por hora), sin bloquear a los celulares de confianza
 - [x] Asignar repartidor a cada pedido delivery desde la cocina
 - [x] Vista celular `/reparto`: sus pedidos, mapa, llamar, "Salgo" y "Entregado", efectivo a rendir
+- [x] Apps instalables "Reparto" y "Cocina" (ícono propio en el celular o la compu) y notificación push al repartidor cuando le asignan un pedido (`0026_notificaciones_push.sql`, librería `web-push`, gratis). Probado en Chrome de la compu (5/12/2026); falta probarlo en el celular de un repartidor.
 - [x] Probado el recorrido completo (cocina → repartidor → entregado)
 - [x] Envío: gratis en todo el pueblo (si cambia, se ajusta en `/admin` → Local → Costo de envío)
 

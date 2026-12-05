@@ -3,7 +3,7 @@
 import {
   Ban,
   BellRing,
-  Bike,
+  Motorbike,
   ChefHat,
   CircleHelp,
   Eraser,
@@ -59,6 +59,7 @@ import {
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ICONO_ESTACION } from "@/components/ui/iconos";
 import { ComandaImpresion } from "./ComandaImpresion";
+import { avisarRepartidorAsignado } from "@/app/cocina/acciones-push";
 import { StickerImpresion } from "./StickerImpresion";
 import { elegirSticker, type Sticker } from "@/lib/stickers";
 import { GestionRepartidores } from "./GestionRepartidores";
@@ -472,6 +473,12 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
         ? null
         : `No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`,
     );
+    if (guardado && cambios.repartidorId) {
+      // Notificación al celular del repartidor. No se espera: si tarda o falla, la cocina sigue.
+      void supabaseNavegador()
+        .auth.getSession()
+        .then(({ data: sesion }) => avisarRepartidorAsignado(sesion.session?.access_token, pedido.id));
+    }
     if (guardado && cambios.motivoCancelacion !== undefined) {
       // El motivo va aparte: si falla (ej.: falta el SQL de métricas), la cancelación igual queda hecha.
       await supabaseNavegador()
@@ -647,7 +654,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
               aria-expanded={verRepartidores}
               className="boton boton-borde"
             >
-              <Bike size={18} /> Repartidores
+              <Motorbike size={18} /> Repartidores
             </button>
           )}
           {esEncargado && (

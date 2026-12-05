@@ -6,6 +6,8 @@
 
 import { refresh } from "next/cache";
 import { ipDeLaConexion } from "@/lib/conexion";
+import { leerSuscripcion } from "@/lib/push";
+import { avisarPrueba, clavePublicaPush } from "@/lib/push-envio";
 import { esPinValido, LARGO_PIN } from "@/lib/reparto/pin";
 import {
   cerrarSesion,
@@ -102,4 +104,51 @@ export async function avanzarPedido(pedidoEntrada: unknown, accion: Accion): Pro
 
   refresh();
   return { ok: true };
+}
+
+// ---------- Notificaciones push (ver 0026_notificaciones_push.sql) ----------
+
+/** Clave pública para que el celular active las notificaciones. null = el servidor no tiene las claves. */
+export async function clavePushReparto(): Promise<string | null> {
+  if (!(await repartidorActual())) return null;
+  return clavePublicaPush();
+}
+
+/** Guarda el celular del repartidor para mandarle notificaciones. */
+export async function guardarSuscripcionPush(valor: unknown): Promise<Resultado> {
+  const repartidor = await repartidorActual();
+  if (!repartidor) return { ok: false, mensaje: "Se cerró la sesión. Ingresá de nuevo con tu PIN." };
+  const suscripcion = leerSuscripcion(valor);
+  if (!suscripcion) return { ok: false, mensaje: "El celular no mandó datos válidos." };
+
+  // upsert: si ese celular ya estaba (de este u otro repartidor), queda a nombre del que entró ahora.
+  const { error } = await supabaseAdmin().from("push_suscripciones").upsert({
+    endpoint: suscripcion.endpoint,
+    repartidor_id: repartidor.id,
+    p256dh: suscripcion.keys.p256dh,
+    auth: suscripcion.keys.auth,
+  });
+  if (error) return { ok: false, mensaje: "No se pudo guardar. ¿Ya se corrió 0026_notificaciones_push.sql?" };
+  return { ok: true };
+}
+
+/** Deja de mandarle notificaciones a este celular. */
+export async function borrarSuscripcionPush(endpoint: unknown): Promise<Resultado> {
+  const repartidor = await repartidorActual();
+  if (!repartidor) return { ok: false, mensaje: "Se cerró la sesión. Ingresá de nuevo con tu PIN." };
+  if (typeof endpoint !== "string" || endpoint.length > 1000) return { ok: false, mensaje: "Datos inválidos." };
+  await supabaseAdmin()
+    .from("push_suscripciones")
+    .delete()
+    .eq("endpoint", endpoint)
+    .eq("repartidor_id", repartidor.id);
+  return { ok: true };
+}
+
+/** Manda una notificación de prueba a los celulares del repartidor. */
+export async function probarPush(): Promise<Resultado> {
+  const repartidor = await repartidorActual();
+  if (!repartidor) return { ok: false, mensaje: "Se cerró la sesión. Ingresá de nuevo con tu PIN." };
+  const llegaron = await avisarPrueba(repartidor.id);
+  return llegaron > 0 ? { ok: true } : { ok: false, mensaje: "No se pudo mandar. Desactivá y volvé a activar las notificaciones." };
 }
