@@ -1,7 +1,8 @@
 "use client";
 
-import { Bike, KeyRound, UserCheck, UserPlus, UserX, X } from "lucide-react";
+import { Bike, KeyRound, UserCheck, UserPlus, UserX } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
+import { VentanaModal } from "@/components/ui/VentanaModal";
 import { soloNumeros } from "@/lib/checkout";
 import type { RepartidorCocina } from "@/lib/pedidos-cocina";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
@@ -69,15 +70,14 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
   }
 
   return (
-    <section className="panel mx-4 mt-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-titulos font-bold">
+    <VentanaModal
+      alCerrar={onCerrar}
+      titulo={
+        <>
           <Bike size={20} className="text-ki" /> Repartidores
-        </h2>
-        <button type="button" onClick={onCerrar} className="boton boton-fantasma boton-icono" aria-label="Cerrar">
-          <X size={20} />
-        </button>
-      </div>
+        </>
+      }
+    >
 
       {pinNuevo && (
         <p className="mt-3 rounded-lg border-2 border-ki bg-ki/10 px-4 py-3">
@@ -95,7 +95,7 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
         </p>
       )}
 
-      <ul className="mt-3 divide-y divide-ki/10">
+      <ul className="mt-3 divide-y divide-ki/10 first:mt-0">
         {repartidores.length === 0 && <li className="py-2 text-texto-suave">Todavía no hay repartidores.</li>}
         {repartidores.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
@@ -154,6 +154,6 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
           <UserPlus size={18} /> Agregar repartidor
         </button>
       </form>
-    </section>
+    </VentanaModal>
   );
 }

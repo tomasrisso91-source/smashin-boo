@@ -1,8 +1,9 @@
 "use client";
 
-import { Ban, Check, PackageX, X } from "lucide-react";
+import { Ban, Check, PackageX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
+import { VentanaModal } from "@/components/ui/VentanaModal";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 // Panel "Agotados" de la cocina: un toque marca un producto o un extra como agotado
@@ -130,16 +131,16 @@ export function PanelAgotados({ onCerrar }: { onCerrar: () => void }) {
   const agotados = (opciones ?? []).filter((o) => !o.disponible || o.sinStock).length;
 
   return (
-    <section className="panel mx-4 mt-4 border-rosa/40 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-titulos font-bold">
+    <VentanaModal
+      tamano="ancho"
+      alCerrar={onCerrar}
+      titulo={
+        <>
           <Ban size={20} className="text-rosa" /> Agotados{agotados > 0 ? <span className="text-rosa"> ({agotados})</span> : null}
-        </h2>
-        <button type="button" onClick={onCerrar} className="boton boton-fantasma boton-icono" aria-label="Cerrar">
-          <X size={20} />
-        </button>
-      </div>
-      <p className="mt-1 text-sm text-texto-suave">
+        </>
+      }
+    >
+      <p className="text-sm text-texto-suave">
         Tocá un producto para dejar de venderlo. Tocalo de nuevo cuando vuelva a haber.
       </p>
 
@@ -189,6 +190,6 @@ export function PanelAgotados({ onCerrar }: { onCerrar: () => void }) {
           </ul>
         </div>
       ))}
-    </section>
+    </VentanaModal>
   );
 }
