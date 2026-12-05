@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
 import type { Etiqueta } from "@/lib/etiquetas";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
@@ -55,8 +55,8 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
           </a>
 
           <nav className="nav" aria-label="Menú">
-            {/* En el celular las categorías van en su propia fila, que se desliza de costado;
-                en la compu se ven todas, como siempre. El botón de sonido está en el pie. */}
+            {/* En el celular las categorías van en dos filas (las fases abajo, ver estilos-marca.css);
+                en la compu, todas en una fila, como siempre. El botón de sonido está en el pie. */}
             <div className="nav__categorias">
               <BotonFiltro activo={filtro === "todos"} alElegir={() => elegir("todos")}>
                 Menú
@@ -109,14 +109,8 @@ interface PropsFiltro {
 function BotonFiltro({ activo, nivelKi = null, alElegir, children }: PropsFiltro) {
   const clases = ["nav__enlace", activo ? "activo" : "", nivelKi ? `ki ki--${nivelKi}` : ""].join(" ").trim();
 
-  function tocar(evento: MouseEvent<HTMLButtonElement>) {
-    // En el celular la tira de categorías se desliza: el botón elegido queda a la vista.
-    evento.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-    alElegir();
-  }
-
   return (
-    <button type="button" onClick={tocar} aria-pressed={activo} className={clases}>
+    <button type="button" onClick={alElegir} aria-pressed={activo} className={clases}>
       {nivelKi && <LlamasKi />}
       {children}
     </button>

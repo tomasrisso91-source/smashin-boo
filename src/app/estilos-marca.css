@@ -1448,8 +1448,8 @@ body {
     }
 
     .marca__logo {
-        width: 42px;
-        height: 42px;
+        width: 38px;
+        height: 38px;
     }
 }
 
@@ -1546,7 +1546,8 @@ button.producto__foto {
 /* =====================================================================
    Tienda más rápida en el celular (diciembre 2026)
    En la compu todo queda como antes. En el celular (hasta 600 px):
-   - encabezado en dos filas: logo, nombre y "Mi pedido" arriba; categorías que se deslizan abajo;
+   - encabezado: logo, nombre y "Mi pedido" arriba; debajo, las categorías en dos filas
+     (generales arriba, fases abajo), todas a la vista;
    - portada compacta, con los datos del local en una grilla pareja de 2 columnas;
    - tarjeta con la foto grande arriba (la protagonista) y el texto compacto abajo.
    ===================================================================== */
@@ -1627,8 +1628,8 @@ button.producto__foto {
     .header__contenido {
         flex-wrap: wrap;
         justify-content: space-between;
-        gap: 4px 12px;
-        padding: 10px 14px 0;
+        gap: 0 12px;
+        padding: 8px 14px 0;
     }
 
     .marca {
@@ -1636,8 +1637,8 @@ button.producto__foto {
     }
 
     .marca__logo {
-        width: 42px;
-        height: 42px;
+        width: 38px;
+        height: 38px;
     }
 
     .marca .logo {
@@ -1660,33 +1661,40 @@ button.producto__foto {
         display: none;
     }
 
-    /* Categorías: fila propia, de lado a lado, que se desliza si no entran.
-       El relleno de arriba deja lugar a las llamas de ki (si no, el deslizable las cortaría). */
+    /* Categorías en dos filas, todas a la vista (sin deslizar):
+         arriba  → Menú, Combos, Papas, Bebidas (y las que se creen en /admin);
+         abajo   → Fase 1, Fase 2, Fase 3, con sus llamas de ki (la "barra de poder").
+       El orden en la página no cambia (en la compu siguen en una sola fila): acá solo se
+       reacomodan con "order". El ::after es un salto de línea invisible entre las dos filas. */
     .nav__categorias {
         order: 2;
         flex-basis: 100%;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 22px;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none;
-        padding: 20px 4px 10px;
-        margin-top: -8px;
-        /* se esfuma en el borde derecho: avisa que hay más para deslizar */
-        mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+        justify-content: space-evenly;
+        column-gap: 14px;
+        padding: 6px 0 8px;
     }
 
-    .nav__categorias::-webkit-scrollbar {
-        display: none;
+    .nav__categorias::after {
+        content: '';
+        order: 1;
+        flex-basis: 100%;
+        height: 0;
     }
 
     .nav__categorias .nav__enlace {
-        flex-shrink: 0;
         white-space: nowrap;
         font-size: 0.85rem;
         letter-spacing: 1.5px;
+        padding-block: 6px;
+    }
+
+    /* Las fases (llevan la clase "ki") van a la segunda fila; el margen deja lugar a las llamas. */
+    .nav__categorias .nav__enlace.ki {
+        order: 2;
+        margin-top: 14px;
     }
 
     /* ----- Portada compacta ----- */
