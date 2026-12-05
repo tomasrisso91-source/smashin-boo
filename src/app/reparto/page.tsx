@@ -8,6 +8,11 @@ import { repartidorActual } from "@/lib/reparto/sesion";
 export const metadata: Metadata = {
   title: "Reparto — Smashing Buu",
   robots: { index: false, follow: false },
+  // Acceso directo propio en el celular: abre /reparto y no la tienda (ver app/reparto/app.webmanifest).
+  manifest: "/reparto/app.webmanifest",
+  // iPhone (Safari → Compartir → "Agregar a inicio"): nombre e ícono del acceso directo.
+  appleWebApp: { capable: true, title: "Reparto" },
+  icons: { icon: "/img/logo.webp", apple: "/reparto/icono-192.png" },
 };
 
 // Pantalla del repartidor (/reparto), pensada para el celular.

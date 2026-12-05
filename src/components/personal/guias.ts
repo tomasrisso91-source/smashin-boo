@@ -11,6 +11,7 @@ import {
   Zap,
   Printer,
   Scissors,
+  Smartphone,
   SlidersHorizontal,
   Undo2,
   type LucideIcon,
@@ -60,6 +61,18 @@ export const GUIA_COCINA: PasoGuia[] = [
 ];
 
 export const GUIA_REPARTO: PasoGuia[] = [
+  {
+    icono: Smartphone,
+    titulo: "Ícono en el celular",
+    texto:
+      "Una sola vez: en Chrome, menú ⋮ → \"Agregar a la pantalla principal\" (o \"Instalar app\"). En iPhone: Safari → Compartir → \"Agregar a inicio\". Queda un ícono \"Reparto\" que abre tus pedidos directo.",
+  },
+  {
+    icono: BellRing,
+    titulo: "Aviso de pedido nuevo",
+    texto:
+      "Tocá la pantalla una vez al abrir: cuando la cocina te asigna un pedido, suena y vibra. Con el celular bloqueado no suena: dejalo con la pantalla prendida mientras esperás.",
+  },
   {
     icono: Navigation,
     titulo: "Tus pedidos",

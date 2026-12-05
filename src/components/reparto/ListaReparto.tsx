@@ -3,6 +3,7 @@
 import {
   AlarmClock,
   Banknote,
+  BellRing,
   Bike,
   CircleCheck,
   CircleHelp,
@@ -17,13 +18,14 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { avanzarPedido, salir } from "@/app/reparto/acciones";
 import { useEnLinea } from "@/components/ui/useEnLinea";
 import { GUIA_REPARTO } from "@/components/personal/guias";
 import { PasosGuia } from "@/components/personal/PasosGuia";
 import { useValorGuardado } from "@/components/personal/useValorGuardado";
 import { LOCAL } from "@/data/local";
+import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import { formatearPrecio } from "@/lib/formato";
 import { formatearHora } from "@/lib/horarios";
 import {
@@ -34,9 +36,14 @@ import {
   vuelto,
   type PedidoCocina,
 } from "@/lib/pedidos-cocina";
+import { PATRON_VIBRACION, pedidosNuevos } from "@/lib/reparto/avisos";
 import type { DatosReparto } from "@/lib/reparto/datos";
 
 // Pedidos asignados al repartidor. Se actualiza solo cada 20 segundos.
+// Cuando la cocina le asigna uno nuevo, suena (el mismo "ding" de la cocina) y vibra.
+// Los navegadores no dejan sonar hasta que la persona toca la pantalla: se activa con
+// el primer toque o con el botón "Activar aviso". Con el celular bloqueado no suena
+// (el navegador frena la página); para eso harían falta notificaciones push.
 
 const SEGUNDOS_ACTUALIZAR = 20;
 
@@ -49,6 +56,32 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
   const [verGuia, setVerGuia] = useState(false);
   // La primera vez se abre sola; después, con el botón "¿Cómo se usa?".
   const mostrarGuia = verGuia || bienvenidaVista === null;
+
+  // ---------- aviso de pedido nuevo ----------
+  const [avisoActivo, setAvisoActivo] = useState(false);
+  /** Pedidos que había en la actualización anterior (null = recién abrió la pantalla). */
+  const pedidosAnteriores = useRef<number[] | null>(null);
+
+  // El primer toque en cualquier parte de la pantalla habilita el sonido.
+  useEffect(() => {
+    if (avisoActivo) return;
+    const activar = () => {
+      activarSonido();
+      setAvisoActivo(true);
+    };
+    window.addEventListener("pointerdown", activar, { once: true });
+    return () => window.removeEventListener("pointerdown", activar);
+  }, [avisoActivo]);
+
+  // Cada vez que llegan datos nuevos: ¿apareció algún pedido que antes no estaba?
+  useEffect(() => {
+    const actuales = datos.pendientes.map((p) => p.id);
+    const nuevos = pedidosNuevos(pedidosAnteriores.current, actuales);
+    pedidosAnteriores.current = actuales;
+    if (nuevos.length === 0) return;
+    sonarAviso(); // si todavía no tocó la pantalla, no suena (no da error)
+    navigator.vibrate?.([...PATRON_VIBRACION]);
+  }, [datos.pendientes]);
 
   // Pide los datos nuevos al servidor cada tanto y al volver a la app.
   useEffect(() => {
@@ -124,6 +157,21 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
             solo.
           </p>
         </div>
+      )}
+
+      {!avisoActivo && (
+        <button
+          type="button"
+          onClick={() => {
+            activarSonido();
+            sonarAviso();
+            navigator.vibrate?.([...PATRON_VIBRACION]);
+          }}
+          className="flex items-center gap-3 rounded-xl border-2 border-ki bg-ki/10 px-4 py-3 text-left font-semibold text-ki"
+        >
+          <BellRing size={28} className="shrink-0" aria-hidden />
+          Tocá acá para activar el aviso de pedidos nuevos (suena y vibra)
+        </button>
       )}
 
       {datos.pendientes.length === 0 ? (

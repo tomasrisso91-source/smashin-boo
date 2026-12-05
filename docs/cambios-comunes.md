@@ -158,6 +158,26 @@ En `/cocina`, botón **🎓 Práctica**: entra un pedido de mentira marcado **PR
 
 El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 números. El celular donde ya entró queda "de confianza" por 60 días: si alguien prueba PIN al azar, a ese celular no lo bloquean. Si en 🔔 Alertas aparece "PIN de reparto equivocados", puede ser un repartidor que se olvidó el PIN (dale uno nuevo) o alguien probando.
 
+**Ícono en el celular del repartidor** (una sola vez): con `tu-sitio/reparto` abierto, en Chrome menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**); en iPhone, Safari → Compartir → **Agregar a inicio**. Queda un ícono amarillo **"Reparto"** que abre sus pedidos directo, sin barra del navegador (es otro ícono que el de la tienda).
+
+**Aviso de pedido nuevo:** cuando la cocina le asigna un pedido, el celular suena (el mismo "ding" de la cocina) y vibra. Hace falta tocar la pantalla una vez al abrir (los navegadores no dejan sonar antes) y tener la pantalla prendida: con el celular bloqueado no suena.
+
+## Instalar las apps en el celular, la tablet o la compu
+
+Hay tres íconos, uno para cada uno (se instalan desde el navegador, no hace falta ninguna tienda de apps):
+
+| Ícono | Quién | Se instala desde | Abre |
+|---|---|---|---|
+| Smashing Buu (logo) | clientes | la tienda | la tienda |
+| **Reparto** (amarillo) | repartidores | `tu-sitio/reparto` | sus pedidos |
+| **Cocina** (rosa) | personal, admin y encargado | `tu-sitio/cocina` o `tu-sitio/admin` | la cocina; de ahí se pasa a la administración sin salir de la app |
+
+- **Android (Chrome):** menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**).
+- **iPhone (Safari):** Compartir → **Agregar a inicio**.
+- **Compu (Chrome o Edge):** el ícono de instalar a la derecha de la barra de direcciones, o menú ⋮ → **Transmitir, guardar y compartir** → **Instalar página como app**.
+
+En la **compu de la cocina que imprime las comandas** seguí usando el acceso directo de la hoja `/guia` (imprime sin el cartel de Chrome): la app instalada no tiene esa opción.
+
 ## Equipo: dar acceso, cambiar el nombre, el rol o la contraseña, quitar el acceso
 
 `/admin` → **Equipo** (solo el admin). Se ve todo el personal con su email, su rol y la última vez que entró.
