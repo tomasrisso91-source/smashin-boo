@@ -31,3 +31,13 @@ export function idNuevoCategoria(nombre: string, existentes: readonly string[]):
   for (let n = 2; existentes.includes(id); n++) id = `${base}-${n}`;
   return id;
 }
+
+/**
+ * Separa el nombre de una fase para el menú: "Fase 2" → { texto: "Fase", numero: "2" }.
+ * El aura de ki envuelve solo el número. Si el nombre no termina en un número
+ * (por ejemplo, si se renombró a "Super Saiyajin"), numero es null y el aura envuelve todo.
+ */
+export function partesDeFase(nombre: string): { texto: string; numero: string | null } {
+  const partes = nombre.trim().match(/^(.*\S)\s+(\d+)$/);
+  return partes ? { texto: partes[1], numero: partes[2] } : { texto: nombre.trim(), numero: null };
+}

@@ -772,25 +772,25 @@ body {
    (El hover solo en pantallas con mouse: en el celular quedaría "pegado".) */
 @media (hover: hover) {
     .producto:hover .ki,
-    .nav__enlace.ki:hover {
+    .nav__fase:hover .ki {
         --ki-carga: 1.18;
     }
 
     .producto:hover .ki__llamas,
-    .nav__enlace.ki:hover .ki__llamas {
+    .nav__fase:hover .ki__llamas {
         opacity: 1;
     }
 }
 
 .producto:active .ki,
-.nav__enlace.ki:active,
-.nav__enlace.ki.activo {
+.nav__fase:active .ki,
+.nav__fase.activo .ki {
     --ki-carga: 1.18;
 }
 
 .producto:active .ki__llamas,
-.nav__enlace.ki:active .ki__llamas,
-.nav__enlace.ki.activo .ki__llamas {
+.nav__fase:active .ki__llamas,
+.nav__fase.activo .ki__llamas {
     opacity: 1;
 }
 
@@ -958,9 +958,121 @@ body {
 .producto__categoria.ki--3 { --ki-alto: 240%; }
 
 /* los textos de las fases en el menú */
-.nav .nav__enlace.ki {
+.nav .nav__fase {
     color: #fff3c4;
     text-shadow: 0 1px 3px #000;
+}
+
+/* ===== Aura del número de fase (menú) =====
+   En el menú, el aura envuelve solo el número ("Fase [2]"). Es la misma pieza que
+   las tarjetas (LlamasKi: dos capas + rayos + chispas), pero dibujada para algo chico:
+     - una llama rellena de tres puntas, más clara en el centro para que el número se lea;
+     - rayos más gruesos y brillantes que se escapan por fuera del aura;
+     - chispas de recorrido corto (no tapan la fila de arriba).
+   Cada nivel es más alto, más rápido y tiene más rayos (1 → sin rayos, 2 → dos, 3 → tres + chispas). */
+.nav__nivel {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 0 4px;
+    font-weight: 900;
+    font-size: 1.05em;
+    color: #fff;
+    /* contorno oscuro: el número se lee encima del aura */
+    text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 2px #000;
+}
+
+.nav__nivel .ki__llamas {
+    left: -5px;
+    right: -5px;
+    bottom: -4px;
+    height: calc(var(--nivel-alto) * var(--ki-carga, 1));
+    opacity: 0.95;
+    filter: drop-shadow(0 0 3px var(--aura-sombra)) drop-shadow(0 0 7px var(--aura-sombra));
+}
+
+/* Las dos capas: llamas rellenas (una un poco más angosta), con el centro más suave */
+.nav__nivel .ki__llamas::before,
+.nav__nivel .ki__llamas::after {
+    background:
+        radial-gradient(ellipse 34% 26% at 50% 76%, var(--nivel-centro) 0%, transparent 100%),
+        linear-gradient(to top, var(--nivel-base) 0%, var(--aura-color) 45%, var(--aura-claro) 80%, transparent 100%);
+    filter: none;
+}
+
+.nav__nivel .ki__llamas::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M50 140 C22 140 8 122 10 100 L4 84 L14 86 L8 62 L20 70 L18 44 L30 56 L34 26 L42 42 L50 4 L58 42 L66 26 L70 56 L82 44 L80 70 L92 62 L86 86 L96 84 L90 100 C92 122 78 140 50 140 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M50 140 C22 140 8 122 10 100 L4 84 L14 86 L8 62 L20 70 L18 44 L30 56 L34 26 L42 42 L50 4 L58 42 L66 26 L70 56 L82 44 L80 70 L92 62 L86 86 L96 84 L90 100 C92 122 78 140 50 140 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.nav__nivel .ki__llamas::after {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M50 140 C24 140 10 124 12 102 L6 90 L15 90 L11 68 L22 74 L22 50 L32 60 L38 32 L45 46 L50 12 L55 46 L62 32 L68 60 L78 50 L78 74 L89 68 L85 90 L94 90 L88 102 C90 124 76 140 50 140 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M50 140 C24 140 10 124 12 102 L6 90 L15 90 L11 68 L22 74 L22 50 L32 60 L38 32 L45 46 L50 12 L55 46 L62 32 L68 60 L78 50 L78 74 L89 68 L85 90 L94 90 L88 102 C90 124 76 140 50 140 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+/* Rayos: zigzag grueso a los costados (y uno arriba en la Fase 3), por fuera del aura */
+.nav__nivel .ki__llamas i {
+    inset: -18% -40% -6%;
+    background: #d6f0ff;
+    filter: drop-shadow(0 0 1.5px #5ab8ff) drop-shadow(0 0 4px #1e6fff);
+}
+
+.nav__nivel .ki__llamas i:nth-child(1) {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linejoin='miter' stroke-linecap='round' d='M22 128 L30 108 L21 102 L31 80 L23 75 L33 50'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linejoin='miter' stroke-linecap='round' d='M22 128 L30 108 L21 102 L31 80 L23 75 L33 50'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.nav__nivel .ki__llamas i:nth-child(2) {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linejoin='miter' stroke-linecap='round' d='M78 130 L69 110 L79 103 L68 82 L77 76 L66 52'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linejoin='miter' stroke-linecap='round' d='M78 130 L69 110 L79 103 L68 82 L77 76 L66 52'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.nav__nivel .ki__llamas i:nth-child(3) {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linejoin='miter' stroke-linecap='round' d='M42 40 L52 30 L45 24 L56 12 L50 8 L60 0'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='white' stroke-width='4' stroke-linejoin='miter' stroke-linecap='round' d='M42 40 L52 30 L45 24 L56 12 L50 8 L60 0'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+/* Fase 3: chispas chicas que suben poco */
+.nav__nivel.ki--3 .ki__llamas i:nth-child(n + 4) {
+    bottom: 70%;
+    left: 22%;
+    width: 3px;
+    height: 3px;
+    animation-name: chispa-nivel;
+}
+
+.nav__nivel.ki--3 .ki__llamas i:nth-child(5) {
+    left: 74%;
+}
+
+@keyframes chispa-nivel {
+    0% { transform: translate(0, 0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translate(2px, -11px); opacity: 0; }
+}
+
+/* Colores y alto de cada nivel (más color que el aura grande: al ser chica tiene que leerse sola) */
+.nav__nivel.ki--1 {
+    --nivel-alto: 150%;
+    --nivel-base: rgba(255, 150, 0, 0.75);
+    --nivel-centro: rgba(255, 245, 210, 0.35);
+    --aura-color: rgba(255, 196, 40, 0.7);
+    --aura-claro: rgba(255, 235, 170, 0.35);
+}
+
+.nav__nivel.ki--2 {
+    --nivel-alto: 172%;
+    --nivel-base: rgba(255, 160, 0, 0.85);
+    --nivel-centro: rgba(255, 250, 225, 0.45);
+    --aura-color: rgba(255, 205, 60, 0.8);
+    --aura-claro: rgba(255, 240, 190, 0.45);
+}
+
+.nav__nivel.ki--3 {
+    --nivel-alto: 195%;
+    --nivel-base: rgba(255, 140, 40, 0.9);
+    --nivel-centro: rgba(255, 235, 245, 0.5);
+    --aura-color: rgba(255, 210, 80, 0.85);
+    --aura-claro: rgba(255, 170, 210, 0.55);
 }
 
 /* el aura "respira": crece y se achica */
@@ -1691,10 +1803,10 @@ button.producto__foto {
         padding-block: 6px;
     }
 
-    /* Las fases (llevan la clase "ki") van a la segunda fila; el margen deja lugar a las llamas. */
-    .nav__categorias .nav__enlace.ki {
+    /* Las fases van a la segunda fila; el margen deja lugar al aura del número. */
+    .nav__categorias .nav__fase {
         order: 2;
-        margin-top: 14px;
+        margin-top: 8px;
     }
 
     /* ----- Portada compacta ----- */

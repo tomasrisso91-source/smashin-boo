@@ -295,7 +295,7 @@ Salen solas (`lib/etiquetas.ts`), no se cargan a mano. "Más pedido": las 3 hamb
 - **Sonidos:** son 2 archivos en `public/sonidos/` (de Pixabay, uso comercial gratis): `pop.mp3` (se agregó un producto) y `koto.mp3` (pedido confirmado). Para cambiar uno, se reemplaza el archivo manteniendo el nombre. En `src/lib/sonidos.ts`: `VOLUMEN_GENERAL` (de 0 a 1; hoy 0.6) y en `SONIDOS`, para cada uno, `desde` (segundo del archivo donde arranca), la `duracion` (segundos que suena) y el `volumen` (empareja los archivos entre sí). El "fiuu" de salida del dragón no usa archivo: lo arma `sonarSalida()` con código (sus números de volumen y duración están ahí mismo).
 - **Prendidos por defecto:** cada cliente los apaga con el parlante del menú, y la elección queda guardada en su navegador.
 - **Duración del dragón:** `DURACION_LARGA` (primer vuelo, con la vuelta en el aire) y `DURACION_CORTA` (los siguientes) en `src/lib/dragon/dragon.ts`.
-- **Auras de ki:** colores, alto y velocidad de cada Fase en `.ki--1`, `.ki--2` y `.ki--3` de `src/app/estilos-marca.css`.
+- **Auras de ki:** colores, alto y velocidad de cada Fase en `.ki--1`, `.ki--2` y `.ki--3` de `src/app/estilos-marca.css` (las de las tarjetas). En el menú de categorías el aura envuelve solo el número ("Fase [2]"): tiene su propio dibujo, rayos y colores en la sección "Aura del número de fase" (`.nav__nivel.ki--N`). El nombre se separa del número con `partesDeFase()` (`lib/categorias.ts`); si una fase se renombra sin número, el aura envuelve el nombre entero.
 
 ## Guardar cambios de código en Git
 

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
+import { partesDeFase } from "@/lib/categorias";
 import type { Etiqueta } from "@/lib/etiquetas";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
@@ -61,16 +62,21 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
               <BotonFiltro activo={filtro === "todos"} alElegir={() => elegir("todos")}>
                 Menú
               </BotonFiltro>
-              {conProductos.map((categoria) => (
-                <BotonFiltro
-                  key={categoria.id}
-                  activo={filtro === categoria.id}
-                  nivelKi={categoria.nivelKi}
-                  alElegir={() => elegir(categoria.id)}
-                >
-                  {categoria.nombre}
-                </BotonFiltro>
-              ))}
+              {conProductos.map((categoria) =>
+                categoria.nivelKi ? (
+                  <BotonFase
+                    key={categoria.id}
+                    nombre={categoria.nombre}
+                    nivelKi={categoria.nivelKi}
+                    activo={filtro === categoria.id}
+                    alElegir={() => elegir(categoria.id)}
+                  />
+                ) : (
+                  <BotonFiltro key={categoria.id} activo={filtro === categoria.id} alElegir={() => elegir(categoria.id)}>
+                    {categoria.nombre}
+                  </BotonFiltro>
+                ),
+              )}
             </div>
             <BotonCarrito />
           </nav>
@@ -101,18 +107,53 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
 
 interface PropsFiltro {
   activo: boolean;
-  nivelKi?: Categoria["nivelKi"];
   alElegir: () => void;
   children: ReactNode;
 }
 
-function BotonFiltro({ activo, nivelKi = null, alElegir, children }: PropsFiltro) {
-  const clases = ["nav__enlace", activo ? "activo" : "", nivelKi ? `ki ki--${nivelKi}` : ""].join(" ").trim();
+function BotonFiltro({ activo, alElegir, children }: PropsFiltro) {
+  return (
+    <button type="button" onClick={alElegir} aria-pressed={activo} className={`nav__enlace${activo ? " activo" : ""}`}>
+      {children}
+    </button>
+  );
+}
+
+interface PropsFase {
+  nombre: string;
+  nivelKi: 1 | 2 | 3;
+  activo: boolean;
+  alElegir: () => void;
+}
+
+/**
+ * Botón de una fase: "Fase" como texto y el número envuelto en el aura de ki
+ * (más alta, más rayos y más chispas en cada nivel; ver "Aura del número" en estilos-marca.css).
+ */
+function BotonFase({ nombre, nivelKi, activo, alElegir }: PropsFase) {
+  const { texto, numero } = partesDeFase(nombre);
+  const aura = (contenido: string) => (
+    <span className={`nav__nivel ki ki--${nivelKi}`}>
+      <LlamasKi />
+      {contenido}
+    </span>
+  );
 
   return (
-    <button type="button" onClick={alElegir} aria-pressed={activo} className={clases}>
-      {nivelKi && <LlamasKi />}
-      {children}
+    <button
+      type="button"
+      onClick={alElegir}
+      aria-pressed={activo}
+      aria-label={nombre}
+      className={`nav__enlace nav__fase${activo ? " activo" : ""}`}
+    >
+      {numero ? (
+        <>
+          {texto} {aura(numero)}
+        </>
+      ) : (
+        aura(texto)
+      )}
     </button>
   );
 }
