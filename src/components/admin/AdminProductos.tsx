@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { CircleCheck, CircleSlash, PackageX, Pencil, Plus } from "lucide-react";
 import { formatearPrecio } from "@/lib/formato";
@@ -116,8 +117,8 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
             <ul className="divide-y divide-ki/10">
               {deLaCategoria.map((producto) => (
                 <li key={producto.id} className="flex flex-wrap items-center gap-3 py-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- miniatura del panel, no hace falta optimizarla */}
-                  <img src={producto.imagen} alt="" className="size-12 rounded-lg object-cover" />
+                  {/* next/image baja una versión chica (48 px) en vez de la foto entera. */}
+                  <Image src={producto.imagen} alt="" width={48} height={48} sizes="48px" className="size-12 rounded-lg object-cover" />
                   <div className="min-w-40 flex-1">
                     <p className={`font-semibold ${producto.disponible ? "" : "text-texto-suave line-through"}`}>
                       {producto.nombre}
