@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, KeyRound, UserCheck, UserPlus, UserX } from "lucide-react";
+import { Motorbike, KeyRound, UserCheck, UserPlus, UserX } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import { VentanaModal } from "@/components/ui/VentanaModal";
 import { soloNumeros } from "@/lib/checkout";
@@ -74,7 +74,7 @@ export function GestionRepartidores({ repartidores, onCambio, onCerrar }: Props)
       alCerrar={onCerrar}
       titulo={
         <>
-          <Bike size={20} className="text-ki" /> Repartidores
+          <Motorbike size={20} className="text-ki" /> Repartidores
         </>
       }
     >

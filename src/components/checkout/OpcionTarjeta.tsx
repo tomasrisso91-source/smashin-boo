@@ -8,7 +8,7 @@ interface Props {
   alElegir: () => void;
   titulo: string;
   descripcion?: ReactNode;
-  /** Ícono de lucide-react (ej.: Bike). */
+  /** Ícono de lucide-react (ej.: Motorbike). */
   icono: LucideIcon;
   deshabilitada?: boolean;
 }

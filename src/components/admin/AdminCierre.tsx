@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bike,
+  Motorbike,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -285,7 +285,7 @@ export function AdminCierre() {
 
           {/* 2) Repartidores */}
           {resumen.repartidores.length > 0 && (
-            <Seccion icono={Bike} titulo="Rendición de repartidores" ayuda="Cuánto efectivo cobró cada uno en la calle y cuánto tiene que entregar.">
+            <Seccion icono={Motorbike} titulo="Rendición de repartidores" ayuda="Cuánto efectivo cobró cada uno en la calle y cuánto tiene que entregar.">
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"

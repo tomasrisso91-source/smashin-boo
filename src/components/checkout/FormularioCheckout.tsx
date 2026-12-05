@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Bike, CircleCheck, Clock, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
+import { Banknote, Motorbike, CircleCheck, Clock, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode, type SubmitEvent } from "react";
@@ -295,7 +295,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           <OpcionTarjeta
             nombre="entrega"
             valor="delivery"
-            icono={Bike}
+            icono={Motorbike}
             titulo="Delivery"
             descripcion={config.costoEnvio === 0 ? "Envío gratis" : `Envío ${formatearPrecio(config.costoEnvio)}`}
             elegida={datos.entrega === "delivery"}

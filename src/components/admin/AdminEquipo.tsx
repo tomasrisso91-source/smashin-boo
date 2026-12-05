@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, Dices, KeyRound, Pencil, RefreshCw, UserMinus, UserPlus, UsersRound } from "lucide-react";
+import { Motorbike, Dices, KeyRound, Pencil, RefreshCw, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import {
   agregarPersona,
@@ -349,7 +349,7 @@ export function AdminEquipo() {
       <section className="panel flex flex-wrap items-center gap-3 p-4">
         <div className="flex-1">
           <h3 className="flex items-center gap-2 font-titulos font-bold">
-            <Bike size={20} className="text-ki" /> Repartidores
+            <Motorbike size={20} className="text-ki" /> Repartidores
           </h3>
           <p className="text-sm text-texto-suave">
             Entran desde el celular con un PIN de 6 números.{" "}
@@ -358,7 +358,7 @@ export function AdminEquipo() {
           </p>
         </div>
         <button type="button" onClick={() => setVerRepartidores(true)} className="boton boton-borde">
-          <Bike size={18} /> Manejar repartidores
+          <Motorbike size={18} /> Manejar repartidores
         </button>
       </section>
 

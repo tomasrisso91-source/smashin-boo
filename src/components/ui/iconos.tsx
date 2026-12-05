@@ -1,7 +1,7 @@
 import {
   Ban,
   Banknote,
-  Bike,
+  Motorbike,
   CirclePlus,
   ClipboardList,
   Clock,
@@ -70,7 +70,7 @@ export const ICONO_ORIGEN: Record<OrigenPedido, LucideIcon> = {
   telefono: Phone,
 };
 
-export const ICONO_ENTREGA = { delivery: Bike, "take-away": Footprints } as const;
+export const ICONO_ENTREGA = { delivery: Motorbike, "take-away": Footprints } as const;
 
 export const ICONO_CUANDO = { ya: Zap, programado: Clock } as const;
 

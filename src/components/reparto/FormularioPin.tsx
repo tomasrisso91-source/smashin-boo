@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike } from "lucide-react";
+import { Motorbike } from "lucide-react";
 import { useState, useTransition, type SubmitEvent } from "react";
 import { ingresarConPin } from "@/app/reparto/acciones";
 import { LARGO_PIN } from "@/lib/reparto/pin";
@@ -27,7 +27,7 @@ export function FormularioPin() {
   return (
     <div className="py-10">
       <span className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-ki/30 bg-ki/10 text-ki">
-        <Bike size={28} />
+        <Motorbike size={28} />
       </span>
       <h1 className="mt-4 text-center font-titulos text-2xl font-black text-ki">Reparto</h1>
       <p className="mt-2 text-center text-texto-suave">Smashing Buu — ingresá tu PIN</p>

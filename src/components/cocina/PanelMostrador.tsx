@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Bike, CreditCard, Footprints, Landmark, Minus, Phone, Plus, Store, X, type LucideIcon } from "lucide-react";
+import { Banknote, Motorbike, CreditCard, Footprints, Landmark, Minus, Phone, Plus, Store, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -274,7 +274,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
             alElegir={setEntrega}
             opciones={[
               ["take-away", "Retira", Footprints],
-              ["delivery", "Delivery", Bike],
+              ["delivery", "Delivery", Motorbike],
             ]}
           />
           {entrega === "delivery" && (
