@@ -168,6 +168,31 @@ el dueño decide qué arreglar; recién ahí se cambia código.
   - Cómo se arma: crear el pedido con el total recalculado en el servidor, crear la preferencia con `external_reference` = número de pedido, usar `init_point` (nunca `sandbox_init_point`) y poner `auto_return` solo con una dirección pública https. El aviso de pago (webhook) tiene que validar la firma `x-signature`, volver a consultar el pago en MercadoPago y no procesar dos veces el mismo aviso. Recién entonces se marca `pagado`.
   - Para tener en cuenta: el webhook necesita el sitio publicado (punto 13). La comisión ronda el 6,29% + IVA con la plata al instante y el 1,49% + IVA a 35 días (dato de una calculadora independiente: verificarlo en MercadoPago). El plazo se elige en la cuenta de MercadoPago. La aplicación y las llaves las crea y carga el dueño.
 
+## Bloque 6: fidelización de clientes (todo configurable desde /admin)
+
+- [ ] **16. Fidelización configurable** (`onboarding-cro` + `cro` para las reglas, `supabase-postgres-best-practices` para las tablas). Idea del dueño (5/12/2026): **que el dueño elija desde el back office** qué usar y con qué reglas (puntos, descuentos y demás), sin tocar código. Ninguna regla queda fija en el programa.
+  - **Por qué ahora:** Fudo hoy da 10 % en puntos y cupones. Si los clientes pasan a la tienda propia sin nada parecido, los que piden seguido pueden sentir que pierden algo (y algunos tienen puntos acumulados en Fudo). Conviene tenerlo antes de mover a los clientes, o justo después del piloto.
+  - **Lo que ya hay:** datos del cliente guardados en su celular (`lib/datos-cliente.ts`), métricas de clientes nuevos y de los que vuelven (por teléfono) y mensajes de WhatsApp con el nombre del cliente.
+  - **Propuesta: una pestaña "Fidelización" en /admin** (solo admin), con cada herramienta prendida o apagada por separado:
+    1. **Programa de fidelidad**, a elegir uno:
+       - *Ninguno*.
+       - *Sellos*: "cada N pedidos, un premio". El dueño elige N, el premio (producto gratis, % o monto de descuento) y la compra mínima para que el pedido cuente.
+       - *Puntos*: "X % de cada compra vuelve en puntos". El dueño elige el %, cuánto vale un punto, el tope de canje (ej.: hasta el 50 % del pedido) y la compra mínima.
+       - Vencimiento opcional (ej.: los sellos o puntos vencen a los 90 días sin pedir).
+    2. **Cupones**: el dueño crea códigos (ej.: `BUU10`), con % o monto fijo, compra mínima, fecha de vencimiento, cantidad de usos (total y por cliente) y si sirven para delivery, retiro o ambos. Se pueden pausar. Sirven para promos y para **compensar a los que tenían puntos en Fudo**.
+    3. **Promos automáticas** (más adelante): descuento por día y horario (ej.: martes 2×1 en Fase 1), primer pedido, cumpleaños.
+    4. **Reseñas**: prender o apagar el mensaje "¿Qué tal estuvo?" por WhatsApp después de la entrega (gratis: va dentro de las 24 h), con el link de Google para las buenas y aviso al admin de las malas.
+    5. **Ver clientes**: lista por teléfono con pedidos, gasto total, último pedido, sellos o puntos, y la posibilidad de sumar o descontar a mano (queda en el Registro).
+  - **Cómo lo ve el cliente:** en el checkout, "Te faltan 3 pedidos para tu burger gratis" o "Tenés $1.200 en puntos: ¿los usás?", y un campo "Tengo un cupón". En la pantalla final y en el seguimiento: "Sumaste un sello".
+  - **Reglas de seguridad (no negociables):**
+    - Todo lo calcula el servidor (`crearPedido` + `lib/precios-pedido.ts`), nunca el navegador. El descuento se guarda en el pedido (`descuento`, `cupon`, `motivo`) y aparece en la comanda y en las métricas.
+    - Los sellos y puntos se suman **solo cuando el pedido se entrega** (no al crearlo ni si se cancela), para que no se puedan inflar con pedidos falsos.
+    - El cliente se identifica por teléfono, que cualquiera puede escribir. Para canjear premios grandes, más adelante: código por WhatsApp. Al principio, premios chicos y canje solo con pedido entregado y pagado.
+    - Los descuentos no hacen bajar el total de $0 ni se suman entre sí salvo que el dueño lo permita.
+  - **Decisiones del dueño (5/12/2026):** se arranca con **puntos** (el % y las demás reglas se eligen en /admin); los puntos acumulados en Fudo **no se migran** (los clientes arrancan de cero); se hace **antes del piloto**.
+  - Pendiente de decidir más adelante: ¿se pueden juntar cupón y puntos en el mismo pedido? ¿Reseñas desde el arranque?
+  - Orden: 1) pestaña de configuración + puntos (sumar al entregar, canjear en el checkout); 2) lista de clientes con ajustes a mano; 3) cupones; 4) reseñas; 5) promos automáticas.
+
 ## Extra opcional
 
 - [x] **15. Skill de marca propia** (`skill-creator`): colores, Orbitron y Rajdhani, llamas, dragón y tono con el cliente, para folletos, posteos y presentaciones.
