@@ -125,12 +125,12 @@ el dueño decide qué arreglar; recién ahí se cambia código.
     - Semáforo visible de lejos: la tarjeta se tiñe (amarilla o rosa) y el reloj es más grande.
     - "Cancelar" quedó solo a la izquierda, separado de "Comanda" y "Volver", y los tres miden 48 px.
   - ✅ Hecho (5/12/2026): impresión sin el cartel de Chrome con un acceso directo (`--kiosk-printing`, perfil propio y ventana de app). Pasos y destino para copiar en `/guia` (`DestinoAccesoDirecto.tsx`), junto con la configuración de la térmica en Windows.
+  - ✅ Hecho (5/12/2026): comanda más legible: número de pedido 30 % más grande y los "Sin …" en negativo (blanco sobre negro), para que no se confundan con los agregados.
   - ✅ Arreglado (5/12/2026): la comanda sale solo si "Aceptar" quedó guardado. Antes se imprimía aunque fallara (sin internet) o en un doble toque, y al reintentar salía otra.
   - Pendiente (el dueño eligió no hacerlo por ahora):
     - "Pagado/Sin pagar" de 44 px;
     - repartidor con botones grandes;
     - "¿Cobrado?" al tocar "Lo retiraron";
-    - número de pedido y "Sin…" más grandes;
     - minutos del semáforo editables en /admin;
     - botones secundarios de 44 px.
   - Más adelante: una vista con solo los productos de cada estación y una pantalla de turnos para el salón.

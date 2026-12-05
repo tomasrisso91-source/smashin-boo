@@ -42,9 +42,9 @@
   margin-top: 1.5mm !important;
   padding: 1mm 0;
   text-align: center;
-  font-size: 2.6em;
+  font-size: 3.4em; /* lo primero que se busca en la plancha: bien grande */
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.05;
   color: #fff;
   background: #000; /* número en negativo: se ve de lejos */
 }
@@ -98,11 +98,15 @@
   font-weight: 900;
 }
 
-/* "SIN CEBOLLA": en recuadro, para que se vea aunque la impresora no tenga colores. */
+/* "SIN CEBOLLA": en negativo (blanco sobre negro), igual que el número del pedido.
+   Es lo que más se pasa por alto en la plancha; así no se confunde con un "+ agregado". */
 .comanda__extra.comanda__quitar {
   width: fit-content;
-  border: 0.5mm solid #000;
-  padding: 0 1mm;
+  margin-top: 0.8mm;
+  padding: 0.3mm 1.5mm;
+  font-size: 1em;
+  color: #fff;
+  background: #000;
 }
 
 .comanda__extra {
