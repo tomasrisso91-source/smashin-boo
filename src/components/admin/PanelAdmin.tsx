@@ -15,6 +15,7 @@ import {
   ReceiptText,
   SquarePlus,
   Store,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { contarAlertasSinVer } from "@/lib/alertas-datos";
 import { AdminAlertas } from "./AdminAlertas";
 import { AdminCierre } from "./AdminCierre";
 import { AdminCostos } from "./AdminCostos";
+import { AdminEquipo } from "./AdminEquipo";
 import { AdminExtras } from "./AdminExtras";
 import { AdminGastos } from "./AdminGastos";
 import { AdminInsumos } from "./AdminInsumos";
@@ -36,7 +38,7 @@ import { AdminWhatsapp } from "./AdminWhatsapp";
 import { AdminStock } from "./AdminStock";
 
 // Administración (/admin): para el admin (dueño) y el encargado.
-// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; cierre de caja de cada noche; stock; costos, recetas e insumos; productos, extras y datos del local; registro de cambios; bot de WhatsApp.
+// Pestañas: alertas (la primera: lo que hay que mirar hoy); métricas de ventas; gastos y ganancia; cierre de caja de cada noche; stock; costos, recetas e insumos; productos, extras y datos del local; equipo (quién entra y con qué rol); registro de cambios; bot de WhatsApp.
 // soloAdmin = el encargado no la ve (la plata del negocio y quién cambió qué). La base tampoco se lo muestra.
 // En la computadora las pestañas van en una columna a la izquierda, agrupadas; en el celular, en una fila que se desliza.
 
@@ -52,6 +54,7 @@ const PESTANAS = [
   { id: "productos", titulo: "Productos", icono: Hamburger, grupo: "Menú", soloAdmin: false },
   { id: "extras", titulo: "Extras", icono: SquarePlus, grupo: "Menú", soloAdmin: false },
   { id: "local", titulo: "Local", icono: Store, grupo: "Ajustes", soloAdmin: false },
+  { id: "equipo", titulo: "Equipo", icono: UsersRound, grupo: "Ajustes", soloAdmin: true },
   { id: "registro", titulo: "Registro de cambios", icono: History, grupo: "Ajustes", soloAdmin: true },
   { id: "whatsapp", titulo: "WhatsApp", icono: MessageCircle, grupo: "Ajustes", soloAdmin: true },
 ] as const;
@@ -176,6 +179,7 @@ export function PanelAdmin() {
               {pestana === "local" && <AdminLocal />}
               {pestana === "productos" && <AdminProductos esAdmin={sesion.esAdmin} />}
               {pestana === "extras" && <AdminExtras esAdmin={sesion.esAdmin} />}
+              {pestana === "equipo" && sesion.esAdmin && <AdminEquipo />}
               {pestana === "registro" && sesion.esAdmin && <AdminRegistro />}
               {pestana === "whatsapp" && sesion.esAdmin && <AdminWhatsapp />}
             </main>

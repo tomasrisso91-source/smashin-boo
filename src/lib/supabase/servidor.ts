@@ -23,6 +23,19 @@ export function supabasePublico() {
 }
 
 /**
+ * Cliente con la llave PÚBLICA y la sesión de una persona del personal (su token).
+ * La base lo trata como si fuera esa persona: aplica sus permisos (RLS) y el
+ * Registro de cambios anota su nombre. El token llega del navegador: no es
+ * confiable hasta que la base o auth.getUser() lo validen.
+ */
+export function supabaseComoUsuario(token: string) {
+  return createClient(leerVariable("SUPABASE_URL"), leerVariable("SUPABASE_PUBLISHABLE_KEY"), {
+    ...opciones,
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
+/**
  * Cliente con la llave SECRETA: se saltea la seguridad (RLS).
  * Usarlo solo en Server Actions, después de validar todo (ej.: guardar pedidos).
  */

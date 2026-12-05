@@ -280,6 +280,7 @@ Es la primera pestaña de `/admin`: lo que hay que mirar hoy. El numerito rojo c
 ## Roles y registro de cambios (`0016_roles_auditoria.sql`)
 
 - **Roles** (`personal.rol`): `admin` (todo), `encargado` y `cocina` (solo `/cocina`). En la base: `es_personal()`, `es_encargado()` (admin o encargado) y `es_admin()`.
+- **Equipo** (`/admin` → Equipo, `AdminEquipo.tsx`): crear cuentas y cambiar contraseñas necesita la llave secreta, así que lo hacen las Server Actions de `app/admin/acciones-equipo.ts`. El navegador manda el token de la sesión; el servidor lo valida (`auth.getUser`) y mira que el rol sea admin. Los cambios en `personal` se hacen con `supabaseComoUsuario(token)` (llave pública + sesión del admin), así RLS vuelve a controlar y el Registro anota quién fue. `0025_equipo.sql` agrega las reglas del admin sobre `personal` y el trigger `proteger_equipo()` (nadie se toca a sí mismo y siempre queda un admin). Las reglas puras están en `lib/equipo.ts`.
   - El encargado tiene reglas **extra** (se suman a las del admin): editar `configuracion`, `productos` y `extras` (no crear ni borrar), ver y ajustar `insumos`, ver recetas, compras, conteos, movimientos y alertas, y hacer cierres. `registrar_compra`, `registrar_conteo` y `registrar_merma` ahora piden `es_encargado()`.
   - No ve gastos, rentabilidad, costos, métricas ni el registro; no maneja repartidores ni accesos; no sube fotos.
   - En pantalla: `PuertaPersonal` da `rol`, `esAdmin` y `esEncargado`; `/admin` usa `soloGestion` y `PanelAdmin` oculta las pestañas `soloAdmin`.

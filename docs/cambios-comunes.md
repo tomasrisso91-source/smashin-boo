@@ -4,7 +4,7 @@ Casi todo se maneja desde las pantallas del sitio, sin tocar código:
 
 | Pantalla | Quién | Para qué |
 |---|---|---|
-| `/admin` | usuario **admin** | local (horario, abrir/cerrar, alias, envío), productos, fotos y extras |
+| `/admin` | usuario **admin** | local (horario, abrir/cerrar, alias, envío), productos, fotos y extras, equipo |
 | `/cocina` | personal | pedidos en tiempo real, comandas, repartidores (admin) |
 | `/reparto` | repartidores (PIN) | sus pedidos desde el celular |
 
@@ -158,27 +158,24 @@ En `/cocina`, botón **🎓 Práctica**: entra un pedido de mentira marcado **PR
 
 El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 números. El celular donde ya entró queda "de confianza" por 60 días: si alguien prueba PIN al azar, a ese celular no lo bloquean. Si en 🔔 Alertas aparece "PIN de reparto equivocados", puede ser un repartidor que se olvidó el PIN (dale uno nuevo) o alguien probando.
 
-## Dar acceso a la cocina o a la administración a una persona nueva
+## Equipo: dar acceso, cambiar el rol o la contraseña, quitar el acceso
 
-1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: email y contraseña (la elige la persona o el dueño), marcá **Auto Confirm User**.
-2. Supabase → **SQL Editor**, pegá esto cambiando el nombre y el email, y tocá **Run**.
-   El rol es uno de estos:
-   - `'cocina'`: solo el panel de cocina;
-   - `'encargado'`: la cocina y el día a día de `/admin` (alertas, cierre de caja, stock, precios y agotados, local), sin ver gastos, ganancia, costos ni el registro, y sin crear o borrar productos;
-   - `'admin'`: todo (el dueño).
+`/admin` → **Equipo** (solo el admin). Se ve todo el personal con su email, su rol y la última vez que entró.
 
-```sql
-insert into public.personal (user_id, nombre, rol)
-select id, 'Nombre', 'cocina' from auth.users where email = 'email@ejemplo.com';
-```
+- **Agregar una persona**: nombre, email, rol y contraseña inicial (**Generar** arma una fácil de dictar, como `cheddar-4821`) → **Agregar al equipo**. Pasale la contraseña en persona: no se vuelve a mostrar. Los roles:
+  - **Cocina**: solo el panel de cocina;
+  - **Encargado**: la cocina y el día a día de `/admin` (alertas, cierre de caja, stock, precios y agotados, local), sin ver gastos, ganancia, costos ni el registro, y sin crear o borrar productos;
+  - **Admin**: todo, incluido este equipo.
+- **Cambiar el rol**: elegilo en la lista de esa persona (pide confirmación).
+- **Se olvidó la contraseña**: **Contraseña** → aparece una nueva (podés escribir otra) → **Guardar contraseña**.
+- **Ya no trabaja**: **Quitar acceso**. Se borra su cuenta; lo que hizo sigue en el Registro con su nombre. Si vuelve, se la agrega de nuevo.
+- **Repartidores**: abajo, **Manejar repartidores** (lo mismo que el botón de la cocina).
 
-Para **cambiarle el rol** a alguien que ya tiene acceso:
+Nadie puede cambiar su propio rol ni quitarse el acceso, y siempre tiene que quedar por lo menos un admin (para eso, primero hacé admin a otra persona). Lo controla también la base (`0025_equipo.sql`).
 
-```sql
-update public.personal set rol = 'encargado' where nombre = 'Nombre';
-```
+Cada cambio de rol y cada alta o baja queda en el **Registro de cambios** con el nombre de quien lo hizo. Los cambios de contraseña no, porque Supabase los guarda aparte.
 
-Para **quitarle el acceso**: borrá su fila en la tabla **personal** (o el usuario en Authentication → Users).
+Si algún día no podés entrar a `/admin` (por ejemplo, porque nadie se acuerda la contraseña del admin), se arregla desde Supabase → **Authentication** → **Users** → el usuario → **Send password recovery** o cambiándole la contraseña ahí.
 
 ## Bot de WhatsApp: qué hace y cómo se ajusta
 

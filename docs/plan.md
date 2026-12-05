@@ -98,6 +98,7 @@ Decisiones del dueño:
   - datos de prueba de gastos.
   - [x] Cierre del día en `/admin` → Cierre de caja (`0015_cierre_dia.sql`): ventas por medio de pago, pagos para verificar, rendición de cada repartidor y efectivo esperado contra contado. Cuando llegue MercadoPago (etapa 4), sus pagos se marcarán solos.
 - [x] Rol **encargado** y **registro de cambios** (M6, `0016_roles_auditoria.sql`): el encargado hace el día a día en `/admin` sin ver la plata; el admin ve en Registro de cambios quién cambió qué y cuándo.
+- [x] **Equipo** en `/admin` (`0025_equipo.sql`, `app/admin/acciones-equipo.ts`, `lib/equipo.ts`): el admin agrega personas (email y contraseña inicial que pone él), les cambia el rol o la contraseña y les quita el acceso, sin entrar a Supabase. También abre la gestión de repartidores. Nadie se cambia el acceso a sí mismo y siempre queda un admin.
 - [x] **Rediseño visual**: los emojis usados como íconos se cambiaron por íconos SVG de `lucide-react` (`components/ui/iconos.tsx`); botones, cajas y etiquetas compartidos en `globals.css`; el admin con columna lateral agrupada (en el celular, fila deslizable); foco visible con teclado. La tienda conserva el diseño original.
 - [ ] Datos del dueño: lista de los 10 a 15 insumos principales (cómo se compran y a qué precio) y recetas de cada hamburguesa.
 
