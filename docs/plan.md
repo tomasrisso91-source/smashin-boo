@@ -116,6 +116,21 @@ Decisiones del dueño (4/12/2026):
 - [ ] Conectar: cuenta de Meta, llaves en Vercel, webhook y Vault (pasos en `cambios-comunes.md` → "Conectar WhatsApp"). Necesita la tienda publicada.
 - [ ] Pendiente para el futuro: mandar alertas aunque el dueño no haya escrito (plantillas pagas) y tomar pedidos escritos por chat.
 
+### Mejoras de la tienda para el cliente (diciembre 2026) ✅
+
+1. Portada compacta en el celular: la primera hamburguesa se ve sin bajar.
+2. Tarjetas en fila en el celular (foto chica a la izquierda): entran unas 3 por pantalla.
+3. Encabezado en una sola fila con las categorías deslizables; al tocar una, la tienda sube al menú.
+4. El panel "Mi pedido" dice "Continuar" (el pedido se confirma recién en el checkout).
+5. El checkout recuerda nombre, teléfono y dirección en el celular del cliente (se pueden borrar).
+6. Panel "Mi pedido": sugerencias de papas o bebida, "Agregar algo más" y nombres más grandes.
+7. Si el cliente dice "No, gracias" a las papas o bebida, no se le vuelve a ofrecer en esa visita.
+8. Se ocultó "MercadoPago · Próximamente" hasta que exista (etapa 4).
+9. Aviso de pausa en una sola línea, con botón de WhatsApp para pedir igual.
+10. Etiquetas automáticas "Más pedido" (las 3 más vendidas en 30 días, mínimo 10) y "Nuevo" (agregado hace menos de 3 semanas).
+11. Combos con precio cerrado y "Ahorrás $X" (`0021_combos.sql`; se arman en /admin → Productos, categoría Combos).
+12. La tienda se puede instalar en el celular como una app (ícono, pantalla completa).
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"

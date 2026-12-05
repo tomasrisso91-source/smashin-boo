@@ -1,7 +1,7 @@
 // Pruebas del registro de cambios (cómo se muestra en castellano). Se corren con: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detalleCambio, nombreCampo, textoValor, tituloCambio, verboCambio } from "@/lib/registro";
+import { NOMBRE_TABLA, detalleCambio, nombreCampo, textoValor, tituloCambio, verboCambio } from "@/lib/registro";
 
 const espacios = (t: string) => t.replace(/\s/g, " "); // formatearPrecio usa un espacio especial
 
@@ -42,4 +42,8 @@ test("ajustes de WhatsApp: título y campos en castellano", () => {
   assert.deepEqual(detalleCambio({ accion: "cambiar", cambios: { avisos_pedidos: [true, false] } }), [
     { campo: "Avisar a los clientes", texto: "sí → no" },
   ]);
+});
+
+test("los cambios en lo que trae un combo se ven como \"Combo\"", () => {
+  assert.equal(NOMBRE_TABLA.combo_items, "Combo");
 });

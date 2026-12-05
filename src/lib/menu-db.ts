@@ -2,6 +2,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { supabasePublico } from "@/lib/supabase/servidor";
+import { armarCombos } from "@/lib/combos";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 
 export interface Menu {
@@ -25,7 +26,7 @@ export async function obtenerMenu(): Promise<Menu> {
   cacheTag(ETIQUETA_MENU);
 
   const supabase = supabasePublico();
-  const [respuestaCategorias, respuestaProductos, respuestaExtras] = await Promise.all([
+  const [respuestaCategorias, respuestaProductos, respuestaExtras, respuestaCombos] = await Promise.all([
     supabase.from("categorias").select("id, nombre, orden, nivel_ki").order("orden"),
     supabase
       .from("productos")
@@ -33,6 +34,8 @@ export async function obtenerMenu(): Promise<Menu> {
       .select("*")
       .order("orden"),
     supabase.from("extras").select("*").eq("disponible", true).order("orden"),
+    // Qué trae cada combo (si todavía no se corrió 0021_combos.sql, viene con error y se ignora).
+    supabase.from("combo_items").select("combo_id, producto_id, cantidad"),
   ]);
 
   if (respuestaCategorias.error) throw new Error("No se pudo leer el menú: " + respuestaCategorias.error.message);
@@ -46,16 +49,20 @@ export async function obtenerMenu(): Promise<Menu> {
       orden: fila.orden,
       nivelKi: fila.nivel_ki as Categoria["nivelKi"],
     })),
-    productos: respuestaProductos.data.map((fila) => ({
-      id: fila.id,
-      nombre: fila.nombre,
-      descripcion: fila.descripcion,
-      precio: fila.precio,
-      categoriaId: fila.categoria_id as IdCategoria,
-      imagen: fila.imagen,
-      // Agotado a mano o porque no alcanza el stock de algún insumo.
-      disponible: fila.disponible && !fila.agotado_por_stock,
-    })),
+    productos: armarCombos(
+      respuestaProductos.data.map((fila) => ({
+        id: fila.id,
+        nombre: fila.nombre,
+        descripcion: fila.descripcion,
+        precio: fila.precio,
+        categoriaId: fila.categoria_id as IdCategoria,
+        imagen: fila.imagen,
+        // Agotado a mano o porque no alcanza el stock de algún insumo.
+        disponible: fila.disponible && !fila.agotado_por_stock,
+        creadoEn: fila.creado_en ?? null,
+      })),
+      respuestaCombos.error ? [] : respuestaCombos.data,
+    ),
     // Si la tabla de extras todavía no existe (falta correr el SQL), el menú funciona igual.
     extras: (respuestaExtras.data ?? []).filter((fila) => !fila.agotado_por_stock).map((fila) => ({
       id: fila.id as number,

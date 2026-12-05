@@ -53,7 +53,7 @@ export function SugerenciaAcompanamiento({ productos, alCerrar }: Props) {
     >
       <div className="flex items-center justify-between gap-3">
         <p className="font-titulos font-bold text-ki">{pregunta}</p>
-        <button type="button" onClick={alCerrar} className="text-sm text-texto-suave underline hover:text-texto">
+        <button type="button" onClick={alCerrar} className="shrink-0 whitespace-nowrap text-sm text-texto-suave underline hover:text-texto">
           No, gracias
         </button>
       </div>

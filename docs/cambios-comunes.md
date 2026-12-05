@@ -248,6 +248,24 @@ Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver
 - Para sumar una sección al admin: una línea en `PESTANAS` de `src/components/admin/PanelAdmin.tsx` (`titulo`, `icono`, `grupo` y `soloAdmin: true` si el encargado no la tiene que ver) y su caso en el `<main>`.
 - No usar emojis como íconos en pantalla (sí en los mensajes de WhatsApp). Para los botones, usar las clases `boton boton-principal` / `boton-borde` / `boton-peligro` / `boton-fantasma` de `globals.css`.
 
+## Armar un combo
+
+1. Una sola vez: correr `supabase/migrations/0021_combos.sql` en el SQL Editor de Supabase.
+2. /admin → Productos → Nuevo producto, categoría **Combos**, con su precio cerrado y su foto.
+3. En "Qué trae el combo" elegir los productos y cuántos de cada uno (solo el admin). Abajo se ve cuánto costaría todo suelto y cuánto ahorra el cliente.
+4. Guardar. En la tienda aparece con "Incluye: …" y "Ahorrás $X".
+
+Cómo funciona: el stock descuenta la receta de cada cosa que trae (vista `receta_explotada`); si algo se agota, el combo también. En la comanda sale "Combo X (A + B)". Ojo: la pestaña Costos todavía no calcula el costo de los combos (no tienen receta propia).
+
+## Etiquetas "Más pedido" y "Nuevo"
+
+Salen solas (`lib/etiquetas.ts`), no se cargan a mano. "Más pedido": las 3 hamburguesas o combos con más unidades en 30 días (mínimo 10; papas y bebidas no compiten). "Nuevo": productos agregados hace menos de 3 semanas (lo cargado el primer día no cuenta). Para cambiar los números, tocar las constantes al principio de ese archivo. Necesitan `0021_combos.sql` (función `productos_mas_pedidos`).
+
+## Datos recordados del cliente e instalación en el celular
+
+- El checkout guarda nombre, teléfono, entrega y dirección **en el celular del cliente** (localStorage, `lib/datos-cliente.ts`); no se mandan a ningún lado. El cliente los borra con "Borrarlos" o destildando "Recordar mis datos".
+- La tienda se puede instalar como app: `src/app/manifest.ts` (nombre y colores) y el ícono en `lib/icono-app.tsx` (se dibuja con `src/recursos/logo-vista-previa.png`).
+
 ## Correr las pruebas automáticas
 
 - `npm test`: revisa en un par de segundos que los cálculos sigan dando bien (precios con extras, horarios en hora argentina, validación del checkout, pasos del pedido, costos de recetas). Si algo sale con ✖, la prueba dice qué esperaba y qué obtuvo.

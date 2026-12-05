@@ -71,6 +71,7 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
         producto={editando === "nuevo" ? null : editando}
         categorias={categorias}
         idsExistentes={productos.map((p) => p.id)}
+        productos={productos}
         onTerminar={alTerminar}
         esAdmin={esAdmin}
       />

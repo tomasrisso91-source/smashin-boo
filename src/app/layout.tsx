@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Orbitron, Rajdhani } from "next/font/google";
 import "./globals.css";
 import "./estilos-marca.css";
@@ -32,6 +32,9 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
+// Color de la barra de arriba del celular (el fondo de la marca), también con la tienda instalada.
+export const viewport: Viewport = { themeColor: "#05060f" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

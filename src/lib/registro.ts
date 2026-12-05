@@ -28,6 +28,7 @@ export const NOMBRE_TABLA: Record<string, string> = {
   pedidos: "Pedido",
   insumos: "Insumo",
   receta_items: "Receta",
+  combo_items: "Combo",
   repartidores: "Repartidor",
   personal: "Personal",
   gastos: "Gasto",

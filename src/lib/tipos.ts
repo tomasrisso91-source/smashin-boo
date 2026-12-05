@@ -1,7 +1,7 @@
 // Tipos de datos principales de la tienda.
 // Están pensados para que coincidan con las tablas que vamos a crear en Supabase.
 
-export type IdCategoria = "fase-1" | "fase-2" | "fase-3" | "papas" | "bebidas";
+export type IdCategoria = "combos" | "fase-1" | "fase-2" | "fase-3" | "papas" | "bebidas";
 
 export interface Categoria {
   id: IdCategoria;
@@ -23,6 +23,19 @@ export interface Producto {
   imagen: string;
   /** false = pausado (agotado o fuera de carta). Se maneja desde el panel. */
   disponible: boolean;
+  /** Cuándo se agregó al menú (ISO), para la etiqueta "Nuevo". */
+  creadoEn?: string | null;
+  /** Solo los combos: qué productos trae (precio cerrado, ver 0021_combos.sql). */
+  incluye?: ComponenteCombo[];
+}
+
+/** Un producto que viene dentro de un combo. */
+export interface ComponenteCombo {
+  productoId: string;
+  nombre: string;
+  cantidad: number;
+  /** Precio suelto del producto: sirve para mostrar cuánto se ahorra con el combo. */
+  precio: number;
 }
 
 /** Modificador de un producto: algo que se suma con precio (ej.: Bacon) o que se saca gratis (ej.: Sin cebolla). */

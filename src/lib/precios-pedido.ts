@@ -4,6 +4,7 @@
 // devuelve el carrito armado, o qué producto o extra ya no se puede vender.
 
 import { crearIdLinea, type Carrito, type ExtraElegido } from "@/lib/carrito";
+import { nombreParaComanda } from "@/lib/combos";
 
 /** Lo mínimo que manda el navegador de cada línea (los precios los ponemos nosotros). */
 export interface ItemPedido {
@@ -24,6 +25,10 @@ export interface FilaProducto {
   disponible: boolean;
   /** Agotado automático por stock (existe si se corrió el SQL del stock). */
   agotado_por_stock?: boolean;
+  /** Solo los combos: lo que traen (va en el nombre, para la cocina). */
+  incluye?: { nombre: string; cantidad: number }[];
+  /** Solo los combos: false si algo de lo que traen ya no se vende. */
+  componentes_a_la_venta?: boolean;
 }
 
 /** Lo que se usa de cada fila de `extras`. */
@@ -44,8 +49,10 @@ export type ResultadoPrecios =
   /** Un extra que ya no se vende o no corresponde a ese producto. */
   | { ok: false; motivo: "extra"; producto: string };
 
-function aLaVenta(fila: { disponible?: boolean; agotado_por_stock?: boolean } | undefined): boolean {
-  return Boolean(fila?.disponible) && !fila?.agotado_por_stock;
+function aLaVenta(
+  fila: { disponible?: boolean; agotado_por_stock?: boolean; componentes_a_la_venta?: boolean } | undefined,
+): boolean {
+  return Boolean(fila?.disponible) && !fila?.agotado_por_stock && fila?.componentes_a_la_venta !== false;
 }
 
 export function recalcularPedido(
@@ -81,7 +88,7 @@ export function recalcularPedido(
     carrito.push({
       id: crearIdLinea(item.productoId, elegidos, item.comentario),
       productoId: item.productoId,
-      nombre: producto.nombre,
+      nombre: nombreParaComanda(producto.nombre, producto.incluye),
       precioUnitario: producto.precio + elegidos.reduce((suma, e) => suma + e.precio, 0),
       imagen: producto.imagen,
       cantidad: item.cantidad,

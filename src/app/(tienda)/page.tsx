@@ -3,6 +3,7 @@ import Image from "next/image";
 import { EstadoLocal } from "@/components/menu/EstadoLocal";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
 import { obtenerConfiguracion } from "@/lib/configuracion-db";
+import { obtenerEtiquetas } from "@/lib/etiquetas-db";
 import { horaCorta } from "@/lib/horarios";
 import { obtenerMenu } from "@/lib/menu-db";
 
@@ -10,11 +11,15 @@ import { obtenerMenu } from "@/lib/menu-db";
 // El menú viene de la base de datos (Supabase). El hero y el pie se arman en el servidor;
 // el menú con filtros, el carrito y el dragón son componentes "use client".
 export default async function PaginaMenu() {
-  const [{ categorias, productos, extras }, config] = await Promise.all([obtenerMenu(), obtenerConfiguracion()]);
+  const [{ categorias, productos, extras }, config, etiquetas] = await Promise.all([
+    obtenerMenu(),
+    obtenerConfiguracion(),
+    obtenerEtiquetas(),
+  ]);
 
   return (
     <>
-      <TiendaMenu categorias={categorias} productos={productos} extras={extras}>
+      <TiendaMenu categorias={categorias} productos={productos} extras={extras} etiquetas={etiquetas}>
         <section className="hero">
           <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
           <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>

@@ -1,12 +1,14 @@
 "use client";
 
-import { ShoppingCart, Trash2, X } from "lucide-react";
+import { ArrowRight, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { textoModificadores } from "@/lib/carrito";
 import { ID_BOTON_CARRITO } from "@/lib/dragon/dragon";
+import { productosASugerir } from "@/lib/sugerencias";
+import type { Producto } from "@/lib/tipos";
 import { formatearPrecio } from "@/lib/formato";
 import { ID_BARRA_PEDIDO } from "./BarraPedidoMovil";
 import { ControlCantidad } from "./ControlCantidad";
@@ -17,8 +19,8 @@ import { useCarrito } from "./useCarrito";
 const SEGUNDOS_CONFIRMAR_VACIAR = 4;
 
 /** Panel lateral "Mi pedido" (mismo diseño que el sitio original + cantidades y comentarios). */
-export function PanelCarrito() {
-  const { lineas, total, cambiarCantidad, quitar, vaciar } = useCarrito();
+export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
+  const { lineas, total, cambiarCantidad, quitar, vaciar, agregar } = useCarrito();
   const enElMenu = usePathname() === "/";
   const { abierto, cerrar } = usePanelCarrito();
   const panel = useRef<HTMLElement>(null);
@@ -77,6 +79,26 @@ export function PanelCarrito() {
     const temporizador = window.setTimeout(() => setConfirmandoVaciar(false), SEGUNDOS_CONFIRMAR_VACIAR * 1000);
     return () => window.clearTimeout(temporizador);
   }, [confirmandoVaciar]);
+
+  // Si en el pedido hay una hamburguesa, se ofrecen papas o bebida (las mismas reglas
+  // que el cartel del menú: lib/sugerencias.ts). Así quien abre "Mi pedido" también las ve.
+  const porId = new Map(productos.map((p) => [p.id, p]));
+  const hamburguesa = lineas.map((l) => porId.get(l.productoId)).find((p) => p?.categoriaId.startsWith("fase-"));
+  const sugeridos = hamburguesa ? productosASugerir(hamburguesa, productos, lineas).slice(0, 3) : [];
+
+  function sumar(producto: Producto, evento: MouseEvent<HTMLButtonElement>) {
+    agregar({
+      productoId: producto.id,
+      nombre: producto.nombre,
+      precioUnitario: producto.precio,
+      imagen: producto.imagen,
+      cantidad: 1,
+      comentario: "",
+      extras: [],
+    });
+    // Sin dragón: el producto aparece en la lista de acá mismo. El foco queda en el panel.
+    evento.currentTarget.blur();
+  }
 
   function tocarVaciar() {
     if (!confirmandoVaciar) {
@@ -157,6 +179,39 @@ export function PanelCarrito() {
               </div>
             ))
           )}
+
+          {lineas.length > 0 && sugeridos.length > 0 && (
+            <section aria-label="Para acompañar" className="mt-4">
+              <h3 className="mb-2 font-titulos text-sm font-bold text-ki">¿Le sumás algo?</h3>
+              <ul className="flex flex-col gap-2">
+                {sugeridos.map((producto) => (
+                  <li key={producto.id}>
+                    <button
+                      type="button"
+                      onClick={(evento) => sumar(producto, evento)}
+                      className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2 text-left hover:border-ki/60"
+                    >
+                      <Image src={producto.imagen} alt="" width={40} height={40} className="size-10 rounded-lg object-cover" />
+                      <span className="flex-1 font-semibold">{producto.nombre}</span>
+                      <span className="font-bold text-rosa">+ {formatearPrecio(producto.precio)}</span>
+                      <Plus size={18} className="text-ki" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {lineas.length > 0 &&
+            (enElMenu ? (
+              <button type="button" onClick={cerrar} className="mt-4 text-sm font-semibold text-ki hover:underline">
+                + Agregar algo más
+              </button>
+            ) : (
+              <Link href="/" onClick={cerrar} className="mt-4 inline-block text-sm font-semibold text-ki hover:underline">
+                + Agregar algo más
+              </Link>
+            ))}
         </div>
 
         <div className="carrito-panel__footer">
@@ -166,8 +221,9 @@ export function PanelCarrito() {
           </div>
           {lineas.length > 0 && (
             <>
-              <Link href="/checkout" onClick={cerrar} className="producto__boton block text-center">
-                Confirmar pedido
+              {/* "Continuar" y no "Confirmar": acá todavía no se pide, falta completar los datos. */}
+              <Link href="/checkout" onClick={cerrar} className="producto__boton w-full text-center">
+                Continuar <ArrowRight size={18} aria-hidden />
               </Link>
               <button
                 type="button"

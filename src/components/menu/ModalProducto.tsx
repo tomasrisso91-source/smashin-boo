@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ControlCantidad } from "@/components/carrito/ControlCantidad";
 import { useCarrito } from "@/components/carrito/useCarrito";
+import { ahorroCombo, textoIncluye } from "@/lib/combos";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
 import type { Extra, Producto } from "@/lib/tipos";
@@ -121,8 +122,18 @@ export function ModalProducto({ producto, extras, alCerrar, alAgregar }: Props) 
           <h2 id="titulo-modal-producto" className="font-titulos text-2xl font-bold">
             {producto.nombre}
           </h2>
-          <p className="mt-1 leading-snug text-texto-suave">{producto.descripcion}</p>
-          <p className="mt-2 font-titulos text-lg font-bold text-ki">{formatearPrecio(producto.precio)}</p>
+          {producto.descripcion && <p className="mt-1 leading-snug text-texto-suave">{producto.descripcion}</p>}
+          {producto.incluye && producto.incluye.length > 0 && (
+            <p className="mt-2 leading-snug">
+              <span className="font-semibold text-ki">Incluye:</span> {textoIncluye(producto.incluye)}
+            </p>
+          )}
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 font-titulos text-lg font-bold text-ki">
+            {formatearPrecio(producto.precio)}
+            {ahorroCombo(producto) > 0 && (
+              <span className="font-sans text-sm text-green-300">Ahorrás {formatearPrecio(ahorroCombo(producto))}</span>
+            )}
+          </p>
         </div>
 
         {paraQuitar.length > 0 && (

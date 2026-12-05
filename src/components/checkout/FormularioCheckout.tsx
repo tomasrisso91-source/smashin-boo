@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Bike, CircleCheck, Clock, CreditCard, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
+import { Banknote, Bike, CircleCheck, Clock, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode, type SubmitEvent } from "react";
@@ -21,12 +21,33 @@ import {
   type ErroresPedido,
 } from "@/lib/checkout";
 import type { ConfigLocal } from "@/lib/configuracion";
+import { CLAVE_DATOS_CLIENTE, datosParaGuardar, hayDatosGuardados, leerDatosGuardados } from "@/lib/datos-cliente";
 import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
 import { CampoTexto } from "./CampoTexto";
 import { DatosTransferencia } from "./DatosTransferencia";
 import { OpcionTarjeta } from "./OpcionTarjeta";
 import { useMinutosAhora } from "./useMinutosAhora";
+
+/** Lo guardado en este celular del último pedido (vacío en el servidor o si no hay nada). */
+function datosDeLaUltimaVez(): DatosPedido {
+  if (typeof window === "undefined") return DATOS_INICIALES;
+  try {
+    return leerDatosGuardados(window.localStorage.getItem(CLAVE_DATOS_CLIENTE));
+  } catch {
+    return DATOS_INICIALES; // navegador en modo privado sin localStorage
+  }
+}
+
+/** Guarda (o borra) los datos del cliente en su celular. Si el navegador no deja, no pasa nada. */
+function recordarDatos(datos: DatosPedido | null) {
+  try {
+    if (datos) window.localStorage.setItem(CLAVE_DATOS_CLIENTE, datosParaGuardar(datos));
+    else window.localStorage.removeItem(CLAVE_DATOS_CLIENTE);
+  } catch {
+    // sin localStorage: la próxima vez completa los datos de nuevo
+  }
+}
 
 /**
  * Checkout completo: resumen del pedido + formulario.
@@ -35,7 +56,13 @@ import { useMinutosAhora } from "./useMinutosAhora";
 export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const { lineas, total: subtotal, vaciar } = useCarrito();
   const minutosAhora = useMinutosAhora();
-  const [datos, setDatos] = useState<DatosPedido>(DATOS_INICIALES);
+  // Arranca con los datos del último pedido hecho desde este celular (lib/datos-cliente.ts).
+  // En el servidor no hay localStorage, pero el formulario recién se muestra en el navegador
+  // (antes dice "Cargando tu pedido…"), así que no hay diferencia entre los dos.
+  const [datos, setDatos] = useState<DatosPedido>(datosDeLaUltimaVez);
+  const [usaDatosGuardados, setUsaDatosGuardados] = useState(() => hayDatosGuardados(datosDeLaUltimaVez()));
+  /** "Recordar mis datos en este celular" (prendido salvo que el cliente lo apague). */
+  const [recordar, setRecordar] = useState(true);
   const [errores, setErrores] = useState<ErroresPedido>({});
   const [pedidoCreado, setPedidoCreado] = useState<{
     numero: number;
@@ -152,6 +179,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           });
           sonarConfirmado();
           vaciar();
+          recordarDatos(recordar ? datosFinales : null);
         } else {
           setErrorGeneral(resultado.mensaje);
           if (resultado.totalReal !== undefined) setTotalCambiado({ visto: totalCarrito, real: resultado.totalReal });
@@ -204,6 +232,22 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       {/* ===== Datos ===== */}
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-3 font-titulos text-lg font-bold">Tus datos</legend>
+        {usaDatosGuardados && (
+          <p className="-mt-2 text-sm text-texto-suave">
+            Completamos con tus datos de la última vez.{" "}
+            <button
+              type="button"
+              className="font-semibold text-ki underline"
+              onClick={() => {
+                recordarDatos(null);
+                setUsaDatosGuardados(false);
+                setDatos(DATOS_INICIALES);
+              }}
+            >
+              Borrarlos
+            </button>
+          </p>
+        )}
         <CampoTexto
           id="campo-nombre"
           etiqueta="Nombre"
@@ -353,7 +397,8 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       {/* ===== Pago ===== */}
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-titulos text-lg font-bold">¿Cómo pagás?</legend>
-        <div className="grid gap-3 sm:grid-cols-3" id="campo-pago" tabIndex={-1}>
+        {/* MercadoPago se suma acá cuando esté listo (etapa 4). */}
+        <div className="grid gap-3 sm:grid-cols-2" id="campo-pago" tabIndex={-1}>
           <OpcionTarjeta
             nombre="pago"
             valor="efectivo"
@@ -371,16 +416,6 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
             descripcion={config.aliasTransferencia ? `Alias: ${config.aliasTransferencia}` : "Te pasamos el alias"}
             elegida={datos.pago === "transferencia"}
             alElegir={() => cambiar("pago", "transferencia")}
-          />
-          <OpcionTarjeta
-            nombre="pago"
-            valor="mercadopago"
-            icono={CreditCard}
-            titulo="MercadoPago"
-            descripcion="Próximamente"
-            elegida={datos.pago === "mercadopago"}
-            alElegir={() => cambiar("pago", "mercadopago")}
-            deshabilitada
           />
         </div>
 
@@ -421,6 +456,17 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           className="resize-none rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
         />
       </div>
+
+      {/* Los datos quedan solo en este celular (localStorage), para el próximo pedido. */}
+      <label className="-mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-texto-suave">
+        <input
+          type="checkbox"
+          checked={recordar}
+          onChange={(e) => setRecordar(e.target.checked)}
+          className="size-5 accent-ki"
+        />
+        Recordar mis datos en este celular para el próximo pedido
+      </label>
 
       {(errorGeneral || Object.values(errores).some(Boolean)) && (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">

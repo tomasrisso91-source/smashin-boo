@@ -88,6 +88,35 @@ function normalizarDatos(entrada: unknown): DatosPedido {
   };
 }
 
+/**
+ * A los combos del pedido les suma lo que traen (para el nombre de la comanda) y si todo
+ * lo de adentro se sigue vendiendo. Si todavía no se corrió 0021_combos.sql, no hace nada.
+ */
+async function completarCombos(supabase: ReturnType<typeof supabaseAdmin>, productos: FilaProducto[]): Promise<FilaProducto[]> {
+  const idsCombos = productos.filter((p) => p.categoria_id === "combos").map((p) => p.id);
+  if (idsCombos.length === 0) return productos;
+  const { data: filas, error } = await supabase
+    .from("combo_items")
+    .select("combo_id, cantidad, producto:productos!combo_items_producto_id_fkey(nombre, disponible, agotado_por_stock)")
+    .in("combo_id", idsCombos);
+  if (error) {
+    console.error("crearPedido: no se pudieron leer los combos", error);
+    // Sin saber qué traen, no se venden (la cocina no sabría qué armar).
+    return productos.map((p) => (idsCombos.includes(p.id) ? { ...p, componentes_a_la_venta: false } : p));
+  }
+  type Fila = { combo_id: string; cantidad: number; producto: { nombre: string; disponible: boolean; agotado_por_stock?: boolean } | null };
+  return productos.map((p) => {
+    if (!idsCombos.includes(p.id)) return p;
+    const propias = (filas as unknown as Fila[]).filter((f) => f.combo_id === p.id);
+    return {
+      ...p,
+      incluye: propias.filter((f) => f.producto).map((f) => ({ nombre: f.producto!.nombre, cantidad: f.cantidad })),
+      componentes_a_la_venta:
+        propias.length > 0 && propias.every((f) => f.producto && f.producto.disponible && !f.producto.agotado_por_stock),
+    };
+  });
+}
+
 function normalizarItems(entrada: unknown): ItemPedido[] {
   if (!Array.isArray(entrada)) return [];
   return entrada.slice(0, MAXIMO_LINEAS).flatMap((item): ItemPedido[] => {
@@ -149,7 +178,7 @@ export async function crearPedido(
 
   const precios = recalcularPedido(
     items,
-    respuestaProductos.data as FilaProducto[],
+    await completarCombos(supabase, respuestaProductos.data as FilaProducto[]),
     (respuestaExtras.data ?? []) as FilaExtra[],
   );
   if (!precios.ok && precios.motivo === "producto") {

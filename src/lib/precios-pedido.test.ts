@@ -44,6 +44,28 @@ test("extra agotado, inexistente o de otra categoría: avisa el producto", () =>
   assert.deepEqual(recalcularPedido([item("coca", 1, [1])], [coca], [bacon]), { ok: false, motivo: "extra", producto: "Coca" });
 });
 
+test("combo: el nombre lleva lo que trae y no se vende si algo de adentro se agotó", () => {
+  const combo: FilaProducto = {
+    id: "combo",
+    nombre: "Combo Goku",
+    precio: 13000,
+    imagen: "/img/goku.webp",
+    categoria_id: "combos",
+    disponible: true,
+    incluye: [
+      { nombre: "Goku", cantidad: 1 },
+      { nombre: "Coca", cantidad: 1 },
+    ],
+  };
+  const r = recalcularPedido([item("combo")], [combo], []);
+  assert.ok(r.ok);
+  assert.equal(r.carrito[0].nombre, "Combo Goku (Goku + Coca)");
+  assert.equal(r.subtotal, 13000);
+
+  const agotado = recalcularPedido([item("combo")], [{ ...combo, componentes_a_la_venta: false }], []);
+  assert.deepEqual(agotado, { ok: false, motivo: "producto", nombres: ["Combo Goku"] });
+});
+
 test("mismo producto, extras y comentario = misma línea (id estable)", () => {
   const r = recalcularPedido([item("goku", 1, [2, 1], "bien cocida")], [goku], [bacon, sinCebolla]);
   assert.ok(r.ok);
