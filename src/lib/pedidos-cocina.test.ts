@@ -1,7 +1,7 @@
 // Pruebas del recorrido de un pedido en la cocina. Se corren con: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { estadoAnterior, siguienteEstado, vuelto, type EstadoPedido, type PedidoCocina } from "@/lib/pedidos-cocina";
+import { estadoAnterior, preguntarCobro, siguienteEstado, vuelto, type EstadoPedido, type PedidoCocina } from "@/lib/pedidos-cocina";
 
 /** Un pedido con lo mínimo que usan estas funciones. */
 function pedido(cambios: Partial<PedidoCocina>): PedidoCocina {
@@ -42,4 +42,14 @@ test("el vuelto se calcula solo si paga en efectivo con un monto", () => {
   assert.equal(vuelto(pedido({ pagaCon: 20000 })), 8000);
   assert.equal(vuelto(pedido({ pagaCon: null })), null);
   assert.equal(vuelto(pedido({ pago: "transferencia", pagaCon: 20000 })), null);
+});
+
+test("\"¿Lo cobraste?\": solo al entregar un pedido sin pagar que no es práctica", () => {
+  assert.equal(preguntarCobro(pedido({ entrega: "take-away", estado: "listo", pagado: false })), true);
+  assert.equal(preguntarCobro(pedido({ entrega: "delivery", estado: "en_camino", pagado: false })), true);
+  assert.equal(preguntarCobro(pedido({ entrega: "take-away", estado: "listo", pagado: true })), false);
+  assert.equal(preguntarCobro(pedido({ entrega: "take-away", estado: "listo", pagado: false, practica: true })), false);
+  // Antes de entregar no se pregunta (ej.: "Salió el delivery" o "Está listo").
+  assert.equal(preguntarCobro(pedido({ entrega: "delivery", estado: "listo", pagado: false })), false);
+  assert.equal(preguntarCobro(pedido({ entrega: "take-away", estado: "en_preparacion", pagado: false })), false);
 });

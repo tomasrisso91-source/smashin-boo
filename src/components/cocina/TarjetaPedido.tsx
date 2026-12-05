@@ -29,6 +29,7 @@ import {
   MOTIVOS_CANCELACION,
   NOMBRE_ORIGEN,
   NOMBRE_PAGO,
+  preguntarCobro,
   siguienteEstado,
   textoAvanzar,
   vuelto,
@@ -94,12 +95,15 @@ export function TarjetaPedido({
   const tachados = pedido.items.filter((item) => hechos.has(claveItem(pedido.id, item.id))).length;
   const todoHecho = sePuedeTachar && pedido.items.length > 0 && tachados === pedido.items.length;
   const [cancelando, setCancelando] = useState(false);
+  const [preguntandoCobro, setPreguntandoCobro] = useState(false);
 
   const IconoEntrega = ICONO_ENTREGA[pedido.entrega];
   const IconoOrigen = pedido.origen ? ICONO_ORIGEN[pedido.origen] : null;
 
   async function avanzar() {
     if (!siguiente) return;
+    // Entregar algo sin pagar: primero se pregunta si se cobró (ver preguntarCobro).
+    if (preguntarCobro(pedido)) return setPreguntandoCobro(true);
     const eraNuevo = pedido.estado === "nuevo";
     const guardado = await onCambiar({ estado: siguiente });
     // La comanda sale solo si "Aceptar" quedó guardado. Si falló (sin internet) o fue un
@@ -329,6 +333,40 @@ export function TarjetaPedido({
           </button>
         )}
       </div>
+
+      {/* "¿Lo cobraste?" antes de entregar un pedido que figura sin pagar. */}
+      {preguntandoCobro && (
+        <div className="flex flex-col gap-2 rounded-lg border border-ki/40 bg-ki/5 p-3">
+          <p className="font-semibold text-ki">
+            ¿Cobraste el pedido #{pedido.id}? Figura sin pagar ({NOMBRE_PAGO[pedido.pago]}, {formatearPrecio(pedido.total)}).
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPreguntandoCobro(false);
+                void onCambiar({ estado: "entregado", pagado: true });
+              }}
+              className="boton boton-principal min-h-12"
+            >
+              <CircleCheck size={20} /> Sí, lo cobré
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPreguntandoCobro(false);
+                void onCambiar({ estado: "entregado" });
+              }}
+              className="boton boton-borde min-h-12"
+            >
+              Entregado sin cobrar
+            </button>
+            <button type="button" onClick={() => setPreguntandoCobro(false)} className="boton boton-fantasma min-h-12">
+              Volver
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Al cancelar se elige el motivo (sirve para las métricas). */}
       {cancelando && (

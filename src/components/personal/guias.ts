@@ -49,7 +49,7 @@ export const GUIA_COCINA: PasoGuia[] = [
     icono: Bike,
     titulo: "Entregarlo",
     texto:
-      "Delivery: elegí el repartidor y tocá \"Salió el delivery\". Retiro: cuando lo buscan, cobrá, tocá \"Sin pagar\" para que diga \"Pagado\" y después \"Lo retiraron\".",
+      "Delivery: elegí el repartidor y tocá \"Salió el delivery\". Retiro: cuando lo buscan, tocá \"Lo retiraron\"; si figura sin pagar, te pregunta si lo cobraste (\"Sí, lo cobré\" lo marca pagado).",
   },
   {
     icono: Undo2,

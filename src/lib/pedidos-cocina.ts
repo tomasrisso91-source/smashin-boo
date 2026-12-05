@@ -125,6 +125,16 @@ export function siguienteEstado(pedido: PedidoCocina): EstadoPedido | null {
   }
 }
 
+/**
+ * ¿Hay que preguntar "¿Lo cobraste?" antes de dar el pedido por entregado?
+ * Sí cuando el próximo paso es "entregado" y todavía figura sin pagar
+ * (ej.: "Lo retiraron" en un retiro). Así no queda una venta sin marcar como cobrada.
+ * Las prácticas no se cobran: no se pregunta.
+ */
+export function preguntarCobro(pedido: PedidoCocina): boolean {
+  return siguienteEstado(pedido) === "entregado" && !pedido.pagado && !pedido.practica;
+}
+
 /** Para deshacer un error. Un cancelado vuelve a "nuevo". */
 export function estadoAnterior(pedido: PedidoCocina): EstadoPedido | null {
   switch (pedido.estado) {
