@@ -274,7 +274,7 @@ export function EditorProducto({ producto, categorias, idsExistentes, productos 
               return (
                 <li
                   key={p.id}
-                  className={`flex items-center gap-3 rounded-lg border p-2 ${cantidad > 0 ? "border-ki/60 bg-ki/10" : "border-white/10"}`}
+                  className={`flex items-center gap-3 rounded-lg border p-2 ${cantidad > 0 ? "border-ki/60 bg-ki/10" : "border-tinta/10"}`}
                 >
                   <span className="flex-1">
                     <span className="font-semibold">{p.nombre}</span>

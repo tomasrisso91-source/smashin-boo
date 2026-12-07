@@ -140,7 +140,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           <X size={22} aria-hidden />
         </button>
         {/* Rayita de "arrastrar" típica de las hojas del celular (decorativa) */}
-        <span className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/60 sm:hidden" aria-hidden="true" />
+        <span className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-tinta/60 sm:hidden" aria-hidden="true" />
       </div>
 
       {/* ---------- Contenido (se desliza si no entra) ---------- */}
@@ -173,7 +173,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
                     onClick={() => setQuitar((l) => alternar(l, extra.id))}
                     aria-pressed={marcado}
                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 py-2 font-semibold transition active:scale-95 ${
-                      marcado ? "border-rosa bg-rosa/15 text-rosa" : "border-white/15 bg-black/20 hover:border-rosa/50"
+                      marcado ? "border-rosa bg-rosa/15 text-rosa" : "border-tinta/15 bg-hundido/20 hover:border-rosa/50"
                     }`}
                   >
                     {marcado && <X size={16} strokeWidth={3} aria-hidden />}
@@ -281,7 +281,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
                     onClick={() => setBebida((actual) => (actual === p.id ? null : p.id))}
                     aria-pressed={marcada}
                     className={`flex w-[calc(25%_-_6px)] min-w-[76px] shrink-0 snap-start flex-col items-center gap-1 rounded-2xl border-2 p-1.5 pb-2 text-center text-sm leading-tight font-bold transition active:scale-95 ${
-                      marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
+                      marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-tinta/10 bg-hundido/20 hover:border-ki/40"
                     }`}
                   >
                     <span className="relative block aspect-square w-full overflow-hidden rounded-xl">
@@ -311,14 +311,14 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
               maxLength={LARGO_MAXIMO_COMENTARIO}
               rows={2}
               placeholder={opciones.quitar.length > 0 ? "Ej.: bien cocida, cortada al medio…" : "Ej.: sin cebolla, bien cocida…"}
-              className="resize-none rounded-2xl border border-white/10 bg-black/30 px-4 py-3 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
+              className="resize-none rounded-2xl border border-tinta/10 bg-hundido/30 px-4 py-3 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
             />
           </label>
         ) : (
           <button
             type="button"
             onClick={() => setVerComentario(true)}
-            className="flex items-center gap-2 self-start rounded-full border border-dashed border-white/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
+            className="flex items-center gap-2 self-start rounded-full border border-dashed border-tinta/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
           >
             <MessageSquarePlus size={18} aria-hidden /> Agregar un comentario{" "}
             <span className="text-xs">{opciones.quitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
@@ -327,7 +327,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
       </div>
 
       {/* ---------- Barra de abajo: cantidad + agregar (siempre visible) ---------- */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-white/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex shrink-0 items-center gap-3 border-t border-tinta/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
         <button type="button" onClick={agregarAlPedido} className="producto__boton flex flex-1 items-center justify-between gap-2 mt-0!">
           <span>Agregar</span>
@@ -345,7 +345,7 @@ function Grupo({ titulo, nota, destacada = false, children }: { titulo: string; 
     <fieldset className="min-w-0">
       <legend className="mb-2 flex w-full items-baseline justify-between">
         <span className="font-titulos font-bold">{titulo}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs ${destacada ? "bg-ki/15 text-ki" : "bg-white/10 text-texto-suave"}`}>{nota}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${destacada ? "bg-ki/15 text-ki" : "bg-tinta/10 text-texto-suave"}`}>{nota}</span>
       </legend>
       {children}
     </fieldset>
@@ -372,14 +372,14 @@ function Opcion({ marcada, alElegir, nombre, detalle, precio, imagen, redonda = 
       aria-checked={marcada}
       onClick={alElegir}
       className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-3 py-2 text-left transition active:scale-[0.98] ${
-        marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-white/10 bg-black/20 hover:border-ki/40"
+        marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-tinta/10 bg-hundido/20 hover:border-ki/40"
       }`}
     >
       <span
         aria-hidden="true"
         className={`flex size-6 shrink-0 items-center justify-center border-2 text-sm font-black transition ${
           redonda ? "rounded-full" : "rounded-lg"
-        } ${marcada ? "border-ki bg-ki text-fondo" : "border-white/30"}`}
+        } ${marcada ? "border-ki bg-ki text-oscuro" : "border-tinta/30"}`}
       >
         {marcada && (redonda ? <span className="size-2.5 rounded-full bg-fondo" /> : <Check size={16} strokeWidth={3} />)}
       </span>

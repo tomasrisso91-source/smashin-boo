@@ -201,7 +201,7 @@ export function AdminWhatsapp() {
         ) : mensajes.length === 0 ? (
           <p className="text-texto-suave">Todavía no hay mensajes.</p>
         ) : (
-          <ul className="divide-y divide-white/8">
+          <ul className="divide-y divide-tinta/8">
             {mensajes.map((m) => (
               <li key={m.id} className="flex gap-3 py-2">
                 {m.direccion === "entrante" ? (
@@ -215,7 +215,7 @@ export function AdminWhatsapp() {
                     <span className="font-semibold">{nombreTipoMensaje(m.tipo)}</span>
                     {m.pedidoId && <span className="text-texto-suave">· Pedido #{m.pedidoId}</span>}
                     <span className="text-texto-suave">· {m.telefono}</span>
-                    {m.estado === "prueba" && <span className="chip bg-white/8 text-texto-suave">Modo prueba</span>}
+                    {m.estado === "prueba" && <span className="chip bg-tinta/8 text-texto-suave">Modo prueba</span>}
                     {m.estado === "error" && <span className="chip bg-rosa/15 text-rosa">No se mandó</span>}
                   </p>
                   {m.texto && <p className="mt-0.5 line-clamp-3 text-sm whitespace-pre-line">{m.texto}</p>}

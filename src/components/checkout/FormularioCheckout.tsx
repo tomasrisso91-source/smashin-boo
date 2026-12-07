@@ -116,7 +116,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 
   if (lineas.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
+      <div className="rounded-2xl border border-tinta/10 bg-tinta/5 p-8 text-center">
         <p className="text-texto-suave">Tu pedido está vacío.</p>
         <Link href="/" className="mt-3 inline-block font-semibold text-ki hover:underline">
           Ver el menú
@@ -202,11 +202,11 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-8">
       {/* ===== Resumen ===== */}
-      <section aria-labelledby="titulo-resumen" className="rounded-2xl border border-white/10 bg-white/5 p-5">
+      <section aria-labelledby="titulo-resumen" className="rounded-2xl border border-tinta/10 bg-tinta/5 p-5">
         <h2 id="titulo-resumen" className="mb-3 font-titulos text-lg font-bold">
           Resumen
         </h2>
-        <ul className="divide-y divide-white/10">
+        <ul className="divide-y divide-tinta/10">
           {lineas.map((linea) => (
             <li key={linea.id} className="flex justify-between gap-4 py-2">
               <div>
@@ -220,7 +220,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex flex-col gap-1 border-t border-white/10 pt-3">
+        <div className="mt-3 flex flex-col gap-1 border-t border-tinta/10 pt-3">
           {datos.entrega === "delivery" && (
             <div className="flex justify-between text-texto-suave">
               <span>Envío</span>
@@ -396,7 +396,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
                   cambiar("cuando", "programado");
                 }}
                 aria-invalid={errores.horario ? true : undefined}
-                className={`rounded-xl border bg-fondo-2 px-3 py-2.5 ${errores.horario ? "border-rosa" : "border-white/15"}`}
+                className={`rounded-xl border bg-fondo-2 px-3 py-2.5 ${errores.horario ? "border-rosa" : "border-tinta/15"}`}
               >
                 <option value="">Elegí un horario</option>
                 {horariosDisponibles.map((minutos) => (
@@ -470,7 +470,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           placeholder="Ej.: tocar timbre, no funciona el portero…"
           value={datos.aclaraciones}
           onChange={(e) => cambiar("aclaraciones", e.target.value)}
-          className="resize-none rounded-xl border border-white/15 bg-black/30 px-3 py-2.5 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
+          className="resize-none rounded-xl border border-tinta/15 bg-hundido/30 px-3 py-2.5 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
         />
       </div>
 
@@ -533,7 +533,7 @@ function PedidoEnviado({
   transferencia: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-white/5 p-8 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-ki/40 bg-tinta/5 p-8 text-center">
       <span className="relative">
         <Image src="/img/logo.webp" alt="" width={88} height={88} className="rounded-full" />
         <CircleCheck

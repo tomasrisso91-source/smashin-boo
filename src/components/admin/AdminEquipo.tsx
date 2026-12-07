@@ -178,7 +178,7 @@ export function AdminEquipo() {
       <section className="panel p-4">
         {equipo === null && <p className="text-texto-suave">Cargando…</p>}
         {equipo?.length === 0 && !mensaje && <p className="text-texto-suave">Todavía no hay nadie en el equipo.</p>}
-        <ul className="divide-y divide-white/8">
+        <ul className="divide-y divide-tinta/8">
           {equipo?.map((persona) => {
             const soyYo = persona.userId === miUserId;
             const motivoQuitar = motivoParaNoTocar(persona, equipo, miUserId, "quitar");
@@ -243,7 +243,7 @@ export function AdminEquipo() {
                 </div>
 
                 {edicion && (
-                  <div className="flex flex-wrap items-end gap-3 rounded-lg bg-white/4 p-3">
+                  <div className="flex flex-wrap items-end gap-3 rounded-lg bg-tinta/4 p-3">
                     <Campo
                       etiqueta={edicion.campo === "nombre" ? `Nombre de ${persona.nombre}` : `Contraseña nueva para ${persona.nombre}`}
                       ayuda={

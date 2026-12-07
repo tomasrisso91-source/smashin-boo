@@ -83,7 +83,7 @@ export function AntesDeAbrir({ jornada, sonidoActivo, enVivo, onActivarSonido, o
     <section className="panel mx-4 mt-4 flex flex-col gap-3 p-4" aria-label="Antes de abrir">
       <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
         <ClipboardCheck size={20} className="text-ki" aria-hidden /> Antes de abrir
-        <span className="chip bg-white/10 text-sm">
+        <span className="chip bg-tinta/10 text-sm">
           {hechos} de {items.length}
         </span>
       </h2>
@@ -92,7 +92,7 @@ export function AntesDeAbrir({ jornada, sonidoActivo, enVivo, onActivarSonido, o
           <li key={item.clave} className="flex min-h-12 flex-wrap items-center gap-3">
             <span
               className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${
-                item.hecho ? "border-green-400 bg-green-400 text-fondo" : "border-white/30"
+                item.hecho ? "border-green-400 bg-green-400 text-oscuro" : "border-tinta/30"
               }`}
               aria-hidden
             >

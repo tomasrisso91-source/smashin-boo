@@ -110,7 +110,7 @@ export function AdminRecetas() {
                     {p.tieneReceta && p.foodCost !== null ? (
                       <EtiquetaFoodCost foodCost={p.foodCost} objetivo={datos.objetivo} incompleto={!p.completo} />
                     ) : (
-                      <span className="chip bg-white/10 text-texto-suave">Sin receta</span>
+                      <span className="chip bg-tinta/10 text-texto-suave">Sin receta</span>
                     )}
                     {/* Flechita: indica que la fila se toca para abrir la receta */}
                     <ChevronRight size={18} className="text-texto-suave" aria-hidden />
@@ -149,7 +149,7 @@ export function AdminRecetas() {
                     {tiene && extra.precio > 0 ? (
                       <EtiquetaFoodCost foodCost={receta.costo / extra.precio} objetivo={datos.objetivo} incompleto={!receta.completo} />
                     ) : (
-                      <span className="chip bg-white/10 text-texto-suave">Sin receta</span>
+                      <span className="chip bg-tinta/10 text-texto-suave">Sin receta</span>
                     )}
                     {/* Flechita: indica que la fila se toca para abrir la receta */}
                     <ChevronRight size={18} className="text-texto-suave" aria-hidden />
@@ -253,7 +253,7 @@ function EditorRecetaProducto({
       <EditorReceta lineas={lineas} opciones={opciones} costos={costos} onCambiar={setLineas} />
 
       {/* Resultado, calculado mientras se edita */}
-      <div className="grid grid-cols-2 gap-3 rounded-lg border border-white/5 bg-black/20 p-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 rounded-lg border border-tinta/5 bg-hundido/20 p-4 sm:grid-cols-4">
         <Dato titulo="Costo" valor={textoPesos(Math.round(costo))} />
         <div className="flex flex-col gap-1">
           <span className="text-sm text-texto-suave">Food cost</span>

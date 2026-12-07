@@ -553,7 +553,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="z-10 sm:sticky sm:top-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/8 bg-fondo/90 px-4 py-2.5 backdrop-blur">
+      <header className="z-10 sm:sticky sm:top-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-tinta/8 bg-fondo/90 px-4 py-2.5 backdrop-blur">
         <h1 className="flex items-center gap-2 font-titulos text-lg font-black text-ki">
           <ChefHat size={22} /> Cocina
         </h1>
@@ -579,7 +579,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           </button>
           {elegirPractica ? (
             // Práctica: retiro (recorrido corto) o delivery (también lo practica el repartidor).
-            <span className="flex items-center gap-1 rounded-xl border border-white/14 p-1">
+            <span className="flex items-center gap-1 rounded-xl border border-tinta/14 p-1">
               <span className="px-1 text-sm text-texto-suave">Práctica:</span>
               <button type="button" onClick={() => void crearPractica("take-away")} className="boton boton-borde">
                 Retiro
@@ -631,14 +631,14 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
         </div>
 
         {/* Ajustes y cuenta: más discretos, separados por una línea. */}
-        <div className="flex flex-wrap items-center gap-2 border-white/10 sm:border-l sm:pl-3">
+        <div className="flex flex-wrap items-center gap-2 border-tinta/10 sm:border-l sm:pl-3">
           <label className="flex items-center gap-1.5 text-sm text-texto-suave" title="Tamaño del papel de la impresora">
             <Printer size={18} />
             <span className="sr-only">Papel</span>
             <select
               value={formato.id}
               onChange={(e) => elegirFormato(e.target.value)}
-              className="min-h-10 rounded-lg border border-white/14 bg-fondo-2 px-2 text-sm text-texto"
+              className="min-h-10 rounded-lg border border-tinta/14 bg-fondo-2 px-2 text-sm text-texto"
             >
               {FORMATOS_IMPRESION.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -861,7 +861,7 @@ function ResumenProduccion({
       ) : (
         <ul className="flex flex-wrap gap-2">
           {lineas.map((l) => (
-            <li key={l.nombre} className="rounded-lg border border-white/8 bg-fondo px-3 py-1.5 text-lg">
+            <li key={l.nombre} className="rounded-lg border border-tinta/8 bg-fondo px-3 py-1.5 text-lg">
               <span className="font-titulos font-black text-ki">{l.cantidad}×</span> <span className="font-semibold">{l.nombre}</span>
             </li>
           ))}
@@ -893,7 +893,7 @@ function AvisoSinConexion({
         : `Lo que ves es de hace ${minutos} min: puede haber pedidos nuevos que no aparecen.`;
   }
   return (
-    <div role="alert" className="flex items-center gap-4 bg-rosa px-5 py-4 text-fondo">
+    <div role="alert" className="flex items-center gap-4 bg-rosa px-5 py-4 text-oscuro">
       <WifiOff size={36} className="shrink-0" aria-hidden />
       <div>
         <p className="font-titulos text-xl font-black">

@@ -48,7 +48,7 @@ export function DatosTransferencia({
           <p className="text-texto-suave">
             Transferí <strong className="text-texto">{formatearPrecio(total)}</strong> a este alias:
           </p>
-          <div className="flex items-center gap-2 rounded-xl border border-ki/40 bg-black/30 py-2 pr-2 pl-3">
+          <div className="flex items-center gap-2 rounded-xl border border-ki/40 bg-hundido/30 py-2 pr-2 pl-3">
             <span className="min-w-0 flex-1 font-titulos text-lg font-bold break-all text-ki">{alias}</span>
             <button type="button" onClick={copiarAlias} className="boton boton-borde boton-chico shrink-0">
               {copiado ? <Check size={16} /> : <Copy size={16} />}

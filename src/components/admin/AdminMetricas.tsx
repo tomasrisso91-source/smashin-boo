@@ -481,7 +481,7 @@ function Tablero({ resultado }: { resultado: Resultado }) {
 /** Tabla siempre visible (para pocos datos, como los repartidores). */
 function VerComoTablaAbierta({ columnas, filas }: { columnas: string[]; filas: (string | number)[][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-white/10 text-sm">
+    <div className="overflow-x-auto rounded-lg border border-tinta/10 text-sm">
       <table className="w-full text-left">
         <thead className="bg-fondo-2">
           <tr>
@@ -494,7 +494,7 @@ function VerComoTablaAbierta({ columnas, filas }: { columnas: string[]; filas: (
         </thead>
         <tbody>
           {filas.map((fila, i) => (
-            <tr key={i} className="border-t border-white/5">
+            <tr key={i} className="border-t border-tinta/5">
               {fila.map((celda, j) => (
                 <td key={j} className="px-3 py-1.5 tabular-nums">
                   {celda}

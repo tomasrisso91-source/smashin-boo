@@ -66,6 +66,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 
 - `src/app/estilos-marca.css` es el CSS del sitio original portado: fondo holograma, llamas de ki (Fase 1/2/3), dragón, entrada escalonada de tarjetas, etc. **Reutilizar sus clases** (`producto`, `producto__boton`, `ki ki--2`, `nav__enlace`…) antes de inventar estilos nuevos.
 - `src/app/globals.css`: Tailwind + colores como clases (`text-ki`, `bg-fondo`, `border-rosa`, `text-texto-suave`) para pantallas nuevas.
+- **Modo claro automático** (según el dispositivo): colores de los dos modos al principio de `globals.css`. En pantallas nuevas usar `border-tinta/10`, `bg-tinta/5`, `bg-hundido/30` y `text-oscuro` (letra sobre neón), nunca `white/N` ni `text-fondo` sobre amarillo. Ver docs/cambios-comunes.md.
 - **Botones y cajas compartidos** (en `globals.css`): `boton` + `boton-principal` (una sola por zona) / `boton-borde` / `boton-peligro` / `boton-fantasma`, tamaños `boton-chico` y `boton-icono`; `panel` para secciones; `chip` para etiquetas. Usarlos en vez de repetir clases de Tailwind.
 - **Íconos: lucide-react**, nunca emojis como íconos (se ven "hechos con IA"). El ícono de cada cosa del sistema (estación, pago, alerta, gasto…) está en `src/components/ui/iconos.tsx`; `src/lib` solo guarda el tipo. Emojis solo en los mensajes de WhatsApp.
 - Fuentes: Orbitron (títulos) y Rajdhani (texto), vía `next/font` en `layout.tsx`.

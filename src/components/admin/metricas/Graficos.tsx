@@ -75,13 +75,13 @@ export function BarrasVerticales({
             role="group"
             aria-label={`${titulo}. Usá Tab para recorrer las barras.`}
             onMouseLeave={() => setElegida(null)}
-            className="relative flex h-40 items-end gap-0.5 border-b border-white/15"
+            className="relative flex h-40 items-end gap-0.5 border-b border-tinta/15"
           >
             {/* Líneas de fondo: techo y mitad. */}
             {techo > 0 && (
               <>
-                <span className="pointer-events-none absolute inset-x-0 top-0 border-t border-white/8" aria-hidden="true" />
-                <span className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-white/8" aria-hidden="true" />
+                <span className="pointer-events-none absolute inset-x-0 top-0 border-t border-tinta/8" aria-hidden="true" />
+                <span className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-tinta/8" aria-hidden="true" />
               </>
             )}
             {barras.map((barra) => (
@@ -174,7 +174,7 @@ export function BarrasHorizontales({
         {filas.map((fila) => (
           <li key={fila.clave} className="contents">
             <span className="truncate">{fila.etiqueta}</span>
-            <span className="relative h-2.5 rounded-full bg-white/5" aria-hidden="true">
+            <span className="relative h-2.5 rounded-full bg-tinta/5" aria-hidden="true">
               <span
                 className={`block h-full rounded-full ${fila.destacada ? "bg-rosa" : "bg-ki"}`}
                 style={{ width: fila.valor === 0 ? 0 : `${Math.max(2, ancho(fila.valor))}%` }}
@@ -200,7 +200,7 @@ export function VerComoTabla({ columnas, filas }: { columnas: string[]; filas: (
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-texto-suave hover:text-texto">Ver como tabla</summary>
-      <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-white/10">
+      <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-tinta/10">
         <table className="w-full text-left">
           <thead className="sticky top-0 bg-fondo-2">
             <tr>
@@ -213,7 +213,7 @@ export function VerComoTabla({ columnas, filas }: { columnas: string[]; filas: (
           </thead>
           <tbody>
             {filas.map((fila, i) => (
-              <tr key={i} className="border-t border-white/5">
+              <tr key={i} className="border-t border-tinta/5">
                 {fila.map((celda, j) => (
                   <td key={j} className="px-3 py-1.5 tabular-nums">
                     {celda}

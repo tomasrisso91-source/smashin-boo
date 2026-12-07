@@ -20,10 +20,10 @@ export function OpcionTarjeta({ nombre, valor, elegida, alElegir, titulo, descri
       // has-[:focus-visible]: marca la opción cuando se navega con el teclado
       className={`flex items-center gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ki ${
         deshabilitada
-          ? "cursor-not-allowed border-white/10 opacity-50"
+          ? "cursor-not-allowed border-tinta/10 opacity-50"
           : elegida
             ? "cursor-pointer border-ki bg-ki/10 shadow-brillo-ki"
-            : "cursor-pointer border-white/15 hover:border-ki/50"
+            : "cursor-pointer border-tinta/15 hover:border-ki/50"
       }`}
     >
       <input
@@ -37,7 +37,7 @@ export function OpcionTarjeta({ nombre, valor, elegida, alElegir, titulo, descri
       />
       <span
         className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${
-          elegida ? "bg-ki text-fondo" : "bg-white/5 text-ki"
+          elegida ? "bg-ki text-oscuro" : "bg-tinta/5 text-ki"
         }`}
       >
         <Icono size={22} aria-hidden />

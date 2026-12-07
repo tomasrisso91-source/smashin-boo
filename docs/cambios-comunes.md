@@ -271,6 +271,19 @@ Supabase → **Table Editor** → tabla **pedidos** (y **pedido_items** para ver
 - **Ventanas encima de la pantalla (modales):** usar `<VentanaModal titulo alCerrar>` de `src/components/ui/VentanaModal.tsx` (fondo oscuro, cierra con Escape, la X o tocando afuera). Se abre al ponerla en pantalla: `{verAlgo && <VentanaModal …>}`. Así se muestran en la cocina Agotados, Repartidores y "¿Cómo se usa?".
 - No usar emojis como íconos en pantalla (sí en los mensajes de WhatsApp). Para los botones, usar las clases `boton boton-principal` / `boton-borde` / `boton-peligro` / `boton-fantasma` de `globals.css`.
 
+### Modo claro y modo oscuro
+
+El sitio se adapta solo al modo del celular o la compu de cada persona (`prefers-color-scheme`). Los colores de los dos modos están en **un solo lugar**: el principio de `src/app/globals.css` (bloque `:root` = oscuro, bloque `@media (prefers-color-scheme: light)` = claro). Los retoques que no son solo de color (fondo holograma, tarjetas, llamas de ki) están al final de `estilos-marca.css`.
+
+Al hacer pantallas nuevas, para que anden en los dos modos:
+
+- Nunca `white/10`, `bg-black/20` ni colores fijos (`#fff`). Usar:
+  - `border-tinta/10`, `bg-tinta/5`: líneas y velos (blancos en oscuro, oscuros en claro).
+  - `bg-hundido/30`: campos de texto y recuadros "hundidos".
+  - `text-oscuro`: letra encima de un fondo neón (`bg-ki`, `bg-rosa`, `bg-green-500`). No usar `text-fondo` para eso (en modo claro el fondo es crema).
+- `text-ki`, `text-rosa`, `text-green-300` ya se oscurecen solos en modo claro; `bg-ki` sigue siendo el amarillo neón.
+- Para probar el modo claro: en Chrome, F12 → ⋮ → More tools → Rendering → "Emulate CSS media feature prefers-color-scheme" → light.
+
 ## Crear, renombrar u ordenar categorías
 
 1. Una sola vez: correr `supabase/migrations/0023_categorias_admin.sql` en el SQL Editor de Supabase (le da permiso al admin).

@@ -441,7 +441,7 @@ function EditorInsumo({
         Activo (si lo desactivás, no aparece para elegir en recetas nuevas)
       </label>
 
-      <p className="rounded-lg border border-white/5 bg-black/20 px-4 py-3">
+      <p className="rounded-lg border border-tinta/5 bg-hundido/20 px-4 py-3">
         Costo por unidad:{" "}
         <strong className="font-titulos text-ki">
           {vistaPrevia === null ? "—" : textoCostoUnitario(vistaPrevia, borrador.unidad)}

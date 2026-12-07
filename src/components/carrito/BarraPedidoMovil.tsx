@@ -37,7 +37,7 @@ function BarraFija({ unidades, total, alAbrir }: { unidades: number; total: numb
         type="button"
         id={ID_BARRA_PEDIDO}
         onClick={alAbrir}
-        className="flex w-full items-center justify-between rounded-2xl bg-ki px-5 py-4 font-titulos font-bold text-fondo shadow-brillo-ki"
+        className="flex w-full items-center justify-between rounded-2xl bg-ki px-5 py-4 font-titulos font-bold text-oscuro shadow-brillo-ki"
       >
         <span>Ver mi pedido ({unidades})</span>
         <span>{formatearPrecio(total)}</span>

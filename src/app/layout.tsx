@@ -34,7 +34,13 @@ export const metadata: Metadata = {
 };
 
 // Color de la barra de arriba del celular (el fondo de la marca), también con la tienda instalada.
-export const viewport: Viewport = { themeColor: "#05060f" };
+// Sigue al modo del dispositivo: igual a --fondo de globals.css en cada modo.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#05060f" },
+    { media: "(prefers-color-scheme: light)", color: "#faf6ee" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

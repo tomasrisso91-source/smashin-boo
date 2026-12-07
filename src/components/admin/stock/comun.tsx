@@ -59,7 +59,7 @@ const ESTILOS: Record<EstadoStock, { clase: string; icono: LucideIcon | null; te
   ok: { clase: "bg-green-500/15 text-green-300", icono: CircleCheck, texto: "Bien" },
   bajo: { clase: "bg-ki/15 text-ki", icono: TrendingDown, texto: "Bajo el mínimo" },
   agotado: { clase: "bg-rosa/15 text-rosa", icono: CircleSlash, texto: "Sin stock" },
-  "sin-control": { clase: "bg-white/10 text-texto-suave", icono: null, texto: "Sin contar" },
+  "sin-control": { clase: "bg-tinta/10 text-texto-suave", icono: null, texto: "Sin contar" },
 };
 
 /** Estado del stock con ícono y texto (nunca solo color). */

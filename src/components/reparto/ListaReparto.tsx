@@ -160,7 +160,7 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
       )}
 
       {!enLinea && (
-        <div role="alert" className="flex items-center gap-3 rounded-xl bg-rosa px-4 py-3 text-fondo">
+        <div role="alert" className="flex items-center gap-3 rounded-xl bg-rosa px-4 py-3 text-oscuro">
           <WifiOff size={28} className="shrink-0" aria-hidden />
           <p className="font-semibold">
             Sin señal: lo que ves puede estar desactualizado y los botones no van a funcionar. Cuando vuelva, se actualiza
@@ -232,7 +232,7 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
   return (
     <article
       className={`flex flex-col gap-3 rounded-xl border bg-fondo p-4 ${
-        pedido.estado === "en_camino" ? "border-ki shadow-brillo-ki" : "border-white/10"
+        pedido.estado === "en_camino" ? "border-ki shadow-brillo-ki" : "border-tinta/10"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -247,7 +247,7 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
           </span>
         )}
         {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
-          <span className="chip bg-ki text-sm font-bold text-fondo">
+          <span className="chip bg-ki text-sm font-bold text-oscuro">
             <AlarmClock size={15} /> {formatearHora(pedido.horarioProgramado)}
           </span>
         )}
@@ -320,7 +320,7 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
             title={`Mapa: ${pedido.direccion ?? ""}`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
-            className="h-64 w-full rounded-lg border border-white/10 bg-white/5"
+            className="h-64 w-full rounded-lg border border-tinta/10 bg-tinta/5"
           />
           <a
             href={linkComoLlegar(pedido.direccion ?? "", LOCAL.localidad)}
@@ -355,7 +355,7 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
           type="button"
           disabled={enviando}
           onClick={entregar}
-          className="boton min-h-13 rounded-xl bg-green-500 font-titulos text-base font-bold text-fondo hover:bg-green-400"
+          className="boton min-h-13 rounded-xl bg-green-500 font-titulos text-base font-bold text-oscuro hover:bg-green-400"
         >
           {!enviando && <CircleCheck size={20} />}
           {enviando ? "Guardando…" : "Entregado"}

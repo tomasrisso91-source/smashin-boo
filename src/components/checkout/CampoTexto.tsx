@@ -19,8 +19,8 @@ export function CampoTexto({ etiqueta, error, ayuda, id, ...resto }: Props) {
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? idError : undefined}
-        className={`rounded-xl border bg-black/30 px-3 py-2.5 text-texto placeholder:text-texto-suave/60 focus:outline-none ${
-          error ? "border-rosa" : "border-white/15 focus:border-ki/60"
+        className={`rounded-xl border bg-hundido/30 px-3 py-2.5 text-texto placeholder:text-texto-suave/60 focus:outline-none ${
+          error ? "border-rosa" : "border-tinta/15 focus:border-ki/60"
         }`}
         {...resto}
       />

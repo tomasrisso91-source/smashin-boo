@@ -173,7 +173,7 @@ function TablaCostos({ productos, objetivo }: { productos: CostoProducto[]; obje
           </thead>
           <tbody>
             {ordenados.map((p) => (
-              <tr key={p.id} className="border-t border-white/5">
+              <tr key={p.id} className="border-t border-tinta/5">
                 <td className="py-1.5 pr-3">{p.nombre}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{formatearPrecio(p.precio)}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{formatearPrecio(Math.round(p.costo))}</td>
@@ -250,7 +250,7 @@ function Simulador({ datos }: { datos: NonNullable<ReturnType<typeof useDatosCos
             </thead>
             <tbody>
               {afectados.map(({ antes, despues }) => (
-                <tr key={despues.id} className="border-t border-white/5">
+                <tr key={despues.id} className="border-t border-tinta/5">
                   <td className="py-1.5 pr-3">{despues.nombre}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
                     {formatearPrecio(Math.round(antes.costo))} → {formatearPrecio(Math.round(despues.costo))}
@@ -323,7 +323,7 @@ function IngenieriaMenu({
             const lista = resultado.filas.filter((f) => f.clase === clase).sort((a, b) => b.unidades - a.unidades);
             const IconoClase = ICONO_CLASE_MENU[clase];
             return (
-              <div key={clase} className="flex flex-col gap-2 rounded-lg border border-white/10 bg-black/20 p-3">
+              <div key={clase} className="flex flex-col gap-2 rounded-lg border border-tinta/10 bg-hundido/20 p-3">
                 <div>
                   <h3 className="flex items-center gap-2 font-titulos font-bold">
                     <IconoClase size={18} className="text-ki" aria-hidden />

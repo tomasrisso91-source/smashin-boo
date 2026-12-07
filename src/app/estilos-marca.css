@@ -4,20 +4,16 @@
    fuentes vía next/font, ".nav a" -> ".nav .nav__enlace", ".hero h2" -> ".hero__titulo".
    ========================================================= */
 
-/* ===== Variables ===== */
+/* ===== Variables =====
+   Los colores (--neon-ki, --fondo, --texto, --brillo-ki…) y su versión para
+   modo claro están en globals.css, al principio. Acá solo lo propio de este archivo. */
 :root {
-    --neon-ki: #ffc531;
-    --neon-rosa: #fa71ab;
-    --neon-violeta: #8b5cf6;
-    --fondo: #05060f;
-    --fondo-2: #0b0e24;
-    --vidrio: rgba(255, 255, 255, 0.05);
+    --vidrio: color-mix(in srgb, var(--velo) 5%, transparent);
     --vidrio-borde: rgba(255, 197, 49, 0.25);
-    --texto: #e6f1ff;
-    --texto-suave: #8a9bc4;
     --radio: 14px;
-    --brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
-    --brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
+    /* Fondo de las fotos de producto: escenario oscuro en los DOS modos
+       (las fotos lucen más y es parte de la identidad). */
+    --escenario: #0b0e24;
     --fuente-titulos: var(--fuente-orbitron), sans-serif;
     --fuente-texto: var(--fuente-rajdhani), 'Segoe UI', sans-serif;
     --transicion: 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -47,7 +43,7 @@ body {
     position: sticky;
     top: 0;
     z-index: 10;
-    background: rgba(5, 6, 15, 0.7);
+    background: color-mix(in srgb, var(--fondo) 70%, transparent);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--vidrio-borde);
     animation: bajar 0.6s ease-out both;
@@ -70,12 +66,12 @@ body {
     font-size: 1.6rem;
     letter-spacing: 2px;
     color: var(--texto);
-    text-shadow: var(--brillo-ki);
+    text-shadow: var(--brillo-texto-ki);
 }
 
 .logo span {
-    color: var(--neon-rosa);
-    text-shadow: var(--brillo-rosa);
+    color: var(--rosa-texto);
+    text-shadow: var(--brillo-texto-rosa);
 }
 
 .nav {
@@ -127,8 +123,8 @@ body {
 
 .nav .nav__enlace:hover,
 .nav .nav__enlace.activo {
-    color: var(--neon-ki);
-    text-shadow: 0 0 10px rgba(255, 197, 49, 0.7);
+    color: var(--ki-texto);
+    text-shadow: 0 0 10px color-mix(in srgb, var(--neon-ki) 70%, transparent);
 }
 
 .nav .nav__enlace:hover::after,
@@ -159,7 +155,7 @@ body {
 .contador {
     display: inline-block;
     background: var(--neon-rosa);
-    color: var(--fondo);
+    color: var(--oscuro);
     font-family: var(--fuente-titulos);
     font-size: 0.75rem;
     font-weight: 700;
@@ -296,7 +292,7 @@ body {
     border-radius: 12px;
     overflow: hidden;
     isolation: isolate;
-    background: var(--fondo-2);
+    background: var(--escenario);
     border: 1px solid rgba(255, 197, 49, 0.35);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 22px rgba(0, 0, 0, 0.55);
 }
@@ -365,7 +361,7 @@ body {
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--neon-ki);
+    color: var(--ki-texto);
     border: 1px solid rgba(255, 197, 49, 0.5);
     padding: 4px 10px;
     border-radius: 20px;
@@ -383,8 +379,8 @@ body {
     font-family: var(--fuente-titulos);
     font-size: 1.7rem;
     font-weight: 700;
-    color: var(--neon-rosa);
-    text-shadow: var(--brillo-rosa);
+    color: var(--rosa-texto);
+    text-shadow: var(--brillo-texto-rosa);
 }
 
 .producto__cantidad {
@@ -402,7 +398,7 @@ body {
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--fondo);
+    color: var(--oscuro);
     background: linear-gradient(90deg, var(--neon-ki), var(--neon-violeta));
     border: none;
     border-radius: 10px;
@@ -463,7 +459,7 @@ body {
     width: 400px;
     max-width: 100%;
     height: 100%;
-    background: rgba(11, 14, 36, 0.92);
+    background: color-mix(in srgb, var(--fondo-2) 92%, transparent);
     backdrop-filter: blur(16px);
     border-left: 1px solid var(--neon-ki);
     display: flex;
@@ -493,7 +489,7 @@ body {
     font-size: 1.1rem;
     letter-spacing: 3px;
     text-transform: uppercase;
-    text-shadow: var(--brillo-ki);
+    text-shadow: var(--brillo-texto-ki);
 }
 
 .carrito-panel__cerrar {
@@ -579,12 +575,12 @@ body {
 .carrito-item__derecha strong {
     font-family: var(--fuente-titulos);
     font-size: 0.95rem;
-    color: var(--neon-ki);
+    color: var(--ki-texto);
 }
 
 .carrito-item__quitar {
     background: transparent;
-    color: var(--neon-rosa);
+    color: var(--rosa-texto);
     border: 1px solid rgba(250, 113, 171, 0.5);
     border-radius: 50%;
     width: 28px;
@@ -627,8 +623,8 @@ body {
 .carrito-panel__total strong {
     font-family: var(--fuente-titulos);
     font-size: 1.5rem;
-    color: var(--neon-rosa);
-    text-shadow: var(--brillo-rosa);
+    color: var(--rosa-texto);
+    text-shadow: var(--brillo-texto-rosa);
 }
 
 .boton-secundario {
@@ -661,7 +657,7 @@ body {
     letter-spacing: 2px;
     text-transform: uppercase;
     border-top: 1px solid var(--vidrio-borde);
-    background: rgba(5, 6, 15, 0.7);
+    background: color-mix(in srgb, var(--fondo) 70%, transparent);
 }
 
 
@@ -730,7 +726,7 @@ body {
 }
 
 .footer__datos a {
-    color: var(--neon-rosa);
+    color: var(--rosa-texto);
     text-decoration: none;
     transition: text-shadow var(--transicion);
 }
@@ -958,6 +954,11 @@ body {
     border-radius: inherit;
     background: rgba(14, 10, 26, 0.92);
     z-index: -1;
+}
+
+/* Con aura la etiqueta tiene fondo oscuro propio: letra neón en los dos modos. */
+.producto__categoria.ki {
+    color: var(--neon-ki);
 }
 
 .producto__categoria.ki--1 { --ki-alto: 180%; }
@@ -1200,8 +1201,8 @@ body {
     font-family: var(--fuente-titulos);
     font-size: 1.6rem;
     font-weight: 900;
-    color: var(--neon-ki);
-    text-shadow: var(--brillo-ki);
+    color: var(--ki-texto);
+    text-shadow: var(--brillo-texto-ki);
     transform: translate(-50%, -50%);
     animation: mas-uno 1s ease-out forwards;
 }
@@ -1538,7 +1539,7 @@ button.producto__foto {
     background: none;
     border: none;
     padding: 0;
-    color: var(--neon-rosa);
+    color: var(--rosa-texto);
     font-weight: 600;
     font-size: 0.9rem;
     letter-spacing: 1px;
@@ -1619,7 +1620,7 @@ button.producto__foto {
     font-size: 0.85rem;
     font-weight: 700;
     letter-spacing: 0.5px;
-    color: #86efac;
+    color: var(--verde-texto);
 }
 
 /* Al elegir una categoría la página sube hasta "Nuestro menú": que no quede tapado por el encabezado fijo. */
@@ -1846,5 +1847,88 @@ button.producto__foto {
     .producto__boton-icono,
     .producto__boton-corto {
         display: inline;
+    }
+}
+
+/* =========================================================
+   MODO CLARO: retoques que no se resuelven solo con la paleta
+   (los colores base cambian en globals.css). Se activa si el
+   dispositivo del cliente está en modo claro.
+   ========================================================= */
+@media (prefers-color-scheme: light) {
+    /* Holograma claro: la misma grilla dorada y las manchas de luz, más marcadas
+       porque sobre crema se pierden. */
+    body {
+        background-image:
+            radial-gradient(circle at 15% 20%, rgba(250, 113, 171, 0.14), transparent 40%),
+            radial-gradient(circle at 85% 70%, rgba(255, 197, 49, 0.18), transparent 40%),
+            linear-gradient(rgba(214, 150, 0, 0.09) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(214, 150, 0, 0.09) 1px, transparent 1px);
+    }
+
+    /* Tarjetas de vidrio: blancas y con una sombra suave en vez de transparentes. */
+    .producto {
+        background: rgba(255, 255, 255, 0.8);
+        box-shadow: 0 4px 18px rgba(27, 23, 48, 0.06);
+    }
+
+    .producto:hover {
+        box-shadow: 0 12px 32px rgba(214, 150, 0, 0.22);
+    }
+
+    .hero__datos span {
+        background: rgba(255, 255, 255, 0.75);
+    }
+
+    /* El título del inicio en degradé: con los tonos oscuros de los colores de la marca
+       (el amarillo neón sobre crema casi no se ve). */
+    .hero__titulo {
+        background-image: linear-gradient(90deg, #b07400, #7c3aed, #d42a72, #b07400);
+        filter: none;
+    }
+
+    .titulo-seccion {
+        text-shadow: none;
+    }
+
+    /* Panel del carrito: sólido (semitransparente se veía gris por el velo oscuro de atrás)
+       y separado del resto con sombra en vez de brillo dorado. */
+    .carrito-panel {
+        background: var(--fondo);
+    }
+
+    .carrito-panel.abierto {
+        box-shadow: -10px 0 40px rgba(27, 23, 48, 0.18);
+    }
+
+    .producto__boton:disabled {
+        border-color: rgba(87, 92, 120, 0.4);
+    }
+
+    /* Sombra de la foto más liviana: sobre crema la negra fuerte se ve sucia. */
+    .producto__foto {
+        box-shadow: 0 6px 16px rgba(27, 23, 48, 0.18);
+    }
+
+    /* Textos de las fases en el menú: letra oscura (la crema clara no se leía sobre fondo claro). */
+    .nav .nav__enlace.ki {
+        color: #5c3b00;
+        text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Llamas de ki más intensas: las translúcidas del modo oscuro casi no se ven sobre crema. */
+    .ki--1 {
+        --aura-color: rgba(245, 170, 0, 0.5);
+        --aura-claro: rgba(255, 210, 90, 0.25);
+    }
+
+    .ki--2 {
+        --aura-color: rgba(245, 170, 0, 0.6);
+        --aura-claro: rgba(255, 210, 90, 0.3);
+    }
+
+    .ki--3 {
+        --aura-color: rgba(245, 160, 0, 0.65);
+        --aura-claro: rgba(250, 113, 171, 0.35);
     }
 }

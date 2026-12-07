@@ -93,13 +93,13 @@ export function PanelAdmin() {
           );
         const clasePestana = (activa: boolean) =>
           `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-            activa ? "bg-ki/12 text-ki" : "text-texto-suave hover:bg-white/5 hover:text-texto"
+            activa ? "bg-ki/12 text-ki" : "text-texto-suave hover:bg-tinta/5 hover:text-texto"
           }`;
 
         return (
           <div className="flex min-h-screen flex-col lg:flex-row">
             {/* ---------- Columna lateral (computadora) ---------- */}
-            <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/8 bg-fondo/80 backdrop-blur lg:flex">
+            <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-tinta/8 bg-fondo/80 backdrop-blur lg:flex">
               <div className="px-5 pt-5 pb-4">
                 <p className="font-titulos text-base font-black tracking-wide text-ki">Smashing Buu</p>
                 <h1 className="text-xs tracking-widest text-texto-suave uppercase">Administración</h1>
@@ -129,7 +129,7 @@ export function PanelAdmin() {
                   </div>
                 ))}
               </nav>
-              <div className="flex flex-col gap-2 border-t border-white/8 p-3">
+              <div className="flex flex-col gap-2 border-t border-tinta/8 p-3">
                 <Link href="/cocina" className="boton boton-borde w-full justify-start">
                   <ChefHat size={18} /> Ir a la cocina
                 </Link>
@@ -143,7 +143,7 @@ export function PanelAdmin() {
             </aside>
 
             {/* ---------- Barra de arriba (celular y tablet) ---------- */}
-            <header className="sticky top-0 z-10 border-b border-white/8 bg-fondo/90 backdrop-blur lg:hidden">
+            <header className="sticky top-0 z-10 border-b border-tinta/8 bg-fondo/90 backdrop-blur lg:hidden">
               <div className="flex items-center gap-2 px-4 pt-3">
                 <h1 className="font-titulos text-base font-black text-ki">Administración</h1>
                 <Link href="/cocina" className="boton boton-borde boton-chico ml-auto">

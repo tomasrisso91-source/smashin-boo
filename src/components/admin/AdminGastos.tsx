@@ -453,8 +453,8 @@ function ListaGastos({
         const categoria = datosCategoria(grupo.categoria);
         const Icono = ICONO_GASTO[categoria.id];
         return (
-          <div key={grupo.categoria} className="rounded-lg border border-white/8">
-            <div className="flex items-center justify-between gap-3 border-b border-white/8 bg-fondo/40 px-3 py-2 font-semibold">
+          <div key={grupo.categoria} className="rounded-lg border border-tinta/8">
+            <div className="flex items-center justify-between gap-3 border-b border-tinta/8 bg-fondo/40 px-3 py-2 font-semibold">
               <span className="flex items-center gap-2">
                 <Icono size={16} className="shrink-0 text-ki" /> {categoria.titulo}
               </span>
@@ -467,11 +467,11 @@ function ListaGastos({
                   <span className="min-w-0 flex-1">
                     {g.descripcion}
                     {g.recurrenteId !== null && (
-                      <span className="chip ml-2 bg-white/5 align-middle text-texto-suave">
+                      <span className="chip ml-2 bg-tinta/5 align-middle text-texto-suave">
                         <Repeat size={12} /> cada mes
                       </span>
                     )}
-                    {g.tipo === "variable" && <span className="chip ml-2 bg-white/5 align-middle text-texto-suave">variable</span>}
+                    {g.tipo === "variable" && <span className="chip ml-2 bg-tinta/5 align-middle text-texto-suave">variable</span>}
                   </span>
                   <span className={`tabular-nums ${g.monto === 0 ? "text-texto-suave line-through" : ""}`}>{formatearPrecio(g.monto)}</span>
                   <span className="flex gap-1">

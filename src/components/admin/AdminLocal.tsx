@@ -177,7 +177,7 @@ export function AdminLocal() {
           onClick={abrirOCerrar}
           // Abrir = verde lleno (la acción esperada); cerrar = botón de peligro (corta los pedidos).
           className={`boton min-h-12 font-titulos text-base ${
-            cerrado ? "bg-green-500 font-bold text-fondo hover:bg-green-400" : "boton-peligro"
+            cerrado ? "bg-green-500 font-bold text-oscuro hover:bg-green-400" : "boton-peligro"
           }`}
         >
           {cerrado ? <LockOpen size={18} /> : <Lock size={18} />}

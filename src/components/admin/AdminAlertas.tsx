@@ -350,7 +350,7 @@ function TarjetaAlerta({
         <p className="font-semibold">
           {nivel === "urgente" && <span className="chip mr-2 bg-rosa/15 align-middle uppercase text-rosa">Urgente</span>}
           {titulo}
-          {nueva && <span className="chip ml-2 bg-ki align-middle text-fondo">Nuevo</span>}
+          {nueva && <span className="chip ml-2 bg-ki align-middle text-oscuro">Nuevo</span>}
         </p>
         {detalle && <p className="text-sm text-texto-suave">{detalle}</p>}
       </div>

@@ -69,15 +69,15 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
                   <span
                     className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 font-bold ${
                       hecho
-                        ? "border-ki bg-ki text-fondo"
+                        ? "border-ki bg-ki text-oscuro"
                         : ahora
                           ? "animate-pulse border-ki bg-ki/20 text-ki"
-                          : "border-white/20 text-texto-suave"
+                          : "border-tinta/20 text-texto-suave"
                     }`}
                   >
                     {hecho ? <Check size={18} strokeWidth={3} aria-hidden /> : i + 1}
                   </span>
-                  {i < pasos.length - 1 && <span className={`w-0.5 flex-1 ${hecho ? "bg-ki" : "bg-white/15"}`} />}
+                  {i < pasos.length - 1 && <span className={`w-0.5 flex-1 ${hecho ? "bg-ki" : "bg-tinta/15"}`} />}
                 </div>
                 <div className="pb-6">
                   <p className={`font-titulos font-bold ${ahora || final ? "text-ki" : hecho ? "" : "text-texto-suave"}`}>
@@ -91,7 +91,7 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
         </ol>
       )}
 
-      <section className="rounded-2xl border border-white/10 bg-fondo-2/60 p-5">
+      <section className="rounded-2xl border border-tinta/10 bg-fondo-2/60 p-5">
         <h2 className="mb-2 flex items-center gap-2 font-titulos font-bold">
           <ShoppingBag size={20} className="text-ki" aria-hidden /> Tu pedido
         </h2>
@@ -103,7 +103,7 @@ export function EstadoPedidoCliente({ pedido }: { pedido: PedidoSeguimiento }) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 flex justify-between border-t border-white/10 pt-3 font-bold">
+        <p className="mt-3 flex justify-between border-t border-tinta/10 pt-3 font-bold">
           Total <span className="text-rosa">{formatearPrecio(pedido.total)}</span>
         </p>
       </section>

@@ -91,7 +91,7 @@ export default async function PaginaMenu() {
           </div>
         </div>
 
-        <div className="mx-auto mt-8 flex max-w-5xl flex-col-reverse items-center gap-3 border-t border-white/8 pt-4 text-xs sm:flex-row sm:justify-between">
+        <div className="mx-auto mt-8 flex max-w-5xl flex-col-reverse items-center gap-3 border-t border-tinta/8 pt-4 text-xs sm:flex-row sm:justify-between">
           <p>© 2026 Smashing Buu — Smash Burgers</p>
           <span className="normal-case tracking-normal">
             <BotonSonido />

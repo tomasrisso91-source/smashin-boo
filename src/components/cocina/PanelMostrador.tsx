@@ -198,7 +198,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
                 if (!producto) return null;
                 const opciones = extrasDe(producto, extras);
                 return (
-                  <li key={linea.clave} className="border-b border-white/10 pb-2">
+                  <li key={linea.clave} className="border-b border-tinta/10 pb-2">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -234,8 +234,8 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
                                 elegido
                                   ? extra.tipo === "quitar"
                                     ? "bg-rosa text-white"
-                                    : "bg-ki text-fondo"
-                                  : "border border-white/20"
+                                    : "bg-ki text-oscuro"
+                                  : "border border-tinta/20"
                               }`}
                             >
                               {extra.tipo === "quitar" ? <Minus size={13} strokeWidth={3} /> : <Plus size={13} strokeWidth={3} />}
@@ -257,7 +257,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Nombre (opcional)"
               maxLength={60}
-              className="rounded-lg border border-white/15 bg-fondo-2 px-3 py-2"
+              className="rounded-lg border border-tinta/15 bg-fondo-2 px-3 py-2"
             />
             <input
               value={telefono}
@@ -265,7 +265,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
               placeholder="Teléfono (opcional)"
               inputMode="tel"
               maxLength={20}
-              className="rounded-lg border border-white/15 bg-fondo-2 px-3 py-2"
+              className="rounded-lg border border-tinta/15 bg-fondo-2 px-3 py-2"
             />
           </div>
 
@@ -283,7 +283,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
               onChange={(e) => setDireccion(e.target.value)}
               placeholder="Dirección"
               maxLength={100}
-              className="rounded-lg border border-white/15 bg-fondo-2 px-3 py-2"
+              className="rounded-lg border border-tinta/15 bg-fondo-2 px-3 py-2"
             />
           )}
 
@@ -306,7 +306,7 @@ export function PanelMostrador({ onCreado, onCerrar }: { onCreado: (numero: numb
             onChange={(e) => setAclaraciones(e.target.value)}
             placeholder="Aclaraciones (opcional)"
             maxLength={200}
-            className="rounded-lg border border-white/15 bg-fondo-2 px-3 py-2"
+            className="rounded-lg border border-tinta/15 bg-fondo-2 px-3 py-2"
           />
 
           {error && (

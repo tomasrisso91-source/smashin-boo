@@ -140,7 +140,7 @@ export function CargarCompra({
           const cambioPrecio =
             precioNuevo !== null && insumo?.costoCompra ? (precioNuevo - insumo.costoCompra) / insumo.costoCompra : null;
           return (
-            <div key={linea.clave} className="flex flex-col gap-2 rounded-lg bg-black/20 p-3">
+            <div key={linea.clave} className="flex flex-col gap-2 rounded-lg bg-hundido/20 p-3">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <SelectorInsumo valor={linea.insumoId} opciones={opciones} onCambiar={(id) => cambiar(linea.clave, { insumoId: id })} />
                 <button

@@ -208,7 +208,7 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
                     <button
                       type="button"
                       onClick={(evento) => sumar(producto, evento)}
-                      className="flex h-full w-full flex-col items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1.5 pb-2 text-center text-xs leading-tight font-semibold hover:border-ki/60"
+                      className="flex h-full w-full flex-col items-center gap-1 rounded-xl border border-tinta/10 bg-tinta/5 p-1.5 pb-2 text-center text-xs leading-tight font-semibold hover:border-ki/60"
                     >
                       <Image src={producto.imagen} alt="" width={72} height={72} className="aspect-square w-full rounded-lg object-cover" />
                       {producto.nombre}

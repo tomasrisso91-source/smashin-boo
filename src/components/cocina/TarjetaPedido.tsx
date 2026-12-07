@@ -119,7 +119,7 @@ export function TarjetaPedido({
   return (
     <article
       className={`flex flex-col gap-3 rounded-xl border border-l-[6px] p-4 ${
-        pedido.estado === "nuevo" ? "border-ki shadow-brillo-ki" : "border-white/10"
+        pedido.estado === "nuevo" ? "border-ki shadow-brillo-ki" : "border-tinta/10"
       } ${COLOR_BORDE[semaforo?.color ?? "neutro"]} ${COLOR_FONDO[semaforo?.color ?? "neutro"]}`}
     >
       {/* Encabezado */}
@@ -135,12 +135,12 @@ export function TarjetaPedido({
           </span>
         )}
         {!pedido.practica && pedido.origen && pedido.origen !== "tienda" && IconoOrigen && (
-          <span className="chip bg-white/10 text-sm">
+          <span className="chip bg-tinta/10 text-sm">
             <IconoOrigen size={15} /> {NOMBRE_ORIGEN[pedido.origen]}
           </span>
         )}
         {pedido.cuando === "programado" && pedido.horarioProgramado !== null && (
-          <span className="chip bg-ki text-sm font-bold text-fondo">
+          <span className="chip bg-ki text-sm font-bold text-oscuro">
             <AlarmClock size={15} /> {formatearHora(pedido.horarioProgramado)}
           </span>
         )}

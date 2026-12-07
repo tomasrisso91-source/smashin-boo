@@ -82,7 +82,7 @@ export function ListaCompras({
       ) : (
         <>
           {grupos.map((grupo) => (
-            <section key={grupo.proveedor} className="flex flex-col gap-2 rounded-lg border border-white/5 bg-black/20 p-3">
+            <section key={grupo.proveedor} className="flex flex-col gap-2 rounded-lg border border-tinta/5 bg-hundido/20 p-3">
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="font-titulos font-bold">{grupo.proveedor}</h3>
                 <span className="text-sm text-texto-suave tabular-nums">aprox. {formatearPrecio(Math.round(grupo.total))}</span>

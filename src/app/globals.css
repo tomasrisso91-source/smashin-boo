@@ -1,25 +1,118 @@
 @import "tailwindcss";
 
 /* =========================================================
+   PALETA DEL SITIO: modo oscuro (el original) y modo claro.
+   Este es el ÚNICO lugar donde se definen los colores base: estilos-marca.css
+   y las clases de Tailwind (bg-fondo, text-ki…) leen estas variables.
+
+   El modo se elige solo: si el celular o la compu del cliente está en modo
+   claro, el navegador avisa con "prefers-color-scheme: light" y se usan los
+   valores del bloque @media de abajo. No hace falta JavaScript ni guardar nada.
+
+   Para probar el modo claro sin cambiar la compu: en Chrome, F12 → ⋮ →
+   More tools → Rendering → "Emulate CSS media feature prefers-color-scheme".
+   ========================================================= */
+:root {
+  /* El navegador pinta sus propias piezas (calendario, autocompletar,
+     barras de desplazamiento) en el modo que corresponda. */
+  color-scheme: dark light;
+
+  /* Neón de la marca: iguales en los dos modos (botones, bordes, llamas). */
+  --neon-ki: #ffc531;
+  --neon-rosa: #fa71ab;
+  --neon-violeta: #8b5cf6;
+
+  --fondo: #05060f;
+  --fondo-2: #0b0e24;
+  --texto: #e6f1ff;
+  --texto-suave: #8a9bc4;
+
+  /* "Tinta": el color de las líneas y velos translúcidos (border-tinta/10, bg-tinta/5).
+     Blanco sobre fondo oscuro; casi negro sobre fondo claro. */
+  --tinta: #ffffff;
+  /* "Velo": lo mismo pero para FONDOS translúcidos (bg-tinta/5). En modo claro es
+     marrón cálido: un velo casi negro al 5% sobre crema se ve gris sucio. */
+  --velo: #ffffff;
+  /* Fondo de cajas "hundidas" (campos de texto, recuadros): se usa con opacidad (bg-hundido/30).
+     Negro en modo oscuro (oscurece un poco); blanco en modo claro (aclara). */
+  --hundido: #000000;
+  /* Letra oscura fija, para escribir ENCIMA de un fondo neón (botón amarillo, chip rosa).
+     No cambia con el modo: el amarillo sigue siendo amarillo. */
+  --oscuro: #05060f;
+
+  /* Color de las LETRAS de marca. Sobre blanco el amarillo neón no se lee,
+     así que en modo claro se usan tonos más oscuros de los mismos colores. */
+  --ki-texto: #ffc531;
+  --rosa-texto: #fa71ab;
+  --violeta-texto: #8b5cf6;
+  --verde-texto: #86efac;
+  --verde-texto-fuerte: #4ade80;
+
+  --brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
+  --brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
+  /* Brillo para LETRAS (en modo claro un halo neón sobre blanco se ve borroso). */
+  --brillo-texto-ki: var(--brillo-ki);
+  --brillo-texto-rosa: var(--brillo-rosa);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --fondo: #faf6ee; /* crema cálido, no blanco puro: cansa menos y combina con el dorado */
+    --fondo-2: #ffffff;
+    --texto: #1b1730;
+    --texto-suave: #575c78;
+
+    --tinta: #1b1730;
+    --velo: #8a5a00;
+    --hundido: #ffffff;
+
+    --ki-texto: #8a5a00;
+    --rosa-texto: #c0185a;
+    --violeta-texto: #6d28d9;
+    --verde-texto: #15803d;
+    --verde-texto-fuerte: #15803d;
+
+    --brillo-ki: 0 2px 10px rgba(214, 150, 0, 0.35);
+    --brillo-rosa: 0 2px 10px rgba(220, 40, 120, 0.3);
+    --brillo-texto-ki: none;
+    --brillo-texto-rosa: none;
+  }
+}
+
+/* =========================================================
    Colores de la marca como clases de Tailwind (bg-fondo, text-ki, border-rosa…).
    Se usan en las pantallas nuevas (checkout, ventana del producto).
    El estilo "Saiyajin" completo (fondo holograma, llamas de ki, dragón,
    animaciones) está en estilos-marca.css, portado del sitio original.
+   Los valores salen de la paleta de arriba, así cambian solos con el modo.
    ========================================================= */
 @theme {
-  --color-ki: #ffc531;
-  --color-rosa: #fa71ab;
-  --color-violeta: #8b5cf6;
-  --color-fondo: #05060f;
-  --color-fondo-2: #0b0e24;
-  --color-texto: #e6f1ff;
-  --color-texto-suave: #8a9bc4;
+  --color-ki: var(--neon-ki);
+  --color-rosa: var(--neon-rosa);
+  --color-violeta: var(--neon-violeta);
+  --color-fondo: var(--fondo);
+  --color-fondo-2: var(--fondo-2);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-tinta: var(--tinta);
+  --color-hundido: var(--hundido);
+  --color-oscuro: var(--oscuro);
+
+  /* Tailwind busca primero "--text-color-…" para las clases de letra (text-ki, text-green-300)
+     y "--background-color-…" para las de fondo (bg-tinta).
+     Así text-ki usa el tono legible y bg-ki sigue siendo el amarillo neón. */
+  --background-color-tinta: var(--velo);
+  --text-color-ki: var(--ki-texto);
+  --text-color-rosa: var(--rosa-texto);
+  --text-color-violeta: var(--violeta-texto);
+  --text-color-green-300: var(--verde-texto);
+  --text-color-green-400: var(--verde-texto-fuerte);
 
   --font-titulos: var(--fuente-orbitron), sans-serif;
   --font-texto: var(--fuente-rajdhani), "Segoe UI", sans-serif;
 
-  --shadow-brillo-ki: 0 0 8px rgba(255, 197, 49, 0.6), 0 0 24px rgba(255, 197, 49, 0.3);
-  --shadow-brillo-rosa: 0 0 8px rgba(250, 113, 171, 0.6), 0 0 24px rgba(250, 113, 171, 0.3);
+  --shadow-brillo-ki: var(--brillo-ki);
+  --shadow-brillo-rosa: var(--brillo-rosa);
 }
 
 /* Ventana del producto en el celular: sube desde abajo como una "hoja". */
@@ -72,7 +165,7 @@
   /* La acción importante de la pantalla (una por zona). */
   .boton-principal {
     background-color: var(--color-ki);
-    color: var(--color-fondo);
+    color: var(--color-oscuro);
     font-weight: 700;
   }
   .boton-principal:hover:not(:disabled) {
@@ -82,8 +175,8 @@
 
   /* Acciones comunes: borde suave, se ilumina al pasar el mouse. */
   .boton-borde {
-    border-color: rgb(255 255 255 / 0.14);
-    background-color: rgb(255 255 255 / 0.03);
+    border-color: color-mix(in srgb, var(--tinta) 14%, transparent);
+    background-color: color-mix(in srgb, var(--velo) 3%, transparent);
     color: var(--color-texto);
   }
   .boton-borde:hover:not(:disabled) {
@@ -94,7 +187,7 @@
   /* Borrar, cancelar, salir de algo que no se puede deshacer. */
   .boton-peligro {
     border-color: rgb(250 113 171 / 0.45);
-    color: var(--color-rosa);
+    color: var(--rosa-texto);
   }
   .boton-peligro:hover:not(:disabled) {
     background-color: rgb(250 113 171 / 0.12);
@@ -106,7 +199,7 @@
   }
   .boton-fantasma:hover:not(:disabled) {
     color: var(--color-texto);
-    background-color: rgb(255 255 255 / 0.06);
+    background-color: color-mix(in srgb, var(--velo) 6%, transparent);
   }
 
   .boton-chico {
@@ -124,9 +217,9 @@
 
   /* Caja de contenido: secciones del admin, columnas de la cocina. */
   .panel {
-    border: 1px solid rgb(255 255 255 / 0.08);
+    border: 1px solid color-mix(in srgb, var(--tinta) 8%, transparent);
     border-radius: 0.9rem;
-    background-color: rgb(11 14 36 / 0.7);
+    background-color: color-mix(in srgb, var(--fondo-2) 70%, transparent);
   }
 
   /* Etiqueta chica con ícono: "Delivery", "Sin pagar", "Mostrador". */
@@ -148,7 +241,7 @@
    incluidas las listas que se desplazan por dentro (menú lateral del admin, tablas…).
    Primer color = la barrita que se arrastra; segundo = el carril (transparente). */
 :root {
-  scrollbar-color: rgb(255 197 49 / 0.4) rgb(255 255 255 / 0.04);
+  scrollbar-color: rgb(255 197 49 / 0.55) color-mix(in srgb, var(--tinta) 4%, transparent);
 }
 /* Las listas de adentro, finitas, para que no se coman espacio. */
 :where(main, aside, nav, dialog) :where(*) {
