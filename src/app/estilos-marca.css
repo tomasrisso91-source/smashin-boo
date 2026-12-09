@@ -1787,9 +1787,10 @@ button.producto__foto {
         gap: 10px;
     }
 
+    /* 4:3, la misma forma que las fotos: con un cuadro más ancho (16:10) se cortaba el pan de arriba */
     .producto__foto {
         width: 100%;
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 4 / 3;
     }
 
     .producto__info {

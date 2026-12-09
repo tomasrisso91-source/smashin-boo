@@ -127,8 +127,10 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
       ].join(" ")}
     >
       {/* ---------- Foto (cambia si sube de fase) ---------- */}
-      <div className="relative aspect-[16/10] max-h-[28dvh] w-full shrink-0">
-        <Image src={destino.imagen} alt={destino.nombre} fill sizes="(min-width: 640px) 30rem, 100vw" className="object-cover" />
+      {/* La foto entera (sin recortar) sobre el mismo gris oscuro del fondo de estudio de las fotos:
+          como el cuadro tiene un alto máximo, a los costados queda gris y no se nota el borde. */}
+      <div className="relative aspect-[4/3] max-h-[30dvh] w-full shrink-0 bg-[#1e1e1e]">
+        <Image src={destino.imagen} alt={destino.nombre} fill sizes="(min-width: 640px) 30rem, 100vw" className="object-contain" />
         {/* Degradado para que el título se lea sobre la foto */}
         <div className="absolute inset-0 bg-gradient-to-t from-fondo-2 via-transparent to-transparent" aria-hidden="true" />
         <button
