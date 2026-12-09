@@ -1856,14 +1856,20 @@ button.producto__foto {
    dispositivo del cliente está en modo claro.
    ========================================================= */
 @media (prefers-color-scheme: light) {
-    /* Holograma claro: la misma grilla dorada y las manchas de luz, más marcadas
-       porque sobre crema se pierden. */
+    /* Holograma claro: la misma grilla dorada y las manchas de luz, más suaves
+       (más fuertes, la grilla se volvía ruido y la mancha rosa parecía una mancha de verdad). */
     body {
         background-image:
-            radial-gradient(circle at 15% 20%, rgba(250, 113, 171, 0.14), transparent 40%),
-            radial-gradient(circle at 85% 70%, rgba(255, 197, 49, 0.18), transparent 40%),
-            linear-gradient(rgba(214, 150, 0, 0.09) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(214, 150, 0, 0.09) 1px, transparent 1px);
+            radial-gradient(circle at 15% 20%, rgba(250, 113, 171, 0.08), transparent 40%),
+            radial-gradient(circle at 85% 70%, rgba(255, 197, 49, 0.14), transparent 40%),
+            linear-gradient(rgba(214, 150, 0, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(214, 150, 0, 0.06) 1px, transparent 1px);
+    }
+
+    /* Encabezado: más sólido y con una sombra finita, para que se separe del menú al bajar. */
+    .header {
+        background: color-mix(in srgb, var(--fondo) 88%, transparent);
+        box-shadow: 0 6px 20px rgba(27, 23, 48, 0.05);
     }
 
     /* Tarjetas de vidrio: blancas y con una sombra suave en vez de transparentes. */
@@ -1905,15 +1911,55 @@ button.producto__foto {
         border-color: rgba(87, 92, 120, 0.4);
     }
 
-    /* Sombra de la foto más liviana: sobre crema la negra fuerte se ve sucia. */
+    /* FOTOS: escenario claro en vez del oscuro. El velo oscuro y violeta de los bordes
+       (pensado para el fondo negro) sobre crema se veía como suciedad, y el marco oscuro
+       hacía "doble marco" dentro de la tarjeta blanca. */
     .producto__foto {
-        box-shadow: 0 6px 16px rgba(27, 23, 48, 0.18);
+        background: #f3eee4;
+        border-color: rgba(27, 23, 48, 0.08);
+        box-shadow: none;
+    }
+
+    /* Fotos sin fondo (bebidas): la foto desenfocada detrás, clara y suave en vez de oscura. */
+    .producto__foto::before {
+        filter: blur(30px) saturate(1.2) brightness(1.2);
+        opacity: 0.22;
+    }
+
+    /* Solo queda un resplandor dorado abajo (el aura de ki), sin viñeta oscura. */
+    .producto__foto::after {
+        background: radial-gradient(ellipse at 50% 120%, rgba(255, 197, 49, 0.28), transparent 60%);
+    }
+
+    .producto__imagen {
+        filter: contrast(1.04) saturate(1.06);
+    }
+
+    .producto__foto--ajustada .producto__imagen,
+    .producto:hover .producto__foto--ajustada .producto__imagen {
+        filter: saturate(1.1) drop-shadow(0 8px 10px rgba(27, 23, 48, 0.22));
+    }
+
+    /* Botón "Agregar": amarillo → rosa. El amarillo → violeta del modo oscuro, sobre blanco,
+       quedaba marrón en el medio. */
+    .producto__boton {
+        background: linear-gradient(90deg, var(--neon-ki), var(--neon-rosa));
     }
 
     /* Textos de las fases en el menú: letra oscura (la crema clara no se leía sobre fondo claro). */
     .nav .nav__enlace.ki {
         color: #5c3b00;
         text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Rayos de la fase 2 y 3: azul más profundo (el celeste neón se perdía sobre crema). */
+    .ki__llamas i {
+        background: #1e6fff;
+        filter: drop-shadow(0 0 2px rgba(30, 111, 255, 0.5));
+    }
+
+    .ki--3 .ki__llamas i:nth-child(n + 4) {
+        background: #ffb300;
     }
 
     /* Llamas de ki más intensas: las translúcidas del modo oscuro casi no se ven sobre crema. */
