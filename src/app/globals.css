@@ -60,13 +60,13 @@
     --fondo: #faf6ee; /* crema cálido, no blanco puro: cansa menos y combina con el dorado */
     --fondo-2: #ffffff;
     --texto: #1b1730;
-    --texto-suave: #575c78;
+    --texto-suave: #4e5370; /* un poco más oscuro: Rajdhani es fina y en gris claro costaba leerla */
 
     --tinta: #1b1730;
     --velo: #8a5a00;
     --hundido: #ffffff;
 
-    --ki-texto: #8a5a00;
+    --ki-texto: #9a5b00; /* dorado más vivo que el mostaza anterior; sigue pasando el contraste (5,4:1) */
     --rosa-texto: #c0185a;
     --violeta-texto: #6d28d9;
     --verde-texto: #15803d;
