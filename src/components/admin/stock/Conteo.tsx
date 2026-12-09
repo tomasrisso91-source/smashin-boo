@@ -51,8 +51,12 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
   }, [borrador]);
 
   const insumos = datos.insumos.filter((i) => i.tipo === "compra" && (i.activo || i.controlaStock));
+  // Conteo del día: los insumos clave y los que el sistema da en cero pero dijeron "No, hay".
+  const delDia = insumos.filter((i) => i.activo && (i.conteoDiario || i.hayConfirmadoEn !== null));
+  const [soloDelDia, setSoloDelDia] = useState(delDia.length > 0);
   const filtro = busqueda.trim().toLowerCase();
-  const visibles = filtro ? insumos.filter((i) => i.nombre.toLowerCase().includes(filtro)) : insumos;
+  const base = soloDelDia && delDia.length > 0 ? delDia : insumos;
+  const visibles = filtro ? base.filter((i) => i.nombre.toLowerCase().includes(filtro)) : base;
   const cargados = insumos.filter((i) => (borrador.valores[i.id] ?? "").trim() !== "");
 
   async function guardar() {
@@ -91,6 +95,26 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
         (ej.: 12,5) y los mililitros en <strong className="text-texto">litros</strong>. Lo que escribís queda guardado en este
         celular hasta que guardes.
       </p>
+      {delDia.length > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Qué insumos contar">
+          {(
+            [
+              [true, `Conteo del día (${delDia.length})`],
+              [false, `Todos (${insumos.length})`],
+            ] as [boolean, string][]
+          ).map(([valor, texto]) => (
+            <button
+              key={texto}
+              type="button"
+              onClick={() => setSoloDelDia(valor)}
+              aria-pressed={soloDelDia === valor}
+              className={`boton boton-chico rounded-full ${soloDelDia === valor ? "boton-principal" : "boton-borde"}`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Buscador con la lupa dibujada adentro del campo, a la izquierda */}
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-suave" aria-hidden />
@@ -113,7 +137,10 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
               {lista.map((insumo) => (
                 <li key={insumo.id} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="font-semibold">{insumo.nombre}</p>
+                    <p className="font-semibold">
+                      {insumo.nombre}
+                      {insumo.hayConfirmadoEn && <span className="chip ml-2 bg-ki/15 align-middle text-ki">Dijeron que hay</span>}
+                    </p>
                     <p className="text-sm text-texto-suave">
                       {insumo.controlaStock ? `Sistema: ${textoStock(insumo.stock, insumo.unidad)}` : "Primer conteo"}
                     </p>

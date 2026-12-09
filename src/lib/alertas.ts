@@ -25,6 +25,8 @@ export interface Alerta {
   leidaEn: string | null;
   /** Cuándo se arregló sola (null = sigue abierta). */
   resueltaEn: string | null;
+  /** Insumo al que se refiere (alertas de stock), para los botones "Sí, agotar" / "No, hay". */
+  insumoId: number | null;
 }
 
 /** Umbrales que el dueño puede cambiar (tabla ajustes_alertas). */
@@ -39,7 +41,7 @@ export interface AjustesAlertas {
 
 export const AJUSTES_POR_DEFECTO: AjustesAlertas = { subaCostoPct: 10, diferenciaConteoPesos: 10000, demoraPedidoMin: 45 };
 
-export type IconoAlertaEnVivo = "demora" | "candado" | "desconectada" | "noche";
+export type IconoAlertaEnVivo = "demora" | "candado" | "desconectada" | "noche" | "conteo";
 
 /** Una alerta calculada en el momento (no se guarda). */
 export interface AlertaEnVivo {
@@ -260,6 +262,32 @@ export function noAlcanzaParaHoy(
 // =========================================================
 
 /** "hace 5 min", "hace 3 h", "hace 2 días". */
+// =========================================================
+// Conteo del día (insumos clave)
+// =========================================================
+
+/**
+ * Aviso de que falta el conteo de hoy: insumos marcados "contar todos los días" que todavía no se
+ * contaron en esta jornada, y los que el sistema da en cero pero alguien dijo "No, hay" (hay que
+ * contarlos para que el número vuelva a ser real). null = no falta nada.
+ */
+export function conteoPendiente(
+  insumos: Pick<InsumoStock, "id" | "nombre" | "activo" | "conteoDiario" | "hayConfirmadoEn">[],
+  contadosHoy: Set<number>,
+): AlertaEnVivo | null {
+  const faltan = insumos.filter((i) => i.activo && (i.conteoDiario || i.hayConfirmadoEn !== null) && !contadosHoy.has(i.id));
+  if (faltan.length === 0) return null;
+  const nombres = faltan.map((i) => i.nombre);
+  const lista = nombres.length <= 4 ? nombres.join(", ") : `${nombres.slice(0, 4).join(", ")} y ${nombres.length - 4} más`;
+  return {
+    clave: "conteo-del-dia",
+    icono: "conteo",
+    nivel: "aviso",
+    titulo: `Falta el conteo de hoy (${faltan.length} ${faltan.length === 1 ? "insumo" : "insumos"})`,
+    detalle: `${lista}. Andá a Stock → Contar stock: aparecen primero.`,
+  };
+}
+
 export function haceCuanto(iso: string, ahora: Date): string {
   const minutos = Math.max(0, Math.floor((ahora.getTime() - new Date(iso).getTime()) / 60000));
   if (minutos < 1) return "recién";

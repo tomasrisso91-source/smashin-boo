@@ -14,6 +14,12 @@ export interface InsumoStock extends Insumo {
   /** null = sin mínimo. */
   stockMinimo: number | null;
   proveedor: string | null;
+  /** Insumo clave: entra en el conteo de todos los días (lo marca el dueño). */
+  conteoDiario: boolean;
+  /** Le contestaron "Sí, agotar" a la alerta de sin stock: los productos que lo llevan están agotados. */
+  sinStockConfirmado: boolean;
+  /** Cuándo contestaron "No, hay" (el sistema dice cero pero hay): queda para contarlo. null = no. */
+  hayConfirmadoEn: string | null;
 }
 
 export type TipoMovimiento = "venta" | "devolucion" | "compra" | "merma" | "inicial" | "conteo";

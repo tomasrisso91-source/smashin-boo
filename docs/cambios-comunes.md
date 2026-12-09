@@ -82,7 +82,9 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 5. **Antes de comprar:** **🧾 Lista de compras** → elegí para cuántos días; sale separada por proveedor, con un botón para copiarla y mandarla por WhatsApp, y otro para cargarla como compra cuando ya la hiciste.
 6. **Mínimo y proveedor de cada insumo:** tocá el insumo en la lista. Hay un botón con el mínimo sugerido (lo que se usa en 4 días).
 
-**Agotado automático:** si a un insumo no le alcanza para hacer un producto (ej.: se terminó el pan de queso), ese producto aparece "Sin stock" en la tienda. Vuelve solo cuando cargás una compra o un conteo. El agotado a mano (pestaña Productos) es aparte.
+**Sin stock (el sistema avisa, no agota solo):** el stock del sistema es una cuenta (conteo + compras − recetas) y se desfasa si falta cargar una compra. Por eso, cuando un insumo llega a cero en el sistema, la tienda **lo sigue vendiendo** y en /admin → Alertas aparece "Según el sistema no queda: X" con dos botones: **Sí, agotar** (se agotan los productos que lo llevan) o **No, hay** (se sigue vendiendo; contalo ese día). Las dos respuestas se borran solas con la próxima compra o conteo de ese insumo. El agotado a mano (pestaña Productos o la cocina) es aparte.
+
+**Conteo del día:** en /admin → Stock, tocá un insumo clave (carne, pan, bacon…) y marcá **Contarlo todos los días**. En **Contar stock** aparecen primero ("Conteo del día"), junto con los que dijeron "No, hay", y Alertas avisa si ese día todavía no se contaron.
 
 ## Alertas
 

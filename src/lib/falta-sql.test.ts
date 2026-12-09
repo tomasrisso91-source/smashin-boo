@@ -44,3 +44,8 @@ test("lee errores de Supabase (objeto con code y message) y textos sueltos", () 
   assert.equal(textoDelError(null), "");
   assert.equal(mensajeDeError({ code: "42P01", message: "x" }, [[/x/, MIGRACION.stock]], COMUN), textoFaltaSql(MIGRACION.stock));
 });
+
+test("columnas del stock que avisa: pide correr la 0030", async () => {
+  const { mensajeErrorStock } = await import("@/lib/stock-datos");
+  assert.match(mensajeErrorStock({ message: "column insumos.conteo_diario does not exist" }), /0030_stock_avisa\.sql/);
+});

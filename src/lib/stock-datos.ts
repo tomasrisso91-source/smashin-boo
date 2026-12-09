@@ -15,6 +15,9 @@ export type FilaInsumoStock = FilaInsumo & {
   controla_stock: boolean;
   stock_minimo: number | string | null;
   proveedor: string | null;
+  conteo_diario: boolean;
+  sin_stock_confirmado: boolean;
+  hay_confirmado_en: string | null;
 };
 
 export function desdeFilaInsumoStock(fila: FilaInsumoStock): InsumoStock {
@@ -24,6 +27,9 @@ export function desdeFilaInsumoStock(fila: FilaInsumoStock): InsumoStock {
     controlaStock: fila.controla_stock,
     stockMinimo: fila.stock_minimo === null ? null : Number(fila.stock_minimo),
     proveedor: fila.proveedor,
+    conteoDiario: fila.conteo_diario,
+    sinStockConfirmado: fila.sin_stock_confirmado,
+    hayConfirmadoEn: fila.hay_confirmado_en,
   };
 }
 
@@ -61,7 +67,7 @@ function desdeFilaMovimiento(fila: FilaMovimiento): Movimiento {
 }
 
 /** Columnas de insumos con su stock (para select). */
-export const COLUMNAS_INSUMO_STOCK = `${COLUMNAS_INSUMO}, stock, controla_stock, stock_minimo, proveedor`;
+export const COLUMNAS_INSUMO_STOCK = `${COLUMNAS_INSUMO}, stock, controla_stock, stock_minimo, proveedor, conteo_diario, sin_stock_confirmado, hay_confirmado_en`;
 
 export interface DatosStock {
   insumos: InsumoStock[];
@@ -82,6 +88,7 @@ export function mensajeErrorStock(e: unknown): string {
   return mensajeDeError(
     e,
     [
+      [/conteo_diario|sin_stock_confirmado|hay_confirmado_en/, MIGRACION.stockAvisa],
       [/stock|movimientos|conteos|compras|proveedor|consumo_por_insumo|registrar_|agotado_por_stock/, MIGRACION.stock],
       [/insumos|receta_items/, MIGRACION.insumos],
     ],
@@ -219,11 +226,11 @@ export async function registrarMerma(insumoId: number, cantidad: number, motivo:
 
 export async function guardarAjustesStock(
   insumoId: number,
-  ajustes: { stockMinimo: number | null; proveedor: string | null },
+  ajustes: { stockMinimo: number | null; proveedor: string | null; conteoDiario: boolean },
 ): Promise<void> {
   const { error } = await supabaseNavegador()
     .from("insumos")
-    .update({ stock_minimo: ajustes.stockMinimo, proveedor: ajustes.proveedor })
+    .update({ stock_minimo: ajustes.stockMinimo, proveedor: ajustes.proveedor, conteo_diario: ajustes.conteoDiario })
     .eq("id", insumoId);
   if (error) throw new Error(error.message);
 }

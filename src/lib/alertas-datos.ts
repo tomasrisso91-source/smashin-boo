@@ -26,6 +26,7 @@ export function mensajeErrorAlertas(e: unknown): string {
   return mensajeDeError(
     e,
     [
+      [/conteo_diario|sin_stock_confirmado|hay_confirmado_en|confirmar_stock_insumo/, MIGRACION.stockAvisa],
       [/alertas|ajustes_alertas|latidos/, MIGRACION.alertas],
       [/stock|consumo_por_insumo|movimientos/, MIGRACION.stock],
     ],
@@ -44,12 +45,13 @@ interface FilaAlerta {
   creado_en: string;
   leida_en: string | null;
   resuelta_en: string | null;
+  insumo_id: number | null;
 }
 
 /** Todas las abiertas y las últimas 60 resueltas (historial). */
 export async function traerAlertas(): Promise<Alerta[]> {
   const supabase = supabaseNavegador();
-  const columnas = "id, tipo, nivel, titulo, detalle, creado_en, leida_en, resuelta_en";
+  const columnas = "id, tipo, nivel, titulo, detalle, creado_en, leida_en, resuelta_en, insumo_id";
   const [abiertas, resueltas] = await Promise.all([
     supabase.from("alertas").select(columnas).is("resuelta_en", null).order("creado_en", { ascending: false }),
     supabase
@@ -70,6 +72,7 @@ export async function traerAlertas(): Promise<Alerta[]> {
     creadoEn: f.creado_en,
     leidaEn: f.leida_en,
     resueltaEn: f.resuelta_en,
+    insumoId: f.insumo_id,
   }));
 }
 
@@ -88,6 +91,15 @@ export async function contarAlertasSinVer(): Promise<number | null> {
 export async function marcarVistas(ids: number[]): Promise<void> {
   if (ids.length === 0) return;
   const { error } = await supabaseNavegador().from("alertas").update({ leida_en: new Date().toISOString() }).in("id", ids);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Respuesta a "Según el sistema no queda": hay = false → "Sí, agotar" (se agotan los productos que
+ * lo llevan); hay = true → "No, hay" (se sigue vendiendo y queda para contar). Ver 0030_stock_avisa.sql.
+ */
+export async function confirmarStockInsumo(insumoId: number, hay: boolean): Promise<void> {
+  const { error } = await supabaseNavegador().rpc("confirmar_stock_insumo", { p_insumo_id: insumoId, p_hay: hay });
   if (error) throw new Error(error.message);
 }
 
@@ -130,6 +142,8 @@ export interface DatosAhora {
   esperado: Map<number, number>;
   /** Lo que ya se usó en la jornada actual. */
   yaUsado: Map<number, number>;
+  /** Insumos que ya se contaron en la jornada actual (para el conteo del día). */
+  contadosHoy: Set<number>;
 }
 
 function aMapa(filas: unknown): Map<number, number> {
@@ -141,7 +155,7 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
   const hoy = jornadaDe(ahora);
   const noches = Array.from({ length: SEMANAS_PARA_ESTIMAR }, (_, i) => sumarDias(hoy, -7 * (i + 1)));
 
-  const [config, latido, pedidos, insumos, usado, ...consumos] = await Promise.all([
+  const [config, latido, pedidos, insumos, contados, usado, ...consumos] = await Promise.all([
     supabase.from("configuracion").select(COLUMNAS_CONFIGURACION).maybeSingle(),
     supabase.from("latidos").select("ultimo").eq("id", "cocina").maybeSingle(),
     supabase
@@ -150,6 +164,11 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
       .in("estado", ESTADOS_ACTIVOS)
       .order("id"),
     supabase.from("insumos").select(COLUMNAS_INSUMO_STOCK).order("nombre"),
+    supabase
+      .from("movimientos_stock")
+      .select("insumo_id")
+      .in("tipo", ["conteo", "inicial"])
+      .gte("creado_en", inicioJornada(hoy).toISOString()),
     supabase.rpc("consumo_por_insumo", { p_desde: inicioJornada(hoy).toISOString(), p_hasta: ahora.toISOString() }),
     ...noches.map((noche) =>
       supabase.rpc("consumo_por_insumo", {
@@ -158,7 +177,7 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
       }),
     ),
   ]);
-  const error = config.error ?? latido.error ?? pedidos.error ?? insumos.error ?? usado.error ?? consumos.find((c) => c.error)?.error;
+  const error = config.error ?? latido.error ?? pedidos.error ?? insumos.error ?? contados.error ?? usado.error ?? consumos.find((c) => c.error)?.error;
   if (error) throw new Error(error.message);
 
   return {
@@ -184,6 +203,7 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
     insumos: (insumos.data as unknown as FilaInsumoStock[]).map(desdeFilaInsumoStock),
     esperado: consumoEsperado(consumos.map((c) => aMapa(c.data))),
     yaUsado: aMapa(usado.data),
+    contadosHoy: new Set((contados.data as { insumo_id: number }[]).map((c) => c.insumo_id)),
   };
 }
 
