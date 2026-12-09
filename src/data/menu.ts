@@ -25,15 +25,15 @@ export const productos: Producto[] = [
   { id: "krillin-f2", nombre: "Krillin Fase 2", descripcion: "Pan artesano, doble medallón smash, cheddar, jamón, queso y papas extra crunch.", precio: 15000, categoriaId: "fase-2", imagen: "/img/krillin-f2.webp", disponible: true },
   { id: "vegeta-f2", nombre: "Vegeta Fase 2", descripcion: "Pan de papa, doble medallón smash, cheddar y doble porción de papas extra crunch.", precio: 16000, categoriaId: "fase-2", imagen: "/img/vegeta-f2.webp", disponible: true },
   { id: "goku-f2", nombre: "Goku Fase 2", descripcion: "Pan de papa, doble medallón smash, cheddar, bacon, papas extra crunch con baño de cheddar y bacon.", precio: 18000, categoriaId: "fase-2", imagen: "/img/goku-f2.webp", disponible: true },
-  { id: "broly-f2", nombre: "Broly Fase 2", descripcion: "Pan de semillas, medallón smash, cheddar, cebolla crispy, bacon, lechuga, tomate y papas extra crunch.", precio: 17000, categoriaId: "fase-2", imagen: "/img/broly.webp", disponible: true },
-  { id: "freezer-f2", nombre: "Freezer Fase 2", descripcion: "Pan de queso, doble medallón smash, cheddar, rúcula, roquefort, cebolla morada caramelizada y papas extra crunch.", precio: 18000, categoriaId: "fase-2", imagen: "/img/freezer.webp", disponible: true },
+  { id: "broly-f2", nombre: "Broly Fase 2", descripcion: "Pan de semillas, medallón smash, cheddar, cebolla crispy, bacon, lechuga, tomate y papas extra crunch.", precio: 17000, categoriaId: "fase-2", imagen: "/img/broly-f2.webp", disponible: true },
+  { id: "freezer-f2", nombre: "Freezer Fase 2", descripcion: "Pan de queso, doble medallón smash, cheddar, rúcula, roquefort, cebolla morada caramelizada y papas extra crunch.", precio: 18000, categoriaId: "fase-2", imagen: "/img/freezer-f2.webp", disponible: true },
 
   // ===== Fase 3 =====
   { id: "gohan-f3", nombre: "Gohan Fase 3", descripcion: "Pan de papa, triple carne smash, 5 fetas de cheddar y porción de papas extra crunch.", precio: 17000, categoriaId: "fase-3", imagen: "/img/gohan-f3.webp", disponible: true },
   { id: "krillin-f3", nombre: "Krillin Fase 3", descripcion: "Pan artesano, triple medallón smash, cheddar y porción de papas extra crunch.", precio: 18000, categoriaId: "fase-3", imagen: "/img/krillin-f3.webp", disponible: true },
   { id: "vegeta-f3", nombre: "Vegeta Fase 3", descripcion: "Pan de papa, triple medallón smash, cheddar, bacon y porción de papas extra crunch.", precio: 18000, categoriaId: "fase-3", imagen: "/img/vegeta-f3.webp", disponible: true },
   { id: "goku-dios", nombre: "Goku Nivel Dios", descripcion: "Pan de papa, triple medallón smash, cheddar, bacon, papas extra crunch con baño de cheddar líquido y bacon.", precio: 20000, categoriaId: "fase-3", imagen: "/img/goku-dios.webp", disponible: true },
-  { id: "broly-f3", nombre: "Broly Fase 3", descripcion: "Pan de semillas, doble medallón smash, cheddar, cebolla crispy, bacon, lechuga, tomate y papas extra crunch.", precio: 20000, categoriaId: "fase-3", imagen: "/img/broly.webp", disponible: true },
+  { id: "broly-f3", nombre: "Broly Fase 3", descripcion: "Pan de semillas, doble medallón smash, cheddar, cebolla crispy, bacon, lechuga, tomate y papas extra crunch.", precio: 20000, categoriaId: "fase-3", imagen: "/img/broly-f3.webp", disponible: true },
 
   // ===== Papas =====
   { id: "papas-base", nombre: "Papas Estado Base", descripcion: "Papas extra crunch.", precio: 7000, categoriaId: "papas", imagen: "/img/papas-base.webp", disponible: true },
