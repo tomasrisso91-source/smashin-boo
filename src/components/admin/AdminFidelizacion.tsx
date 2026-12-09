@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Gift } from "lucide-react";
+import { Check, Gift, Smartphone } from "lucide-react";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { formatearPrecio } from "@/lib/formato";
 import { faltaAlgoEnLaBase, textoDelError } from "@/lib/falta-sql";
@@ -10,6 +10,7 @@ import {
   COLUMNAS_CONFIG_PUNTOS,
   desdeFilaConfigPuntos,
   leerFormularioPuntos,
+  normalizarTelefono,
   puntosGanados,
   type ConfigPuntos,
   type FilaConfigPuntos,
@@ -180,6 +181,70 @@ export function AdminFidelizacion() {
           </div>
         </section>
       )}
+
+      <LiberarTelefono />
     </div>
+  );
+}
+
+/**
+ * Los puntos de un teléfono solo se usan desde el navegador con el que ese cliente pidió por
+ * primera vez (lib/puntos-dispositivo.ts). Si cambia de celular, acá se libera el teléfono y el
+ * próximo pedido desde el celular nuevo lo vincula. Antes de liberar, confirmá con el cliente
+ * (por ejemplo, que te escriba por WhatsApp desde ese mismo número).
+ */
+function LiberarTelefono() {
+  const [telefono, setTelefono] = useState("");
+  const [liberando, setLiberando] = useState(false);
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+
+  async function liberar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const normalizado = normalizarTelefono(telefono);
+    if (!normalizado) {
+      setAviso({ tipo: "error", texto: "Escribí el teléfono completo, con característica (ej.: 2273 421475)." });
+      return;
+    }
+    setLiberando(true);
+    setAviso(null);
+    const { data, error } = await supabaseNavegador().rpc("liberar_telefono_puntos", { p_telefono: normalizado });
+    setLiberando(false);
+    if (error) {
+      setAviso({
+        tipo: "error",
+        texto: faltaAlgoEnLaBase(textoDelError(error))
+          ? "Falta correr 0028_seguridad_auditoria.sql en el SQL Editor de Supabase."
+          : "No se pudo liberar. Revisá la conexión.",
+      });
+      return;
+    }
+    setTelefono("");
+    setAviso({
+      tipo: "ok",
+      texto:
+        data === 0
+          ? "Ese teléfono no estaba vinculado a ningún celular: el próximo pedido lo vincula."
+          : "Listo: el próximo pedido que haga el cliente desde su celular nuevo va a poder usar los puntos.",
+    });
+  }
+
+  return (
+    <form onSubmit={(e) => void liberar(e)} className="panel flex flex-col gap-4 p-4 md:p-5">
+      <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
+        <Smartphone size={20} className="text-ki" /> Cliente que cambió de celular
+      </h2>
+      <p className="text-sm text-texto-suave">
+        Los puntos solo se pueden usar desde el celular con el que el cliente pidió por primera vez (así nadie usa los
+        puntos de otro escribiendo su teléfono). Si el cliente cambió de celular, liberá su teléfono acá. Antes,
+        asegurate de que sea él: por ejemplo, que te escriba por WhatsApp desde ese número.
+      </p>
+      <Campo etiqueta="Teléfono del cliente">
+        <input inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} maxLength={20} className={claseCampo} />
+      </Campo>
+      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+      <button type="submit" disabled={liberando} className="boton boton-borde self-start">
+        {liberando ? "Liberando…" : "Liberar teléfono"}
+      </button>
+    </form>
   );
 }

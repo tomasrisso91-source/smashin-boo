@@ -14,18 +14,25 @@ import type { EstadoPedido } from "@/lib/pedidos-cocina";
 // =========================================================
 
 /**
- * Los últimos 10 números (característica + número, sin 54 ni 9).
- * Meta manda los celulares argentinos como "549 2273 421475" y en la tienda
- * se cargan como "54 2273 421475" o "2273 421475": así se pueden comparar.
+ * Los 10 números de un celular ARGENTINO, o null si no lo es. Acepta "549 2273 421475" (como
+ * lo manda Meta), "54 2273 421475", "02273 421475" y "2273 421475". Un número de otro país
+ * da null aunque termine con los mismos 10 números: así nadie de afuera se hace pasar por el dueño.
  */
-export function ultimos10(telefono: string): string {
-  return telefono.replace(/\D/g, "").slice(-10);
+export function celularArgentino(telefono: string): string | null {
+  let numeros = telefono.replace(/\D/g, "");
+  if (numeros.length === 11 && numeros.startsWith("0")) return numeros.slice(1); // 0 de larga distancia
+  if (numeros.length > 10) {
+    if (!numeros.startsWith("54")) return null;
+    numeros = numeros.slice(2);
+    if (numeros.length === 11 && numeros.startsWith("9")) numeros = numeros.slice(1);
+  }
+  return numeros.length === 10 ? numeros : null;
 }
 
 export function mismoTelefono(a: string | null | undefined, b: string | null | undefined): boolean {
   if (!a || !b) return false;
-  const x = ultimos10(a);
-  return x.length === 10 && x === ultimos10(b);
+  const x = celularArgentino(a);
+  return x !== null && x === celularArgentino(b);
 }
 
 /** 24 h de Meta menos un margen, por si el reloj de ellos y el nuestro no coinciden. */

@@ -104,7 +104,11 @@ function leerFormulario(f: Formulario, actual: ConfigLocal): ConfigLocal | strin
   };
 }
 
-export function AdminLocal() {
+const SOLO_ADMIN = "Solo lo cambia el admin.";
+
+/** esAdmin = false (encargado): el alias, el WhatsApp y la dirección se ven pero no se cambian
+ *  (la base también lo frena, ver 0028_seguridad_auditoria.sql). */
+export function AdminLocal({ esAdmin = true }: { esAdmin?: boolean }) {
   const [config, setConfig] = useState<ConfigLocal | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -298,14 +302,14 @@ export function AdminLocal() {
           <Campo etiqueta="Costo de envío ($)" ayuda="0 = envío gratis">
             <input inputMode="numeric" value={formulario.costoEnvio} onChange={(e) => cambiar("costoEnvio", e.target.value)} className={claseCampo} />
           </Campo>
-          <Campo etiqueta="Alias para transferencias" ayuda="Vacío = se le dice al cliente que se lo pasan por WhatsApp">
-            <input value={formulario.aliasTransferencia} onChange={(e) => cambiar("aliasTransferencia", e.target.value)} maxLength={60} className={claseCampo} />
+          <Campo etiqueta="Alias para transferencias" ayuda={esAdmin ? "Vacío = se le dice al cliente que se lo pasan por WhatsApp" : SOLO_ADMIN}>
+            <input disabled={!esAdmin} value={formulario.aliasTransferencia} onChange={(e) => cambiar("aliasTransferencia", e.target.value)} maxLength={60} className={claseCampo} />
           </Campo>
-          <Campo etiqueta="WhatsApp del local" ayuda="Con 54 adelante, sin 0 ni 15">
-            <input inputMode="tel" value={formulario.whatsapp} onChange={(e) => cambiar("whatsapp", e.target.value)} maxLength={20} className={claseCampo} />
+          <Campo etiqueta="WhatsApp del local" ayuda={esAdmin ? "Con 54 adelante, sin 0 ni 15" : SOLO_ADMIN}>
+            <input disabled={!esAdmin} inputMode="tel" value={formulario.whatsapp} onChange={(e) => cambiar("whatsapp", e.target.value)} maxLength={20} className={claseCampo} />
           </Campo>
-          <Campo etiqueta="Dirección del local">
-            <input value={formulario.direccion} onChange={(e) => cambiar("direccion", e.target.value)} maxLength={80} className={claseCampo} />
+          <Campo etiqueta="Dirección del local" ayuda={esAdmin ? undefined : SOLO_ADMIN}>
+            <input disabled={!esAdmin} value={formulario.direccion} onChange={(e) => cambiar("direccion", e.target.value)} maxLength={80} className={claseCampo} />
           </Campo>
         </div>
         <button

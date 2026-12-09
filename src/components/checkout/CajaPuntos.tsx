@@ -31,6 +31,13 @@ export function CajaPuntos({
         {saldo > 0 ? `Tenés ${formatearPrecio(saldo)} en puntos` : "Programa de puntos"}
       </p>
 
+      {!puntos.habilitado && (
+        <p className="text-sm text-texto-suave">
+          ¿Ya juntaste puntos? Se ven y se usan desde el celular con el que hiciste tu primer pedido. Si cambiaste de
+          celular, pedile al local que te los pase a este.
+        </p>
+      )}
+
       {maximo > 0 && (
         <label className="flex cursor-pointer items-center gap-2">
           <input

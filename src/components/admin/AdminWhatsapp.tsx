@@ -3,6 +3,7 @@
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, CircleDashed, RefreshCw, Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { conexionWhatsapp, type ConexionWhatsapp } from "@/app/admin/acciones-whatsapp";
+import { supabaseNavegador } from "@/lib/supabase/navegador";
 import {
   guardarAjustesWhatsapp,
   nombreTipoMensaje,
@@ -82,7 +83,11 @@ export function AdminWhatsapp() {
 
   useEffect(() => {
     const espera = window.setTimeout(() => {
-      void conexionWhatsapp().then(setConexion);
+      // El servidor solo le responde al admin: se manda el token de la sesión.
+      void supabaseNavegador()
+        .auth.getSession()
+        .then(({ data }) => conexionWhatsapp(data.session?.access_token ?? ""))
+        .then(setConexion);
       void traerAjustesWhatsapp()
         .then(setAjustes)
         .catch((e: unknown) => setError(e instanceof Error ? e.message : "No se pudo cargar."));

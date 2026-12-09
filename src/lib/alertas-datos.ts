@@ -200,6 +200,15 @@ export async function traerIntentosPin(): Promise<IntentosPin | null> {
   return fila;
 }
 
+/**
+ * Vuelve a habilitar el ingreso con PIN desde celulares nuevos (borra los intentos fallidos
+ * de celulares desconocidos). Solo el admin; función de 0028_seguridad_auditoria.sql.
+ */
+export async function desbloquearIngresoReparto(): Promise<void> {
+  const { error } = await supabaseNavegador().rpc("desbloquear_ingreso_reparto");
+  if (error) throw new Error(error.message);
+}
+
 /** Productos a la venta, con receta completa, cuyo food cost pasa el objetivo (para revisar el precio). */
 export async function traerMargenBajo(): Promise<{ productos: CostoProducto[]; objetivo: number }> {
   const datos = await traerDatosCostos();

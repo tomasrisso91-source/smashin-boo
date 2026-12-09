@@ -23,6 +23,7 @@ import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, momentoEnElLocal } from "@/lib/horarios";
 import { maximoCanje, normalizarTelefono, type ConfigPuntos } from "@/lib/puntos";
 import { leerConfigPuntos, leerSaldoPuntos } from "@/lib/puntos-db";
+import { navegadorHabilitado, vincularNavegador } from "@/lib/puntos-dispositivo";
 import { recalcularPedido, type FilaExtra, type FilaProducto, type ItemPedido } from "@/lib/precios-pedido";
 import { linkSeguimiento } from "@/lib/seguimiento";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
@@ -144,20 +145,27 @@ function normalizarItems(entrada: unknown): ItemPedido[] {
 export interface PuntosDelCliente {
   /** Reglas del programa (para calcular el descuento a medida que cambia el carrito). */
   config: ConfigPuntos;
+  /** 0 si este navegador no está habilitado (ver `habilitado`). */
   saldo: number;
+  /**
+   * true si este navegador está vinculado al teléfono (ver lib/puntos-dispositivo.ts).
+   * Si no, no se muestra el saldo: así nadie ve ni usa los puntos de un teléfono ajeno.
+   */
+  habilitado: boolean;
 }
 
 /**
  * Saldo de puntos de un teléfono, para que el checkout ofrezca usarlos.
  * null si el programa está apagado o el teléfono no está completo.
- * Solo devuelve un número (no nombres ni pedidos): lo que ve cualquiera que escriba ese teléfono.
+ * El saldo solo se devuelve si este navegador está vinculado a ese teléfono.
  */
 export async function consultarPuntos(telefonoEntrada: unknown): Promise<PuntosDelCliente | null> {
   const telefono = normalizarTelefono(texto(telefonoEntrada, LARGOS_MAXIMOS.telefono));
   if (!telefono) return null;
   const config = await leerConfigPuntos();
   if (!config.activo) return null;
-  return { config, saldo: await leerSaldoPuntos(telefono) };
+  if (!(await navegadorHabilitado(telefono))) return { config, saldo: 0, habilitado: false };
+  return { config, saldo: await leerSaldoPuntos(telefono), habilitado: true };
 }
 
 /** Cuánto se descuenta con puntos. Se calcula acá con el saldo real (nunca con lo que dice el navegador). */
@@ -165,6 +173,7 @@ async function descuentoConPuntos(telefono: string | null, subtotal: number): Pr
   if (!telefono) return 0;
   const config = await leerConfigPuntos();
   if (!config.activo) return 0;
+  if (!(await navegadorHabilitado(telefono))) return 0; // puntos de un teléfono que no es de este navegador
   return maximoCanje(await leerSaldoPuntos(telefono), subtotal, config);
 }
 
@@ -357,6 +366,8 @@ export async function crearPedido(
 
   // Si la base dice "repetido", otro intento con la misma clave ganó la carrera: es el mismo pedido.
   const { id: numero, codigo_seguimiento: codigo } = pedido as { id: number; codigo_seguimiento: string | null };
+  // El primer pedido con este teléfono deja el navegador habilitado para usar sus puntos.
+  if (telefonoPuntos) await vincularNavegador(telefonoPuntos);
   return respuestaPedidoGuardado(datos, carrito, numero, codigo, descuento, config);
 }
 

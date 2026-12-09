@@ -1,7 +1,7 @@
 // Pruebas de las notificaciones push (partes puras). Se corren con: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claveABytes, contactoPush, leerSuscripcion, mensajeAsignado } from "@/lib/push";
+import { claveABytes, contactoPush, esServicioPush, leerSuscripcion, mensajeAsignado } from "@/lib/push";
 
 const buena = {
   endpoint: "https://fcm.googleapis.com/fcm/send/abc123",
@@ -49,4 +49,17 @@ test("la clave pública pasa de texto a bytes", () => {
   const clave = claveABytes(buena.keys.p256dh);
   assert.equal(clave.length, 65);
   assert.equal(clave[0], 4);
+});
+
+test("solo se aceptan los servicios de notificaciones de los navegadores", () => {
+  assert.equal(esServicioPush("fcm.googleapis.com"), true);
+  assert.equal(esServicioPush("web.push.apple.com"), true);
+  assert.equal(esServicioPush("updates.push.services.mozilla.com"), true);
+  assert.equal(esServicioPush("wns2-bl2p.notify.windows.com"), true);
+  // Parecidos que no son: otro dominio que termina igual, o una dirección interna.
+  assert.equal(esServicioPush("evilfcm.googleapis.com.ataque.com"), false);
+  assert.equal(esServicioPush("nopush.apple.com"), false);
+  assert.equal(esServicioPush("169.254.169.254"), false);
+  assert.equal(leerSuscripcion({ ...buena, endpoint: "https://ataque.com/push" }), null);
+  assert.notEqual(leerSuscripcion({ ...buena, endpoint: "https://web.push.apple.com/QGx" }), null);
 });

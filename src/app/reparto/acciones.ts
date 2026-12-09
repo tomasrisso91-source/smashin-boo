@@ -53,7 +53,12 @@ export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
   return { ok: true };
 }
 
-export async function salir(): Promise<void> {
+/** `endpoint`: la dirección de notificaciones de este celular (si tenía), para dejar de avisarle. */
+export async function salir(endpoint?: unknown): Promise<void> {
+  const repartidor = await repartidorActual();
+  if (repartidor && typeof endpoint === "string" && endpoint.length <= 1000) {
+    await supabaseAdmin().from("push_suscripciones").delete().eq("endpoint", endpoint).eq("repartidor_id", repartidor.id);
+  }
   await cerrarSesion();
   refresh();
 }

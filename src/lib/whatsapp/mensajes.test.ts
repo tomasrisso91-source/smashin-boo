@@ -22,6 +22,9 @@ test("teléfonos: 549… de Meta es el mismo que 54… o el número suelto", () 
   assert.equal(mismoTelefono("5492273421475", "5492273421476"), false);
   assert.equal(mismoTelefono("5492273421475", null), false);
   assert.equal(mismoTelefono("123", "123"), false);
+  // Otro país con los mismos 10 números finales: no es el mismo.
+  assert.equal(mismoTelefono("4412273421475", "542273421475"), false);
+  assert.equal(mismoTelefono("02273421475", "5492273421475"), true);
 });
 
 test("ventana de 24 h: gratis solo si escribió hace menos de un día", () => {

@@ -180,7 +180,7 @@ export function PanelAdmin() {
               {pestana === "fidelizacion" && sesion.esAdmin && <AdminFidelizacion />}
               {pestana === "recetas" && <AdminRecetas />}
               {pestana === "insumos" && <AdminInsumos />}
-              {pestana === "local" && <AdminLocal />}
+              {pestana === "local" && <AdminLocal esAdmin={sesion.esAdmin} />}
               {pestana === "productos" && <AdminProductos esAdmin={sesion.esAdmin} />}
               {pestana === "extras" && <AdminExtras esAdmin={sesion.esAdmin} />}
               {pestana === "equipo" && sesion.esAdmin && <AdminEquipo />}

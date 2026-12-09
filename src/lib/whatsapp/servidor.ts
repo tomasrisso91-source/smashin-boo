@@ -26,7 +26,7 @@ import {
   textoConfirmacion,
   textoSaludo,
   tocaSaludo,
-  ultimos10,
+  celularArgentino,
   ventanaAbierta,
   type MensajeEntrante,
 } from "./mensajes";
@@ -172,12 +172,17 @@ export async function procesarEntrante(m: MensajeEntrante, origen: string): Prom
   if (codigo) {
     const { data: pedido } = await db
       .from("pedidos")
-      .select("id, cliente_nombre, entrega")
+      .select("id, cliente_nombre, entrega, cliente_telefono, whatsapp_cliente")
       .eq("codigo_seguimiento", codigo)
       .eq("es_prueba", false)
       .gte("creado_en", new Date(ahora.getTime() - 24 * 3600000).toISOString())
       .maybeSingle();
-    if (pedido) {
+    // Los avisos del pedido van al primer WhatsApp que mandó el link, o al del teléfono del pedido.
+    // Si otra persona reenvía el link (captura, link compartido), no se los queda.
+    const puedeAtarlo =
+      pedido &&
+      (!pedido.whatsapp_cliente || pedido.whatsapp_cliente === m.de || mismoTelefono(m.de, pedido.cliente_telefono));
+    if (pedido && puedeAtarlo) {
       await db.from("pedidos").update({ whatsapp_cliente: m.de }).eq("id", pedido.id);
       await db.from("whatsapp_mensajes").update({ tipo: "pedido", pedido_id: pedido.id }).eq("id", anotado.id);
       if (ajustes.avisos_pedidos) {
@@ -271,10 +276,14 @@ async function avisosDePedidos(db: Db, ahora: Date): Promise<number> {
 
 /** Alertas urgentes al celular del dueño (solo si escribió en las últimas 24 h). */
 async function alertasAlDueno(db: Db, telefonoAlertas: string, ahora: Date): Promise<number> {
+  // El chat del dueño con el número exacto, como lo manda Meta (549… o 54…). Antes se buscaba
+  // "cualquiera que termine igual", y un número de otro país podía recibir las alertas.
+  const celular = celularArgentino(telefonoAlertas);
+  if (!celular) return 0;
   const { data: chats } = await db
     .from("whatsapp_chats")
     .select("telefono, ultimo_entrante")
-    .like("telefono", `%${ultimos10(telefonoAlertas)}`)
+    .in("telefono", [`549${celular}`, `54${celular}`])
     .order("ultimo_entrante", { ascending: false })
     .limit(1);
   const chat = chats?.[0];

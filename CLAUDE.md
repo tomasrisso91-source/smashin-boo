@@ -83,6 +83,8 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 - El panel de cocina usa `supabaseNavegador()` (llave pública + sesión del personal). Lo que puede ver o cambiar lo decide RLS: el personal solo puede actualizar `estado` y `pagado`.
 - El número de pedido es el `id` (identity): un insert fallido igual consume un número.
 - Los límites contra abusos (PIN de reparto, pedidos por conexión) usan la IP de `lib/conexion.ts` (`x-forwarded-for`, confiable en Vercel). Si se cambia de hosting, revisar ese encabezado.
+- RLS decide qué FILAS puede cambiar cada uno, no qué COLUMNAS. Lo que el encargado no puede tocar dentro de una fila que sí edita (alias/WhatsApp/dirección del local, costos de insumos, foto de productos, cierres viejos) lo frenan disparadores de `0028_seguridad_auditoria.sql`. Si se le da al encargado una columna nueva de `insumos`, sumarla a las excepciones de `proteger_costos_insumos()`.
+- Los puntos solo se ven y se usan desde un navegador vinculado al teléfono (`lib/puntos-dispositivo.ts`): nunca devolver el saldo de un teléfono sin pasar por `navegadorHabilitado()`.
 - Hoy el `innerHTML` solo se usa en el dragón con contenido fijo. Si algún día se muestran textos que cargan los usuarios, no meterlos con `innerHTML` (riesgo de inyección).
 - En Windows hay un `package-lock.json` suelto en `C:\Users\tomas` que causa un aviso al compilar: es inofensivo.
 

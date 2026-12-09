@@ -25,7 +25,7 @@ import { useEnLinea } from "@/components/ui/useEnLinea";
 import { GUIA_REPARTO } from "@/components/personal/guias";
 import { PasosGuia } from "@/components/personal/PasosGuia";
 import { useValorGuardado } from "@/components/personal/useValorGuardado";
-import { NotificacionesReparto } from "./NotificacionesReparto";
+import { NotificacionesReparto, soltarNotificaciones } from "./NotificacionesReparto";
 import { LOCAL } from "@/data/local";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import { formatearPrecio } from "@/lib/formato";
@@ -133,7 +133,12 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
         <button
           type="button"
           disabled={cerrando}
-          onClick={() => iniciarCierre(() => salir())}
+          onClick={() =>
+            iniciarCierre(async () => {
+              // Primero se apagan las notificaciones de este celular, después se cierra la sesión.
+              await salir(await soltarNotificaciones());
+            })
+          }
           className="boton boton-fantasma boton-chico"
         >
           <LogOut size={16} /> Salir

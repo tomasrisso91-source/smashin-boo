@@ -107,16 +107,25 @@ export function ordenarEquipo<T extends Pick<PersonaEquipo, "rol" | "nombre">>(e
   return [...equipo].sort((a, b) => orden[a.rol] - orden[b.rol] || a.nombre.localeCompare(b.nombre, "es"));
 }
 
-const PALABRAS_CONTRASENA = ["kame", "saiyan", "smash", "cheddar", "fase", "dragon", "bacon", "papas", "nube", "esfera"];
+// Sin letras ni números que se confunden al dictar o anotar (i, l, o, 0, 1).
+const LETRAS_CONTRASENA = "abcdefghjkmnpqrstuvwxyz";
+const NUMEROS_CONTRASENA = "23456789";
+const TODOS_CONTRASENA = LETRAS_CONTRASENA + NUMEROS_CONTRASENA;
 
 /**
- * Contraseña inicial fácil de dictar o anotar: una palabra y cuatro números ("cheddar-4821").
+ * Contraseña inicial al azar, en tres grupos de cuatro para dictarla fácil ("k7mq-x3pt-9fh4").
+ * Empieza con letra y termina con número (así siempre cumple las reglas) y tiene unos 57 bits
+ * de azar: probando de a millones no se adivina. Antes era "palabra-1234": solo 100.000
+ * combinaciones posibles, y la lista de palabras se veía en el código de la página.
  * `azar` devuelve un número entre 0 y 1 (en el navegador, uno seguro); se pasa para poder probarlo.
  * La persona la puede cambiar después; el admin también, desde Equipo.
  */
 export function generarContrasena(azar: () => number): string {
-  const elegir = (cantidad: number) => Math.min(Math.floor(azar() * cantidad), cantidad - 1);
-  const palabra = PALABRAS_CONTRASENA[elegir(PALABRAS_CONTRASENA.length)];
-  const numeros = Array.from({ length: 4 }, () => elegir(10)).join("");
-  return `${palabra}-${numeros}`;
+  const elegir = (de: string) => de[Math.min(Math.floor(azar() * de.length), de.length - 1)];
+  const caracteres = [
+    elegir(LETRAS_CONTRASENA),
+    ...Array.from({ length: 10 }, () => elegir(TODOS_CONTRASENA)),
+    elegir(NUMEROS_CONTRASENA),
+  ];
+  return [0, 4, 8].map((desde) => caracteres.slice(desde, desde + 4).join("")).join("-");
 }

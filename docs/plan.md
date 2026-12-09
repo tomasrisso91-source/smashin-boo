@@ -146,6 +146,21 @@ Necesitan `0027_horario_y_pedidos_unicos.sql` (ya corrido).
 4. Pedidos que no se duplican: cada intento trae una clave única (`clave_envio`, `lib/clave-envio.ts`); si la respuesta se pierde y el cliente toca de nuevo, el servidor devuelve el mismo pedido (pasó con #2793 y #2794).
 5. Auditoría: la cocina ya no pisa un cambio de estado más nuevo (por ejemplo, del repartidor). Quedan propuestos: verificar el teléfono para usar puntos, normalizar el teléfono en el freno de 3 pedidos y no dejar que otro número pise el WhatsApp vinculado a un pedido.
 
+### Arreglos de la auditoría de seguridad (diciembre 2026) ✅ (falta correr el SQL)
+
+Auditoría completa con el skill de Cloudflare: 24 hallazgos (6 medios, 18 bajos, ninguno grave). Necesitan
+`0028_seguridad_auditoria.sql` (correrlo en el SQL Editor **antes** de publicar el código). Arreglados:
+
+1. El encargado ya no puede cambiar el alias, el WhatsApp ni la dirección del local, los costos de los insumos, la foto de los productos, ni borrar o cambiar cierres de caja viejos (disparadores en la base).
+2. Puntos: solo se ven y se usan desde el navegador con el que el cliente pidió por primera vez (`lib/puntos-dispositivo.ts`, tabla `clientes_dispositivos`). Si cambia de celular, el admin lo libera en Fidelización.
+3. PIN de reparto: hasta 3 celulares de confianza por repartidor, sus intentos fallidos suman a un mismo tope (10 por hora, 30 por día) y los ingresos van de a uno. El admin puede volver a habilitar el ingreso desde celulares nuevos (botón en Alertas).
+4. Cambiar el PIN o desactivar a un repartidor le corta la sesión, los celulares de confianza y las notificaciones. Salir de /reparto apaga las notificaciones de ese celular. Hasta 3 celulares con notificaciones y solo servicios conocidos (Google, Apple, Mozilla, Microsoft).
+5. Cambiar la contraseña de alguien del equipo le cierra las sesiones abiertas. Las contraseñas generadas son al azar ("k7mq-x3pt-9fh4") en vez de "palabra-1234".
+6. WhatsApp: las alertas solo van al número exacto del dueño (no a uno de otro país que termine igual), un pedido no se le puede "robar" al cliente reenviando el link, y el estado de las claves solo lo ve el admin.
+7. Nadie puede bloquear los pedidos de otro cliente cargando pedidos falsos con su teléfono. El CSV de métricas no deja pasar fórmulas de Excel en el nombre del cliente.
+
+Quedan para más adelante: que el encargado no pueda leer los costos desde la base (hay que rehacer sus pantallas de stock), que el sistema calcule él mismo las cifras del cierre de caja, y atar la sesión de reparto a la versión del PIN (una carrera de milisegundos al cambiar el PIN). Informe completo de la auditoría: `C:\Users\tomas\security-audit-skill\smashing-boo\run-1\FINAL-REPORT.md` (fuera del proyecto).
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"

@@ -18,7 +18,7 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 
 ## Cambiar el horario, el alias, el envío, el WhatsApp o la dirección
 
-`/admin` → **🏪 Local** → cambiá los datos → **Guardar cambios**.
+`/admin` → **🏪 Local** → cambiá los datos → **Guardar cambios**. El **alias, el WhatsApp y la dirección** solo los cambia el admin (al encargado le aparecen bloqueados, y la base también lo frena: así nadie puede desviar los cobros por transferencia).
 
 - **Días y horario**: cada día tiene su casilla (destildada = ese día no abre) y su horario. **Mismo horario para todos** copia el del primer día abierto. Para cerrar pasada la medianoche se pone la hora tal cual (de 20:00 a 01:00, hasta las 06:00): aparece "(día siguiente)". Por dentro se guarda como 1500 minutos (25:00 del día que abre), y a las 00:30 del día siguiente sigue el turno del día anterior (`turnoVigente` en `lib/horarios.ts`).
 - **Costo de envío**: `0` = gratis.
@@ -156,7 +156,7 @@ En `/cocina`, botón **🎓 Práctica**: entra un pedido de mentira marcado **PR
 - **Se olvidó el PIN**: **PIN nuevo** (el anterior deja de funcionar y se le cierra la sesión).
 - **Ya no trabaja**: **Desactivar**. Si vuelve: **Reactivar** (recibe un PIN nuevo).
 
-El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 números. El celular donde ya entró queda "de confianza" por 60 días: si alguien prueba PIN al azar, a ese celular no lo bloquean. Si en 🔔 Alertas aparece "PIN de reparto equivocados", puede ser un repartidor que se olvidó el PIN (dale uno nuevo) o alguien probando.
+El repartidor entra desde el celular a `tu-sitio/reparto` con su PIN de 6 números. El celular donde ya entró queda "de confianza" por 60 días: si alguien prueba PIN al azar, a ese celular no lo bloquean. Si en 🔔 Alertas aparece "PIN de reparto equivocados", puede ser un repartidor que se olvidó el PIN (dale uno nuevo) o alguien probando. Con 20 fallidos en una hora se bloquea el ingreso desde celulares nuevos; si un repartidor necesita entrar desde uno nuevo, tocá **Habilitar ingreso** en esa alerta. Cada repartidor tiene como mucho 3 celulares de confianza, y cambiarle el PIN o desactivarlo le corta todo (sesión, celulares de confianza y notificaciones).
 
 **Ícono en el celular del repartidor** (una sola vez): con `tu-sitio/reparto` abierto, en Chrome menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**); en iPhone, Safari → Compartir → **Agregar a inicio**. Queda un ícono amarillo **"Reparto"** que abre sus pedidos directo, sin barra del navegador (es otro ícono que el de la tienda).
 
@@ -315,7 +315,8 @@ En la tienda, el "Agregar" de cada hamburguesa abre una hoja con: ¿Le sacamos a
 - **Dónde:** /admin → **Fidelización** (solo el admin). Arranca **apagado**: los puntos no se suman ni se pueden usar hasta que lo prendas.
 - **Reglas que elegís:** qué porcentaje de cada compra vuelve en puntos (1 punto = $1), hasta qué porcentaje de un pedido se puede pagar con puntos, la compra mínima para usarlos y, si querés, a los cuántos días sin comprar se vencen (vacío = no vencen).
 - **Cómo lo vive el cliente:** en el checkout, al escribir su teléfono aparece "Tenés $X en puntos" con la opción de usarlos. Los puntos se suman cuando el pedido queda **entregado**; si se cancela, se le devuelven los que había usado.
-- **Quién es quién:** el cliente se reconoce por su teléfono (con característica). Ojo: cualquiera que escriba ese teléfono puede usar esos puntos; por eso conviene un tope de canje moderado.
+- **Quién es quién:** el cliente se reconoce por su teléfono (con característica). Para que nadie use puntos ajenos escribiendo el teléfono de otro, los puntos solo se ven y se usan desde el **celular con el que ese cliente pidió por primera vez** (queda "vinculado").
+- **Cliente que cambió de celular:** en Fidelización → **Cliente que cambió de celular**, escribí su teléfono y tocá **Liberar teléfono**. Antes asegurate de que sea él (por ejemplo, que te escriba por WhatsApp desde ese número). Su próximo pedido desde el celular nuevo lo vincula, y desde el siguiente ya puede usar los puntos.
 - Los pedidos del mostrador, de prueba y de práctica no suman ni usan puntos. El descuento sale en la comanda, en la tarjeta de la cocina y en el mensaje de WhatsApp.
 
 ## Etiquetas "Más pedido" y "Nuevo"

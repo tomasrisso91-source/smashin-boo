@@ -50,6 +50,8 @@ export interface AlertaEnVivo {
   nivel: NivelAlerta;
   titulo: string;
   detalle: string;
+  /** Botón que acompaña la alerta (por ahora, solo "volver a habilitar el ingreso con PIN"). */
+  accion?: "desbloquear-pin";
 }
 
 /** Abiertas = todavía no se arreglaron; sin ver = abiertas que el dueño no marcó como vistas. */
@@ -154,7 +156,8 @@ export function intentosDePin(fallidos: number, bloqueado: boolean): AlertaEnViv
       nivel: "urgente",
       titulo: `Alguien está probando PIN de reparto (${fallidos} fallidos en la última hora)`,
       detalle:
-        "El ingreso quedó bloqueado para celulares nuevos durante un rato. Los repartidores que ya entraron antes desde su celular pueden seguir entrando.",
+        "El ingreso quedó bloqueado para celulares nuevos durante un rato. Los repartidores que ya entraron antes desde su celular pueden seguir entrando. Si un repartidor tiene que entrar desde un celular nuevo, habilitá el ingreso y que pruebe enseguida.",
+      accion: "desbloquear-pin",
     };
   }
   if (fallidos < INTENTOS_PIN_PARA_AVISAR) return null;

@@ -167,6 +167,19 @@ export async function cambiarContrasena(token: string, userId: string, contrasen
 
   const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { password: contrasena });
   if (error) return { ok: false, error: "No se pudo cambiar la contraseña." };
+
+  // Se cierran sus sesiones abiertas: si alguien entró con la contraseña vieja, queda afuera
+  // (Supabase no lo hace solo). Función de 0028_seguridad_auditoria.sql.
+  // Si el admin cambia la suya, no se lo saca a él mismo de la sesión.
+  if (userId === admin.userId) return { ok: true, datos: null };
+  const { error: errorSesiones } = await supabaseAdmin().rpc("cerrar_sesiones_usuario", { p_user_id: userId });
+  if (errorSesiones) {
+    console.error("cambiarContrasena: no se pudieron cerrar las sesiones", errorSesiones);
+    return {
+      ok: false,
+      error: "La contraseña se cambió, pero no se pudieron cerrar sus sesiones abiertas. ¿Ya se corrió 0028_seguridad_auditoria.sql en Supabase?",
+    };
+  }
   return { ok: true, datos: null };
 }
 

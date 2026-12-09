@@ -34,6 +34,23 @@ async function suscripcionActual(): Promise<PushSubscription | null> {
   return (await registro?.pushManager.getSubscription()) ?? null;
 }
 
+/**
+ * Al salir de /reparto: este celular deja de recibir notificaciones (si no, seguiría viendo el
+ * nombre y la dirección de los pedidos nuevos aunque nadie tenga la sesión abierta).
+ * Devuelve la dirección que tenía, para que el servidor la borre. Nunca frena la salida.
+ */
+export async function soltarNotificaciones(): Promise<string | null> {
+  try {
+    if (!("serviceWorker" in navigator)) return null;
+    const suscripcion = await suscripcionActual();
+    if (!suscripcion) return null;
+    await suscripcion.unsubscribe();
+    return suscripcion.endpoint;
+  } catch {
+    return null;
+  }
+}
+
 export function NotificacionesReparto() {
   const [estado, setEstado] = useState<Estado>("cargando");
   const [iphone, setIphone] = useState(false);

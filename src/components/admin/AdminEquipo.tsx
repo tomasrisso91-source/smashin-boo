@@ -152,7 +152,7 @@ export function AdminEquipo() {
           )
         : await ejecutar(
             (token) => cambiarContrasena(token, persona.userId, valor),
-            `Contraseña nueva de ${persona.nombre}: ${valor}. Pasásela en persona.`,
+            `Contraseña nueva de ${persona.nombre}: ${valor}. Pasásela en persona. Si tenía la sesión abierta en algún celular, se le cierra (en menos de una hora).`,
           );
     if (ok) setEditando(null);
   }

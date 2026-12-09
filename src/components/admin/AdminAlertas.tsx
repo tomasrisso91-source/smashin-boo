@@ -12,7 +12,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   AJUSTES_POR_DEFECTO,
   cocinaDesconectada,
@@ -26,6 +26,7 @@ import {
   type AlertaEnVivo,
 } from "@/lib/alertas";
 import {
+  desbloquearIngresoReparto,
   guardarAjustesAlertas,
   marcarVistas,
   mensajeErrorAlertas,
@@ -205,7 +206,22 @@ export function AdminAlertas({
         ) : (
           <ul className="flex flex-col gap-2">
             {enVivo.map((a) => (
-              <TarjetaAlerta key={a.clave} icono={ICONO_ALERTA_EN_VIVO[a.icono]} nivel={a.nivel} titulo={a.titulo} detalle={a.detalle} />
+              <TarjetaAlerta key={a.clave} icono={ICONO_ALERTA_EN_VIVO[a.icono]} nivel={a.nivel} titulo={a.titulo} detalle={a.detalle}>
+                {a.accion === "desbloquear-pin" && (
+                  <button
+                    type="button"
+                    className="boton boton-borde boton-chico mt-1 self-start"
+                    onClick={() => {
+                      if (!window.confirm("¿Habilitar de nuevo el ingreso con PIN desde celulares nuevos? Si alguien está probando PIN al azar, va a poder seguir probando.")) return;
+                      void desbloquearIngresoReparto()
+                        .then(cargarAlertas)
+                        .catch(() => window.alert("No se pudo habilitar. ¿Ya se corrió 0028_seguridad_auditoria.sql?"));
+                    }}
+                  >
+                    Habilitar ingreso
+                  </button>
+                )}
+              </TarjetaAlerta>
             ))}
           </ul>
         )}
@@ -331,6 +347,7 @@ function TarjetaAlerta({
   detalle,
   cuando,
   nueva,
+  children,
 }: {
   icono: LucideIcon;
   nivel: "aviso" | "urgente";
@@ -338,6 +355,8 @@ function TarjetaAlerta({
   detalle: string | null;
   cuando?: string;
   nueva?: boolean;
+  /** Algo extra debajo del detalle (por ejemplo, un botón). */
+  children?: ReactNode;
 }) {
   return (
     <li
@@ -353,6 +372,7 @@ function TarjetaAlerta({
           {nueva && <span className="chip ml-2 bg-ki align-middle text-oscuro">Nuevo</span>}
         </p>
         {detalle && <p className="text-sm text-texto-suave">{detalle}</p>}
+        {children}
       </div>
       {cuando && <span className="whitespace-nowrap text-xs text-texto-suave">{cuando}</span>}
     </li>

@@ -21,15 +21,29 @@ export interface MensajePush {
 const CLAVE_SEGURA = /^[A-Za-z0-9_-]+=*$/; // base64url: lo que mandan los navegadores
 
 /**
+ * Servicios de notificaciones de los navegadores (Chrome/Android, Safari/iPhone, Firefox, Edge).
+ * El servidor le manda un aviso a la dirección que dio el celular: si se aceptara cualquiera,
+ * alguien podría hacer que el servidor le mande pedidos a la página que quiera.
+ */
+const DOMINIOS_PUSH = ["fcm.googleapis.com", "push.apple.com", "push.services.mozilla.com", "notify.windows.com"];
+
+/** ¿Es uno de esos servicios (o un subdominio, como web.push.apple.com)? */
+export function esServicioPush(dominio: string): boolean {
+  const d = dominio.toLowerCase();
+  return DOMINIOS_PUSH.some((permitido) => d === permitido || d.endsWith(`.${permitido}`));
+}
+
+/**
  * Revisa lo que mandó el celular. Devuelve la suscripción limpia o null si no sirve.
- * Viene del navegador, así que no se confía en nada: tipos, largos y que sea https.
+ * Viene del navegador, así que no se confía en nada: tipos, largos, https y un servicio conocido.
  */
 export function leerSuscripcion(valor: unknown): SuscripcionPush | null {
   if (!valor || typeof valor !== "object") return null;
   const { endpoint, keys } = valor as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } };
   if (typeof endpoint !== "string" || endpoint.length > 1000) return null;
   try {
-    if (new URL(endpoint).protocol !== "https:") return null;
+    const url = new URL(endpoint);
+    if (url.protocol !== "https:" || !esServicioPush(url.hostname)) return null;
   } catch {
     return null;
   }

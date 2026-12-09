@@ -458,9 +458,15 @@ export function resumirTiempos(valores: number[]): Tiempo | null {
 // Exportar a Excel (archivo CSV)
 // =========================================================
 
-/** Un campo del CSV: entre comillas si tiene ; comillas o saltos de línea. */
-function campoCsv(valor: string | number): string {
-  const texto = String(valor);
+/**
+ * Un campo del CSV: entre comillas si tiene ; comillas o saltos de línea.
+ * Un texto que empieza con = + - @ (o tabulación / retorno) Excel lo toma como FÓRMULA: un
+ * cliente que se llame "=HIPERVINCULO(…)" podría hacer que Excel abra una página o muestre
+ * datos engañosos. A esos textos se les antepone un apóstrofo (') y Excel los muestra como texto.
+ * Los números (precios, cantidades) quedan como números.
+ */
+export function campoCsv(valor: string | number): string {
+  const texto = typeof valor === "string" && /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : String(valor);
   return /[;"\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 

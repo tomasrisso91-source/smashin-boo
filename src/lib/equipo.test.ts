@@ -71,8 +71,9 @@ test("el equipo se ordena por rol y después por nombre", () => {
 });
 
 test("la contraseña generada cumple las reglas", () => {
-  assert.equal(generarContrasena(() => 0), "kame-0000");
-  assert.equal(generarContrasena(() => 0.9999), "esfera-9999");
+  assert.equal(generarContrasena(() => 0), "aaaa-aaaa-aaa2");
+  assert.equal(generarContrasena(() => 0.9999), "z999-9999-9999");
+  assert.match(generarContrasena(Math.random), /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
   for (let i = 0; i < 50; i++) assert.equal(problemaContrasena(generarContrasena(Math.random)), null);
 });
 
