@@ -25,19 +25,9 @@ const db = createClient(URL_SUPABASE ?? "http://sin-url", LLAVE_SECRETA ?? "sin-
 });
 
 /** Lo que crea la prueba, para borrarlo al final. */
-const creado: { pedidoId: number | null; repartidorId: string | null; latidoAnterior: string | null | undefined } = {
-  pedidoId: null,
-  repartidorId: null,
-  latidoAnterior: undefined,
-};
+const creado: { pedidoId: number | null; repartidorId: string | null } = { pedidoId: null, repartidorId: null };
 
 test.beforeAll(async () => {
-  // La tienda se pausa sola si la cocina no da señales con el local abierto:
-  // se simula que la cocina está prendida (y al final se deja como estaba).
-  const { data: latido } = await db.from("latidos").select("ultimo").eq("id", "cocina").maybeSingle();
-  creado.latidoAnterior = (latido as { ultimo: string } | null)?.ultimo ?? null;
-  await db.from("latidos").upsert({ id: "cocina", ultimo: new Date().toISOString() });
-
   const { data: repartidor, error } = await db
     .from("repartidores")
     .insert({ nombre: "Recorrido de prueba", pin_hash: "sin-pin" })
@@ -51,8 +41,6 @@ test.afterAll(async () => {
   if (creado.pedidoId) await db.from("pedidos").delete().eq("id", creado.pedidoId);
   // Borrar el repartidor borra también sus sesiones (on delete cascade).
   if (creado.repartidorId) await db.from("repartidores").delete().eq("id", creado.repartidorId);
-  if (creado.latidoAnterior === null) await db.from("latidos").delete().eq("id", "cocina");
-  else if (creado.latidoAnterior) await db.from("latidos").update({ ultimo: creado.latidoAnterior }).eq("id", "cocina");
 });
 
 /** Simula lo que hace la cocina con el pedido. */

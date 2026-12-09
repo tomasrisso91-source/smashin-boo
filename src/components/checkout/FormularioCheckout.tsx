@@ -7,7 +7,6 @@ import { useRef, useState, useTransition, type ReactNode, type SubmitEvent } fro
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { claveParaEnvio, guardarClave, leerClaveGuardada } from "@/lib/clave-envio";
 import { useCarrito } from "@/components/carrito/useCarrito";
-import { usePausaCocina } from "@/components/menu/usePausaCocina";
 import { textoExtras } from "@/lib/carrito";
 import { sonarConfirmado } from "@/lib/sonidos";
 import {
@@ -88,7 +87,6 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // y un segundo toque muy rápido podía pasar antes. La ref cambia en el acto.
   const enviandoAhora = useRef(false);
   /** true si la cocina no da señales: no se puede confirmar (el servidor también lo frena). */
-  const pausada = usePausaCocina();
 
   // ----- Pantalla final: pedido guardado -----
   if (pedidoCreado) {
@@ -506,7 +504,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       {(errorGeneral || Object.values(errores).some(Boolean)) && (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
           <p>{errorGeneral ?? "Revisá los datos marcados: cada uno dice qué falta."}</p>
-          {/* Si el servidor sugiere WhatsApp (falla al guardar, pausa, límite), el pedido ya va escrito. */}
+          {/* Si el servidor sugiere WhatsApp (falla al guardar, límite), el pedido ya va escrito. */}
           {errorGeneral?.includes("WhatsApp") && (
             <a
               href={linkWhatsApp(armarMensajeWhatsApp({ ...datos, cuando }, lineas, config), config.whatsapp)}
@@ -520,13 +518,10 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </div>
       )}
 
-      {/* Cocina sin señal: el cartel de arriba explica; acá solo se frena el botón. */}
-      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano || pausada} aria-busy={enviando}>
+      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano} aria-busy={enviando}>
         {cerradoAMano
           ? "No estamos tomando pedidos"
-          : pausada
-            ? "Pedidos pausados por unos minutos"
-            : enviando
+          : enviando
             ? "Enviando pedido…"
             : `Confirmar pedido · ${formatearPrecio(total)}`}
       </button>

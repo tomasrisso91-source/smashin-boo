@@ -137,7 +137,7 @@ Las métricas muestran un aviso 🧪 mientras haya pedidos de prueba.
 - **Tachar:** en "En preparación", tocá cada producto cuando esté hecho. Cuando están todos, el botón "Está listo" se pone verde. Si hay dos tablets, lo que tacha una aparece tachado en la otra.
 - **A preparar ahora:** arriba se suma todo lo que hay que hacer (ej.: "3× Gohan"). Si una tablet es solo de la freidora, tocá **🍟 Freidora** y queda así.
 - **Cambiar los minutos de los colores:** están en `src/lib/cocina.ts` (`SEMAFORO`).
-- **Tené `/cocina` abierto durante el horario:** si la tablet se apaga, pierde internet o nadie abrió el panel, a los 5 minutos la tienda se pausa sola y avisa a los clientes. Vuelve sola en menos de un minuto cuando la cocina se reconecta. Los minutos se cambian en `src/lib/pausa-cocina.ts` (`MINUTOS_PAUSA_SIN_COCINA`).
+- **Tené `/cocina` abierto durante el horario:** si la tablet se apaga o pierde internet, la tienda **sigue tomando pedidos** (el cliente no ve nada), pero nadie los ve entrar. A los pocos minutos aparece la alerta "cocina desconectada" en /admin → Alertas.
 - **Cambiar la estación de una categoría:** en el SQL Editor de Supabase, `update public.categorias set estacion = 'freidora' where id = 'papas';` (estaciones: plancha, freidora, bebidas, otros).
 
 ## Pedido de mostrador o por teléfono

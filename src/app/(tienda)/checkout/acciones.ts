@@ -21,8 +21,6 @@ import { ipDeLaConexion } from "@/lib/conexion";
 import { leerConfiguracion } from "@/lib/configuracion-db";
 import { formatearPrecio } from "@/lib/formato";
 import { estaAbierto, horariosProgramables, momentoEnElLocal } from "@/lib/horarios";
-import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
-import { leerPausaCocina } from "@/lib/pausa-cocina-db";
 import { maximoCanje, normalizarTelefono, type ConfigPuntos } from "@/lib/puntos";
 import { leerConfigPuntos, leerSaldoPuntos } from "@/lib/puntos-db";
 import { recalcularPedido, type FilaExtra, type FilaProducto, type ItemPedido } from "@/lib/precios-pedido";
@@ -267,15 +265,10 @@ export async function crearPedido(
   // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
   // Teléfono normalizado: con él suma puntos este pedido (y usa los que tenga, si eligió usarlos).
   const telefonoPuntos = normalizarTelefono(datos.telefono);
-  const [config, pausada, descuento] = await Promise.all([
+  const [config, descuento] = await Promise.all([
     leerConfiguracion(),
-    leerPausaCocina(),
     usarPuntos === true ? descuentoConPuntos(telefonoPuntos, subtotal) : Promise.resolve(0),
   ]);
-  // Si la cocina no da señales (internet cortado, tablet apagada), nadie vería el pedido.
-  if (pausada) {
-    return { ok: false, errores: {}, mensaje: MENSAJE_PAUSA };
-  }
   const ahora = momentoEnElLocal(new Date());
   const abierto = estaAbierto(ahora, config);
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);

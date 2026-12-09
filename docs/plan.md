@@ -175,7 +175,7 @@ Necesitan `0027_horario_y_pedidos_unicos.sql` (ya corrido).
 - [x] Extras con precio por categoría, elegidos en la ventana del producto; el servidor recalcula su precio
 - [x] Modificadores de un toque ("Sin cebolla"): extras de tipo "quitar", gratis, destacados en la cocina y la comanda, y que no descuentan el insumo que sacan (`0012_modificadores.sql`)
 - [x] Agotado desde la cocina: botón "🚫 Agotados" para todo el personal, que solo cambia si algo está a la venta (`0013_agotado_cocina.sql`, función `cambiar_disponible`)
-- [x] Pausa automática: si el local está abierto y la cocina no da latido hace 5 min, la tienda muestra un cartel y no toma pedidos (`lib/pausa-cocina.ts`)
+- [x] ~~Pausa automática~~: sacada en diciembre 2026 a pedido del dueño (al cliente no le tiene que figurar "cocina en pausa"). Queda solo la alerta "cocina desconectada" en /admin.
 - [x] Seguimiento del pedido para el cliente: página `/pedido/<código secreto>` con los pasos en vivo; el link aparece al confirmar y va en el mensaje de WhatsApp (`0014`)
 - [x] Sugerencia "¿Le sumás papas o una bebida?" después de agregar una hamburguesa, a precio normal (`lib/sugerencias.ts`)
 - [x] Pedido de mostrador o teléfono cargado desde `/cocina` (botón "➕ Pedido"), con precios de la base y descuento de stock (`crear_pedido_mostrador`, `0014`)
