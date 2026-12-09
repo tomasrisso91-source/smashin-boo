@@ -1,25 +1,36 @@
 "use client";
 
-import { Check, CircleCheck, Lock, LockOpen, Store } from "lucide-react";
+import { CalendarDays, Check, CircleCheck, Copy, Lock, LockOpen, Store } from "lucide-react";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { soloNumeros } from "@/lib/checkout";
 import {
   aFilaConfiguracion,
+  CIERRE_MAXIMO,
+  cierreDelTurno,
   COLUMNAS_CONFIGURACION,
   desdeFilaConfiguracion,
+  semanaParaEditar,
   type ConfigLocal,
+  type DiaHorario,
   type FilaConfiguracion,
 } from "@/lib/configuracion";
-import { formatearHora } from "@/lib/horarios";
+import { formatearHora, NOMBRES_DIAS, SEMANA_DESDE_LUNES } from "@/lib/horarios";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso, Campo, claseCampo, minutosDesdeTexto } from "./campos";
 
 // Datos del local: abrir/cerrar en el momento, horario, envío, alias, WhatsApp y dirección.
 
+/** Un día de la semana tal como se edita: horas como texto ("20:00"). */
+interface DiaFormulario {
+  abre: boolean;
+  apertura: string;
+  cierre: string;
+}
+
 interface Formulario {
-  apertura: string; // "20:00"
-  cierre: string; // "00:00"
+  /** Índice 0 = domingo … 6 = sábado (como Date.getDay). */
+  semana: DiaFormulario[];
   demoraMinima: string;
   costoEnvio: string;
   aliasTransferencia: string;
@@ -28,10 +39,16 @@ interface Formulario {
   mensajeCerrado: string;
 }
 
+/** ¿El cierre escrito es del día siguiente? (igual o antes que la apertura, ej.: de 20:00 a 01:00). */
+function cierraAlDiaSiguiente(d: DiaFormulario): boolean {
+  const apertura = minutosDesdeTexto(d.apertura);
+  const cierre = minutosDesdeTexto(d.cierre);
+  return apertura !== null && cierre !== null && cierreDelTurno(apertura, cierre) > 24 * 60;
+}
+
 function aFormulario(c: ConfigLocal): Formulario {
   return {
-    apertura: formatearHora(c.apertura),
-    cierre: formatearHora(c.cierre),
+    semana: semanaParaEditar(c).map((d) => ({ abre: d.abre, apertura: formatearHora(d.apertura), cierre: formatearHora(d.cierre) })),
     demoraMinima: String(c.demoraMinima),
     costoEnvio: String(c.costoEnvio),
     aliasTransferencia: c.aliasTransferencia ?? "",
@@ -43,11 +60,25 @@ function aFormulario(c: ConfigLocal): Formulario {
 
 /** Revisa el formulario. Devuelve la configuración nueva o un mensaje de error. */
 function leerFormulario(f: Formulario, actual: ConfigLocal): ConfigLocal | string {
-  const apertura = minutosDesdeTexto(f.apertura);
-  let cierre = minutosDesdeTexto(f.cierre);
-  if (apertura === null || cierre === null) return "Revisá el horario (formato 20:00).";
-  if (cierre === 0) cierre = 24 * 60; // 00:00 = medianoche (fin del día)
-  if (apertura >= cierre) return "La hora de cierre tiene que ser después de la de apertura (hasta las 00:00).";
+  const semana: DiaHorario[] = [];
+  for (const [dia, d] of f.semana.entries()) {
+    const apertura = minutosDesdeTexto(d.apertura);
+    const horaCierre = minutosDesdeTexto(d.cierre);
+    if (apertura === null || horaCierre === null) return `Revisá el horario del ${NOMBRES_DIAS[dia]} (formato 20:00).`;
+    // Si cierra a la misma hora o antes que la apertura, es pasada la medianoche (ej.: de 20:00 a 01:00).
+    const cierre = cierreDelTurno(apertura, horaCierre);
+    const valido = cierre <= CIERRE_MAXIMO;
+    if (d.abre && !valido) {
+      return `El ${NOMBRES_DIAS[dia]}: puede cerrar como mucho a las 06:00 del día siguiente.`;
+    }
+    // Un día cerrado guarda igual unas horas válidas (por si después se vuelve a abrir).
+    semana.push(valido ? { abre: d.abre, apertura, cierre } : { abre: false, apertura: actual.apertura, cierre: actual.cierre });
+  }
+  const abiertos = semana.filter((d) => d.abre);
+  if (abiertos.length === 0) return "Marcá al menos un día que abra. Para no tomar pedidos hoy, usá «Cerrar ahora».";
+  // El horario general (para textos mientras carga la hora) va de la apertura más temprana al cierre más tarde.
+  const apertura = Math.min(...abiertos.map((d) => d.apertura));
+  const cierre = Math.max(...abiertos.map((d) => d.cierre));
 
   const demora = Number(soloNumeros(f.demoraMinima));
   if (f.demoraMinima.trim() === "" || demora > 180) return "La demora mínima va de 0 a 180 minutos.";
@@ -63,6 +94,7 @@ function leerFormulario(f: Formulario, actual: ConfigLocal): ConfigLocal | strin
     ...actual,
     apertura,
     cierre,
+    semana,
     demoraMinima: demora,
     costoEnvio: envio,
     aliasTransferencia: alias || null,
@@ -126,7 +158,20 @@ export function AdminLocal() {
   }
 
   const cerrado = config.estado === "cerrado";
-  const cambiar = (campo: keyof Formulario, valor: string) => setFormulario({ ...formulario, [campo]: valor });
+  const cambiar = (campo: Exclude<keyof Formulario, "semana">, valor: string) => setFormulario({ ...formulario, [campo]: valor });
+  const cambiarDia = (dia: number, cambios: Partial<DiaFormulario>) =>
+    setFormulario({ ...formulario, semana: formulario.semana.map((d, i) => (i === dia ? { ...d, ...cambios } : d)) });
+
+  /** Copia las horas del primer día abierto (de lunes a domingo) a todos los días que abren. */
+  function copiarATodos() {
+    if (!formulario) return;
+    const modelo = SEMANA_DESDE_LUNES.map((dia) => formulario.semana[dia]).find((d) => d.abre);
+    if (!modelo) return;
+    setFormulario({
+      ...formulario,
+      semana: formulario.semana.map((d) => (d.abre ? { ...d, apertura: modelo.apertura, cierre: modelo.cierre } : d)),
+    });
+  }
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -192,13 +237,61 @@ export function AdminLocal() {
         <h2 className="flex items-center gap-2 font-titulos text-lg font-bold">
           <Store size={20} className="text-ki" /> Datos del local
         </h2>
+        {/* ----- Horario por día ----- */}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 flex w-full flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-semibold">
+              <CalendarDays size={18} className="text-ki" aria-hidden /> Días y horario
+            </span>
+            <button type="button" onClick={copiarATodos} className="boton boton-fantasma boton-chico">
+              <Copy size={16} aria-hidden /> Mismo horario para todos
+            </button>
+          </legend>
+          <p className="text-sm text-texto-suave">Destildá los días que no abre. Para cerrar pasada la medianoche, poné la hora tal cual (ej.: de 20:00 a 01:00), hasta las 06:00.</p>
+          <ul className="flex flex-col divide-y divide-tinta/10 rounded-xl border border-tinta/10">
+            {SEMANA_DESDE_LUNES.map((dia) => {
+              const d = formulario.semana[dia];
+              const nombre = NOMBRES_DIAS[dia];
+              return (
+                <li key={dia} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+                  <label className="flex min-w-32 flex-1 cursor-pointer items-center gap-2 font-semibold capitalize">
+                    <input
+                      type="checkbox"
+                      checked={d.abre}
+                      onChange={(e) => cambiarDia(dia, { abre: e.target.checked })}
+                      className="size-5 accent-ki"
+                    />
+                    {nombre}
+                  </label>
+                  {d.abre ? (
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="time"
+                        value={d.apertura}
+                        onChange={(e) => cambiarDia(dia, { apertura: e.target.value })}
+                        aria-label={`${nombre}: abre a las`}
+                        className={`${claseCampo} w-32`}
+                      />
+                      <span className="text-texto-suave">a</span>
+                      <input
+                        type="time"
+                        value={d.cierre}
+                        onChange={(e) => cambiarDia(dia, { cierre: e.target.value })}
+                        aria-label={`${nombre}: cierra a las`}
+                        className={`${claseCampo} w-32`}
+                      />
+                      {cierraAlDiaSiguiente(d) && <span className="text-xs text-texto-suave">(día siguiente)</span>}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-texto-suave">Cerrado</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
+
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Abre a las">
-            <input type="time" value={formulario.apertura} onChange={(e) => cambiar("apertura", e.target.value)} className={claseCampo} />
-          </Campo>
-          <Campo etiqueta="Cierra a las" ayuda="00:00 = medianoche">
-            <input type="time" value={formulario.cierre} onChange={(e) => cambiar("cierre", e.target.value)} className={claseCampo} />
-          </Campo>
           <Campo etiqueta="Demora de un pedido (minutos): se le muestra al cliente y es lo mínimo para programar">
             <input inputMode="numeric" value={formulario.demoraMinima} onChange={(e) => cambiar("demoraMinima", e.target.value)} className={claseCampo} />
           </Campo>

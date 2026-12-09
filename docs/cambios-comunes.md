@@ -20,7 +20,7 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 
 `/admin` → **🏪 Local** → cambiá los datos → **Guardar cambios**.
 
-- **Horario**: "Cierra a las 00:00" = medianoche.
+- **Días y horario**: cada día tiene su casilla (destildada = ese día no abre) y su horario. **Mismo horario para todos** copia el del primer día abierto. Para cerrar pasada la medianoche se pone la hora tal cual (de 20:00 a 01:00, hasta las 06:00): aparece "(día siguiente)". Por dentro se guarda como 1500 minutos (25:00 del día que abre), y a las 00:30 del día siguiente sigue el turno del día anterior (`turnoVigente` en `lib/horarios.ts`).
 - **Costo de envío**: `0` = gratis.
 - **Demora** (minutos): el menú muestra "Demora aprox. 30 min" y el checkout "Llega en unos 30 min". También es lo mínimo para programar un pedido. Si una noche viene cargada, subila y cambia todo junto.
 - **Alias**: si lo dejás vacío, la tienda dice "te pasamos el alias por WhatsApp".

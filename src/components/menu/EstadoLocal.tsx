@@ -1,18 +1,18 @@
 "use client";
 
 import { Clock, Lock, Timer } from "lucide-react";
-import { useMinutosAhora } from "@/components/checkout/useMinutosAhora";
+import { useMomentoAhora } from "@/components/checkout/useMomentoAhora";
 import type { ConfigLocal } from "@/lib/configuracion";
-import { estadoDelLocal, horaCorta } from "@/lib/horarios";
+import { estadoDelLocal, horaCorta, horariosProgramables } from "@/lib/horarios";
 
 // Datos del hero que dependen de la hora: "Abierto hasta las 00 hs" o "Cerrado · abrimos a las 20 hs",
-// y la demora aproximada. La hora la sabe solo el navegador: mientras carga se muestra el horario fijo
+// y la demora aproximada. La hora la sabe solo el navegador: mientras carga se muestra el horario general
 // (el mismo texto que arma el servidor), así no hay saltos raros ni errores de "hydration".
 
-type Props = Pick<ConfigLocal, "apertura" | "cierre" | "demoraMinima" | "estado">;
+type Props = Pick<ConfigLocal, "apertura" | "cierre" | "demoraMinima" | "estado" | "semana">;
 
 export function EstadoLocal(config: Props) {
-  const minutosAhora = useMinutosAhora();
+  const ahora = useMomentoAhora();
 
   if (config.estado === "cerrado")
     return (
@@ -28,7 +28,7 @@ export function EstadoLocal(config: Props) {
     </span>
   );
 
-  if (minutosAhora === null) {
+  if (ahora === null) {
     return (
       <>
         <span>
@@ -39,7 +39,7 @@ export function EstadoLocal(config: Props) {
     );
   }
 
-  const { abierto, texto } = estadoDelLocal(minutosAhora, config);
+  const { abierto, texto } = estadoDelLocal(ahora, config);
   return (
     <>
       <span>
@@ -51,8 +51,8 @@ export function EstadoLocal(config: Props) {
         {texto}
       </span>
       {demora}
-      {/* Cerrado por horario: igual se puede armar el pedido y programarlo. */}
-      {!abierto && <p className="w-full text-texto-suave">Podés armar tu pedido ahora y programarlo para cuando abramos.</p>}
+      {/* Cerrado por horario pero abre más tarde hoy: igual se puede armar el pedido y programarlo. */}
+      {!abierto && horariosProgramables(ahora, config).length > 0 && <p className="w-full text-texto-suave">Podés armar tu pedido ahora y programarlo para cuando abramos.</p>}
     </>
   );
 }

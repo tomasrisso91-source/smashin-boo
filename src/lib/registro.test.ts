@@ -49,3 +49,10 @@ test("los cambios en lo que trae un combo se ven como \"Combo\"", () => {
   assert.equal(NOMBRE_TABLA.combo_items, "Combo");
   assert.equal(NOMBRE_TABLA.categorias, "Categoría");
 });
+
+test("el horario por día se muestra resumido, no como [object Object]", () => {
+  const dia = (abre: boolean) => ({ abre, apertura: 1200, cierre: 1440 });
+  const semana = [dia(true), dia(false), dia(true), dia(true), dia(true), dia(true), dia(true)];
+  assert.equal(textoValor("horario_semanal", semana), "Lunes: cerrado · Martes a domingo: 20 a 00 hs");
+  assert.equal(textoValor("horario_semanal", null), "(vacío)");
+});

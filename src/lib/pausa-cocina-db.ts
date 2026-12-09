@@ -1,7 +1,7 @@
 // Lectura de la pausa automática (cocina sin señal). Solo servidor.
 import "server-only";
 import { leerConfiguracion } from "@/lib/configuracion-db";
-import { estaAbierto, minutosDelDiaEnElLocal } from "@/lib/horarios";
+import { estaAbierto, momentoEnElLocal } from "@/lib/horarios";
 import { tiendaPausada } from "@/lib/pausa-cocina";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 
@@ -20,6 +20,6 @@ export async function leerPausaCocina(): Promise<boolean> {
   ]);
   if (latido.error) return false;
   const ahora = new Date();
-  const abierto = estaAbierto(minutosDelDiaEnElLocal(ahora), config);
+  const abierto = estaAbierto(momentoEnElLocal(ahora), config);
   return tiendaPausada((latido.data as { ultimo: string } | null)?.ultimo ?? null, ahora, abierto);
 }

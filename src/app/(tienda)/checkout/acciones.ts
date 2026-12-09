@@ -20,7 +20,7 @@ import {
 import { ipDeLaConexion } from "@/lib/conexion";
 import { leerConfiguracion } from "@/lib/configuracion-db";
 import { formatearPrecio } from "@/lib/formato";
-import { estaAbierto, horariosProgramables, minutosDelDiaEnElLocal } from "@/lib/horarios";
+import { estaAbierto, horariosProgramables, momentoEnElLocal } from "@/lib/horarios";
 import { MENSAJE_PAUSA } from "@/lib/pausa-cocina";
 import { leerPausaCocina } from "@/lib/pausa-cocina-db";
 import { maximoCanje, normalizarTelefono, type ConfigPuntos } from "@/lib/puntos";
@@ -181,6 +181,27 @@ const MENSAJE_FRENO = {
   conexion: "Se mandaron muchos pedidos desde esta conexión. Esperá unos minutos o escribinos por WhatsApp.",
 } as const;
 
+/** Forma de una clave de envío (UUID que arma el navegador con crypto.randomUUID). */
+const FORMA_CLAVE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Si este mismo intento ya se guardó (el cliente reintentó porque no le llegó la respuesta),
+ * devuelve ese pedido. null si no hay, o si todavía no se corrió 0027 (la columna no existe).
+ */
+async function pedidoYaGuardado(
+  supabase: ReturnType<typeof supabaseAdmin>,
+  clave: string | null,
+): Promise<{ id: number; codigo_seguimiento: string | null; descuento_puntos: number | null } | null> {
+  if (!clave) return null;
+  const { data, error } = await supabase
+    .from("pedidos")
+    .select("id, codigo_seguimiento, descuento_puntos")
+    .eq("clave_envio", clave)
+    .maybeSingle();
+  if (error) return null;
+  return data;
+}
+
 /**
  * Guarda el pedido. `totalVisto` es el total que el cliente vio en el botón:
  * si los precios, el envío o sus puntos cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
@@ -191,10 +212,13 @@ export async function crearPedido(
   itemsEntrada: unknown,
   totalVisto?: unknown,
   usarPuntos?: unknown,
+  claveEnvio?: unknown,
 ): Promise<ResultadoPedido> {
   const datos = normalizarDatos(datosEntrada);
   const items = normalizarItems(itemsEntrada);
   const supabase = supabaseAdmin();
+  // Clave única de este intento (la arma el navegador): evita guardar dos veces el mismo pedido.
+  const clave = typeof claveEnvio === "string" && FORMA_CLAVE.test(claveEnvio) ? claveEnvio.toLowerCase() : null;
 
   // 1) Precios REALES desde la base de datos (nunca los del navegador).
   const ids = [...new Set(items.map((i) => i.productoId))];
@@ -232,6 +256,13 @@ export async function crearPedido(
   }
   const { carrito, subtotal } = precios;
 
+  // Reintento de un pedido que ya entró: se responde con ese mismo pedido (no se guarda otro).
+  // Va antes de las demás revisiones: por ejemplo, los puntos ya se descontaron y el total "cambiaría".
+  const yaGuardado = await pedidoYaGuardado(supabase, clave);
+  if (yaGuardado) {
+    return await respuestaPedidoGuardado(datos, carrito, yaGuardado.id, yaGuardado.codigo_seguimiento, yaGuardado.descuento_puntos ?? 0);
+  }
+
   // 2) Validación con la hora del servidor (hora argentina).
   // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
   // Teléfono normalizado: con él suma puntos este pedido (y usa los que tenga, si eligió usarlos).
@@ -245,8 +276,8 @@ export async function crearPedido(
   if (pausada) {
     return { ok: false, errores: {}, mensaje: MENSAJE_PAUSA };
   }
-  const minutosAhora = minutosDelDiaEnElLocal(new Date());
-  const abierto = estaAbierto(minutosAhora, config);
+  const ahora = momentoEnElLocal(new Date());
+  const abierto = estaAbierto(ahora, config);
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
   const total = subtotal + envio - descuento;
 
@@ -254,7 +285,7 @@ export async function crearPedido(
     carrito,
     total,
     abierto,
-    horariosDisponibles: horariosProgramables(minutosAhora, config),
+    horariosDisponibles: horariosProgramables(ahora, config),
   });
   if (Object.keys(errores).length > 0) {
     return { ok: false, errores, mensaje: "Revisá los datos marcados: cada uno dice qué falta." };
@@ -303,6 +334,7 @@ export async function crearPedido(
       total,
       telefono_puntos: telefonoPuntos,
       descuento_puntos: descuento,
+      clave_envio: clave,
     },
     p_items: carrito.map((linea) => ({
       producto_id: linea.productoId,
@@ -330,7 +362,21 @@ export async function crearPedido(
     return { ok: false, errores: {}, mensaje: MENSAJE_FALLA };
   }
 
+  // Si la base dice "repetido", otro intento con la misma clave ganó la carrera: es el mismo pedido.
   const { id: numero, codigo_seguimiento: codigo } = pedido as { id: number; codigo_seguimiento: string | null };
+  return respuestaPedidoGuardado(datos, carrito, numero, codigo, descuento, config);
+}
+
+/** Respuesta de "pedido guardado": número, mensaje para WhatsApp y link de seguimiento. */
+async function respuestaPedidoGuardado(
+  datos: DatosPedido,
+  carrito: Parameters<typeof armarMensajeWhatsApp>[1],
+  numero: number,
+  codigo: string | null,
+  descuento: number,
+  configLeida?: Awaited<ReturnType<typeof leerConfiguracion>>,
+): Promise<ResultadoPedido> {
+  const config = configLeida ?? (await leerConfiguracion());
   const origen = await origenDelSitio();
   const link = codigo && origen ? linkSeguimiento(origen, codigo) : null;
   return {

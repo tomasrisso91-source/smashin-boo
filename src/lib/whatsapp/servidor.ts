@@ -12,7 +12,7 @@
 import "server-only";
 import { cocinaDesconectada, pedidosDemorados } from "@/lib/alertas";
 import { leerConfiguracion } from "@/lib/configuracion-db";
-import { estadoDelLocal, minutosDelDiaEnElLocal } from "@/lib/horarios";
+import { estadoDelLocal, momentoEnElLocal } from "@/lib/horarios";
 import type { EstadoPedido } from "@/lib/pedidos-cocina";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 import {
@@ -205,7 +205,7 @@ export async function procesarEntrante(m: MensajeEntrante, origen: string): Prom
   // 5) Cualquier otro mensaje: saludo con el link (no a cada rato: una persona del local también responde).
   if (ajustes.respuesta_auto && tocaSaludo(chat?.ultima_respuesta_auto, ahora)) {
     const config = await leerConfiguracion();
-    await mandar(db, { telefono: m.de, tipo: "saludo", texto: textoSaludo(origen, config, minutosDelDiaEnElLocal(ahora)) });
+    await mandar(db, { telefono: m.de, tipo: "saludo", texto: textoSaludo(origen, config, momentoEnElLocal(ahora)) });
     await db.from("whatsapp_chats").update({ ultima_respuesta_auto: ahora.toISOString() }).eq("telefono", m.de);
   }
 }
@@ -314,7 +314,7 @@ async function alertasAlDueno(db: Db, telefonoAlertas: string, ahora: Date): Pro
   };
 
   // La cocina se desconectó (o nadie abrió /cocina) con el local abierto.
-  const abierto = estadoDelLocal(minutosDelDiaEnElLocal(ahora), config).abierto;
+  const abierto = estadoDelLocal(momentoEnElLocal(ahora), config).abierto;
   const cocina = cocinaDesconectada((latido.data as { ultimo: string } | null)?.ultimo ?? null, ahora, abierto);
   if (cocina && !ultimaCocina.data?.length) {
     contar(await mandar(db, { telefono: para, tipo: "alerta:cocina", texto: textoAlerta(cocina.titulo, cocina.detalle) }));
@@ -332,7 +332,7 @@ async function alertasAlDueno(db: Db, telefonoAlertas: string, ahora: Date): Pro
       clienteNombre: p.cliente_nombre,
     })),
     ahora,
-    minutosDelDiaEnElLocal(ahora),
+    momentoEnElLocal(ahora).minutos,
     demoraMin,
   );
   for (const d of demorados.filter((a) => a.nivel === "urgente")) {

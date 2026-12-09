@@ -6,7 +6,7 @@
 
 import { LOCAL } from "@/data/local";
 import type { ConfigLocal } from "@/lib/configuracion";
-import { estadoDelLocal } from "@/lib/horarios";
+import { estadoDelLocal, type MomentoLocal } from "@/lib/horarios";
 import type { EstadoPedido } from "@/lib/pedidos-cocina";
 
 // =========================================================
@@ -165,10 +165,10 @@ export function avisoDeEstado(
 /** Saludo automático para quien escribe sin un pedido: link de la tienda y si está abierto. */
 export function textoSaludo(
   linkTienda: string,
-  config: Pick<ConfigLocal, "apertura" | "cierre" | "demoraMinima" | "estado" | "mensajeCerrado">,
-  minutosAhora: number,
+  config: Pick<ConfigLocal, "apertura" | "cierre" | "demoraMinima" | "estado" | "mensajeCerrado" | "semana">,
+  ahora: MomentoLocal,
 ): string {
-  const estado = estadoDelLocal(minutosAhora, config);
+  const estado = estadoDelLocal(ahora, config);
   const lineas = [`¡Hola! 👋 Gracias por escribirle a *${LOCAL.nombre}*.`, "", `🍔 Hacé tu pedido acá: ${linkTienda}`];
   if (config.estado === "cerrado" && config.mensajeCerrado) {
     lineas.push(`🕗 ${config.mensajeCerrado}`);

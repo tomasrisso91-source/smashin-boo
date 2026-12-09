@@ -38,7 +38,7 @@ import {
 import type { CostoProducto } from "@/lib/costos";
 import { leerNumero } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
-import { estaAbierto, minutosDelDiaEnElLocal } from "@/lib/horarios";
+import { estaAbierto, momentoEnElLocal } from "@/lib/horarios";
 import {
   calcularMetricas,
   calcularResumen,
@@ -113,14 +113,14 @@ export function AdminAlertas({
 
     if (datos.status === "fulfilled") {
       const d = datos.value;
-      const minutos = minutosDelDiaEnElLocal(momento);
-      const abierto = d.config ? estaAbierto(minutos, d.config) : false;
+      const ahoraLocal = momentoEnElLocal(momento);
+      const abierto = d.config ? estaAbierto(ahoraLocal, d.config) : false;
       const cocina = cocinaDesconectada(d.ultimoLatido, momento, abierto);
       const dia = NOMBRE_DIA[diaSemana(jornadaDe(momento))];
       setEnVivo([
         ...(cocina ? [cocina] : []),
         ...(pin ? [pin] : []),
-        ...pedidosDemorados(d.pedidosActivos, momento, minutos, demora.demoraPedidoMin),
+        ...pedidosDemorados(d.pedidosActivos, momento, ahoraLocal.minutos, demora.demoraPedidoMin),
         ...noAlcanzaParaHoy(d.insumos, d.esperado, d.yaUsado, dia),
       ]);
     } else fallas.push(mensajeErrorAlertas(datos.reason));

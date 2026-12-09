@@ -3,8 +3,9 @@
 import { Banknote, Motorbike, CircleCheck, Clock, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition, type ReactNode, type SubmitEvent } from "react";
+import { useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
+import { claveParaEnvio, guardarClave, leerClaveGuardada } from "@/lib/clave-envio";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { usePausaCocina } from "@/components/menu/usePausaCocina";
 import { textoExtras } from "@/lib/carrito";
@@ -23,13 +24,13 @@ import {
 import type { ConfigLocal } from "@/lib/configuracion";
 import { CLAVE_DATOS_CLIENTE, datosParaGuardar, hayDatosGuardados, leerDatosGuardados } from "@/lib/datos-cliente";
 import { formatearPrecio } from "@/lib/formato";
-import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
+import { estaAbierto, estadoDelLocal, formatearHora, horarioDelDia, horariosProgramables } from "@/lib/horarios";
 import { maximoCanje } from "@/lib/puntos";
 import { CajaPuntos } from "./CajaPuntos";
 import { CampoTexto } from "./CampoTexto";
 import { DatosTransferencia } from "./DatosTransferencia";
 import { OpcionTarjeta } from "./OpcionTarjeta";
-import { useMinutosAhora } from "./useMinutosAhora";
+import { useMomentoAhora } from "./useMomentoAhora";
 import { usePuntosCliente } from "./usePuntosCliente";
 
 /** Lo guardado en este celular del último pedido (vacío en el servidor o si no hay nada). */
@@ -58,7 +59,7 @@ function recordarDatos(datos: DatosPedido | null) {
  */
 export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const { lineas, total: subtotal, vaciar } = useCarrito();
-  const minutosAhora = useMinutosAhora();
+  const ahora = useMomentoAhora();
   // Arranca con los datos del último pedido hecho desde este celular (lib/datos-cliente.ts).
   // En el servidor no hay localStorage, pero el formulario recién se muestra en el navegador
   // (antes dice "Cargando tu pedido…"), así que no hay diferencia entre los dos.
@@ -83,6 +84,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const [usarPuntos, setUsarPuntos] = useState(true);
   // useTransition: mientras el servidor guarda el pedido, "enviando" es true.
   const [enviando, iniciarEnvio] = useTransition();
+  // Freno inmediato contra el doble toque: "enviando" recién cambia cuando React vuelve a dibujar,
+  // y un segundo toque muy rápido podía pasar antes. La ref cambia en el acto.
+  const enviandoAhora = useRef(false);
   /** true si la cocina no da señales: no se puede confirmar (el servidor también lo frena). */
   const pausada = usePausaCocina();
 
@@ -110,7 +114,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 
   // Mientras el navegador carga el carrito guardado (y la hora), se muestra esto:
   // si no, por un instante diría "Tu pedido está vacío" y asustaría.
-  if (minutosAhora === null) {
+  if (ahora === null) {
     return <p className="text-texto-suave">Cargando tu pedido…</p>;
   }
 
@@ -126,8 +130,8 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   }
 
   // ----- Valores calculados -----
-  const abierto = estaAbierto(minutosAhora, config);
-  const horariosDisponibles = horariosProgramables(minutosAhora, config);
+  const abierto = estaAbierto(ahora, config);
+  const horariosDisponibles = horariosProgramables(ahora, config);
   const cerradoAMano = config.estado === "cerrado";
   // Si el local está cerrado, el pedido solo puede ser programado.
   const cuando = abierto ? datos.cuando : "programado";
@@ -156,7 +160,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (enviando) return; // evita pedidos duplicados por doble toque
+    if (enviando || enviandoAhora.current) return; // evita pedidos duplicados por doble toque
     setErrorGeneral(null);
 
     // 1) Revisión rápida en el navegador (para no esperar al servidor)
@@ -174,10 +178,19 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
       comentario: l.comentario,
       extraIds: l.extras.map((e) => e.id),
     }));
+    // Misma clave si es un reintento del mismo pedido (lib/clave-envio.ts): el servidor no lo duplica.
+    const intento = claveParaEnvio(
+      leerClaveGuardada(),
+      JSON.stringify({ datosFinales, items, usarPuntos: descuento > 0 }),
+      () => crypto.randomUUID(),
+    );
+    guardarClave(intento);
+    enviandoAhora.current = true;
     iniciarEnvio(async () => {
       try {
-        const resultado = await crearPedido(datosFinales, items, total, descuento > 0);
+        const resultado = await crearPedido(datosFinales, items, total, descuento > 0, intento.clave);
         if (resultado.ok) {
+          guardarClave(null); // ya entró: el próximo pedido lleva clave nueva
           setPedidoCreado({
             numero: resultado.numero,
             mensaje: resultado.mensajeWhatsApp,
@@ -194,7 +207,11 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           if (Object.keys(resultado.errores).length > 0) mostrarErrores(resultado.errores);
         }
       } catch {
-        setErrorGeneral("No pudimos conectarnos. Revisá tu internet y probá de nuevo.");
+        // Puede que el pedido haya entrado y solo se perdió la respuesta: al reintentar
+        // se manda la misma clave, así que no se duplica.
+        setErrorGeneral("No pudimos confirmar tu pedido. Revisá tu internet y tocá de nuevo: no se va a duplicar.");
+      } finally {
+        enviandoAhora.current = false;
       }
     });
   }
@@ -350,8 +367,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         ) : (
           !abierto && (
             <p className="rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
-              En este momento el local está cerrado (abrimos de {formatearHora(config.apertura)} a{" "}
-              {formatearHora(config.cierre)}). Podés programar tu pedido para más tarde.
+              {horariosDisponibles.length > 0
+                ? `En este momento el local está cerrado (hoy abrimos de ${formatearHora(horarioDelDia(config, ahora.dia).apertura)} a ${formatearHora(horarioDelDia(config, ahora.dia).cierre)}). Podés programar tu pedido para más tarde.`
+                : `${estadoDelLocal(ahora, config).texto}. Hoy ya no se pueden programar pedidos.`}
             </p>
           )
         )}
@@ -380,7 +398,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 
         {cuando === "programado" &&
           (horariosDisponibles.length === 0 ? (
-            <p className="text-rosa">Por hoy ya no tomamos más pedidos. ¡Te esperamos mañana!</p>
+            <p className="text-rosa">Por hoy ya no se pueden programar pedidos.</p>
           ) : (
             <div className="flex flex-col gap-1">
               <label htmlFor="campo-horario" className="font-semibold">

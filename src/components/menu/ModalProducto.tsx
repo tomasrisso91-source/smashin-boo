@@ -270,8 +270,8 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
 
         {opciones.bebidas.length > 0 && (
           <Grupo titulo="¿Con bebida?" nota="Opcional">
-            {/* Se desliza de costado si hay más de 4 */}
-            <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+            {/* Grilla de 3 columnas: se ven todas sin deslizar de costado (en el celular eso no se descubre). */}
+            <div className="grid grid-cols-3 gap-2">
               {opciones.bebidas.map((p) => {
                 const marcada = bebida === p.id;
                 return (
@@ -280,12 +280,13 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
                     type="button"
                     onClick={() => setBebida((actual) => (actual === p.id ? null : p.id))}
                     aria-pressed={marcada}
-                    className={`flex w-[calc(25%_-_6px)] min-w-[76px] shrink-0 snap-start flex-col items-center gap-1 rounded-2xl border-2 p-1.5 pb-2 text-center text-sm leading-tight font-bold transition active:scale-95 ${
+                    className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-1.5 pb-2 text-center text-sm leading-tight font-bold transition active:scale-95 ${
                       marcada ? "border-ki bg-ki/10 shadow-brillo-ki" : "border-tinta/10 bg-hundido/20 hover:border-ki/40"
                     }`}
                   >
                     <span className="relative block aspect-square w-full overflow-hidden rounded-xl">
-                      <Image src={p.imagen} alt="" fill sizes="90px" className="object-cover" />
+                      {/* contain: la botella entera (las fotos de bebidas son sin fondo y verticales). */}
+                      <Image src={p.imagen} alt="" fill sizes="120px" className="object-contain p-1" />
                     </span>
                     {p.nombre}
                     <span className="font-titulos text-[0.7rem] text-rosa">+{formatearPrecio(p.precio)}</span>

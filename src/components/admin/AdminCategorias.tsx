@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
-import { ChevronDown, Lock, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Lock, Plus, Save, Trash2 } from "lucide-react";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { ESTACIONES, esDelSistema, idNuevoCategoria, type Estacion } from "@/lib/categorias";
-import { soloNumeros } from "@/lib/checkout";
+import { moverUnLugar } from "@/lib/orden";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { Aviso, claseCampo } from "./campos";
+import { guardarOrden } from "./guardar-orden";
 
-// Categorías del menú (solo el admin): renombrar, ordenar, elegir la estación de cocina,
+// Categorías del menú (solo el admin): renombrar, ordenar con flechas, elegir la estación de cocina,
 // crear nuevas y borrar las que no tienen productos.
 // Los permisos están en la base (0023_categorias_admin.sql): sin ese SQL, la base no deja guardar.
 
@@ -20,7 +21,7 @@ interface FilaCategoria {
 }
 
 /** Lo que se está editando de cada categoría (como texto, tal cual lo escribe el admin). */
-type Borradores = Record<string, { nombre: string; orden: string; estacion: Estacion }>;
+type Borradores = Record<string, { nombre: string; estacion: Estacion }>;
 
 const FALTA_SQL = "Para cambiar categorías falta correr supabase/migrations/0023_categorias_admin.sql en el SQL Editor de Supabase.";
 
@@ -44,7 +45,7 @@ export function AdminCategorias({ productosPorCategoria, alCambiar }: Props) {
     if (error) return setAviso({ tipo: "error", texto: "No se pudieron cargar las categorías." });
     const filas = data as FilaCategoria[];
     setCategorias(filas);
-    setBorradores(Object.fromEntries(filas.map((c) => [c.id, { nombre: c.nombre, orden: String(c.orden), estacion: c.estacion }])));
+    setBorradores(Object.fromEntries(filas.map((c) => [c.id, { nombre: c.nombre, estacion: c.estacion }])));
   }, []);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export function AdminCategorias({ productosPorCategoria, alCambiar }: Props) {
 
   function cambio(categoria: FilaCategoria): boolean {
     const b = borradores[categoria.id];
-    return Boolean(b) && (b.nombre.trim() !== categoria.nombre || Number(b.orden) !== categoria.orden || b.estacion !== categoria.estacion);
+    return Boolean(b) && (b.nombre.trim() !== categoria.nombre || b.estacion !== categoria.estacion);
   }
 
   async function guardar(categoria: FilaCategoria) {
@@ -73,13 +74,24 @@ export function AdminCategorias({ productosPorCategoria, alCambiar }: Props) {
     // .select(): si la base no deja (falta el SQL), no da error, pero no devuelve ninguna fila.
     const { data, error } = await supabaseNavegador()
       .from("categorias")
-      .update({ nombre: b.nombre.trim(), orden: Number(soloNumeros(b.orden) || "0"), estacion: b.estacion })
+      .update({ nombre: b.nombre.trim(), estacion: b.estacion })
       .eq("id", categoria.id)
       .select("id");
     setGuardando(null);
     if (error) return setAviso({ tipo: "error", texto: "No se pudo guardar. Revisá los datos." });
     if (!data?.length) return setAviso({ tipo: "error", texto: FALTA_SQL });
     listo(`"${b.nombre.trim()}" guardada. Ya se ve en la tienda.`);
+  }
+
+  /** Sube o baja una categoría un lugar en el menú (se guarda en el acto). */
+  async function mover(categoria: FilaCategoria, direccion: -1 | 1) {
+    const cambios = moverUnLugar(categorias, categoria.id, direccion);
+    if (cambios.length === 0) return;
+    setGuardando(categoria.id);
+    const ok = await guardarOrden("categorias", cambios);
+    setGuardando(null);
+    if (!ok) return setAviso({ tipo: "error", texto: FALTA_SQL });
+    listo(`"${categoria.nombre}" ${direccion === -1 ? "subió" : "bajó"} un lugar en el menú.`);
   }
 
   async function crear(evento: SubmitEvent<HTMLFormElement>) {
@@ -117,7 +129,7 @@ export function AdminCategorias({ productosPorCategoria, alCambiar }: Props) {
       >
         <span>
           <span className="font-titulos font-bold">Categorías del menú</span>
-          <span className="block text-sm text-texto-suave">Renombrar, ordenar, crear nuevas (ej.: Postres)</span>
+          <span className="block text-sm text-texto-suave">Cambiar el orden en el menú, renombrar, crear nuevas (ej.: Postres)</span>
         </span>
         <ChevronDown size={20} className={`shrink-0 transition ${abierto ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -127,13 +139,36 @@ export function AdminCategorias({ productosPorCategoria, alCambiar }: Props) {
           {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
           <ul className="flex flex-col gap-2">
-            {categorias.map((categoria) => {
+            {categorias.map((categoria, indice) => {
               const b = borradores[categoria.id];
               if (!b) return null;
               const cantidad = productosPorCategoria[categoria.id] ?? 0;
               const sistema = esDelSistema(categoria.id);
               return (
                 <li key={categoria.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-ki/15 p-3">
+                  {/* Flechas: el orden en que aparece en el menú de la tienda (de arriba hacia abajo). */}
+                  <div className="flex flex-col gap-1 self-center">
+                    <button
+                      type="button"
+                      onClick={() => void mover(categoria, -1)}
+                      disabled={indice === 0 || guardando !== null}
+                      className="boton boton-borde boton-icono boton-chico"
+                      aria-label={`Subir ${categoria.nombre}`}
+                      title="Subir en el menú"
+                    >
+                      <ArrowUp size={16} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void mover(categoria, 1)}
+                      disabled={indice === categorias.length - 1 || guardando !== null}
+                      className="boton boton-borde boton-icono boton-chico"
+                      aria-label={`Bajar ${categoria.nombre}`}
+                      title="Bajar en el menú"
+                    >
+                      <ArrowDown size={16} aria-hidden />
+                    </button>
+                  </div>
                   <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm">
                     <span className="flex items-center gap-1.5 text-texto-suave">
                       Nombre
@@ -147,15 +182,6 @@ export function AdminCategorias({ productosPorCategoria, alCambiar }: Props) {
                       value={b.nombre}
                       maxLength={30}
                       onChange={(e) => setBorradores({ ...borradores, [categoria.id]: { ...b, nombre: e.target.value } })}
-                      className={claseCampo}
-                    />
-                  </label>
-                  <label className="flex w-20 flex-col gap-1 text-sm">
-                    <span className="text-texto-suave">Orden</span>
-                    <input
-                      inputMode="numeric"
-                      value={b.orden}
-                      onChange={(e) => setBorradores({ ...borradores, [categoria.id]: { ...b, orden: e.target.value } })}
                       className={claseCampo}
                     />
                   </label>

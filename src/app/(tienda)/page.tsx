@@ -6,7 +6,7 @@ import { TiendaMenu } from "@/components/menu/TiendaMenu";
 import { telefonoParaMostrar } from "@/lib/checkout";
 import { obtenerConfiguracion } from "@/lib/configuracion-db";
 import { obtenerEtiquetas } from "@/lib/etiquetas-db";
-import { horaCorta } from "@/lib/horarios";
+import { resumenHorario } from "@/lib/horarios";
 import { obtenerMenu } from "@/lib/menu-db";
 
 // Página principal (mismo diseño y animaciones que el sitio original, en legacy/).
@@ -40,6 +40,7 @@ export default async function PaginaMenu() {
               cierre={config.cierre}
               demoraMinima={config.demoraMinima}
               estado={config.estado}
+              semana={config.semana}
             />
           </div>
         </section>
@@ -66,7 +67,12 @@ export default async function PaginaMenu() {
             </p>
             <p className="flex items-start gap-2 text-texto-suave">
               <Clock size={16} className="mt-0.5 shrink-0 text-ki" />
-              Todos los días de {horaCorta(config.apertura)} a {horaCorta(config.cierre)} hs
+              {/* Una línea por grupo de días con el mismo horario (lo carga el dueño en /admin → Local). */}
+              <span className="flex flex-col">
+                {resumenHorario(config).map((linea) => (
+                  <span key={linea}>{linea}</span>
+                ))}
+              </span>
             </p>
           </div>
 

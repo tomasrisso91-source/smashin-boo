@@ -4,7 +4,8 @@
 //   → "Producto «Gohan»" · "Precio: $ 12.000 → $ 13.000"
 
 import { formatearPrecio } from "@/lib/formato";
-import { formatearHora } from "@/lib/horarios";
+import { leerSemana } from "@/lib/configuracion";
+import { formatearHora, resumenHorario } from "@/lib/horarios";
 
 export type AccionRegistro = "crear" | "cambiar" | "borrar";
 
@@ -68,6 +69,7 @@ const NOMBRE_CAMPO: Record<string, string> = {
   categoria: "Categoría",
   dia: "Día del mes",
   apertura: "Abre",
+  horario_semanal: "Días y horario",
   cierre: "Cierra",
   costo_envio: "Envío",
   alias_transferencia: "Alias",
@@ -121,6 +123,10 @@ export function textoValor(campo: string, valor: unknown): string {
     return String(valor);
   }
   if (campo === "estado" && typeof valor === "string") return NOMBRE_ESTADO[valor] ?? valor;
+  if (campo === "horario_semanal") {
+    const semana = leerSemana(valor);
+    return semana ? resumenHorario({ apertura: 0, cierre: 24 * 60, semana }).join(" · ") : "(igual todos los días)";
+  }
   if (Array.isArray(valor)) return valor.length === 0 ? "(ninguna)" : valor.map(String).join(", ");
   if (typeof valor === "object") return JSON.stringify(valor).slice(0, 60);
   return String(valor);

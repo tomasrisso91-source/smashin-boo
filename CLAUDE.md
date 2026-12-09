@@ -76,7 +76,7 @@ legacy/           sitio original HTML/CSS/JS — SOLO referencia de diseño, no 
 ## Trampas conocidas
 
 - `estilos-marca.css` **no está en una capa** de CSS, así que le gana a cualquier clase de Tailwind sobre la misma propiedad. Por eso se quitó el reset `* { margin:0; padding:0 }` del original (anulaba todos los espaciados de Tailwind). No volver a agregar selectores globales ahí.
-- Para valores que dependen del navegador (hora actual, carrito guardado) usar `useSyncExternalStore` con un valor fijo para el servidor (ver `useMinutosAhora.ts`, `useCarrito.ts`). Así se evitan errores de "hydration".
+- Para valores que dependen del navegador (hora actual, carrito guardado) usar `useSyncExternalStore` con un valor fijo para el servidor (ver `useMomentoAhora.ts`, `useCarrito.ts`). Así se evitan errores de "hydration".
 - Los precios del carrito son solo para mostrar: `crearPedido` (app/(tienda)/checkout/acciones.ts) **recalcula el total con los precios de Supabase**. Toda Server Action debe tratar la entrada como no confiable.
 - La llave secreta se usa solo vía `supabaseAdmin()` (archivo con `import "server-only"`). Nunca en componentes `"use client"`.
 - Para probar código de servidor fuera de Next: archivo `.mts` temporal en la raíz + `npx -y tsx --env-file=.env --conditions=react-server --tsconfig tsconfig.json <archivo>`; borrar los datos de prueba al terminar.

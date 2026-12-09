@@ -93,11 +93,11 @@ test("textos de confirmación y saludo", () => {
   assert.match(textoConfirmacion(12, "Ana Pérez", "delivery"), /Gracias, Ana!.*\*#12\*/);
   assert.match(textoConfirmacion(12, "Ana", "delivery"), /en camino/);
   assert.match(textoConfirmacion(12, "Ana", "take-away"), /listo para retirar/);
-  const abierto = textoSaludo("https://x.com", CONFIG_POR_DEFECTO, 21 * 60);
+  const abierto = textoSaludo("https://x.com", CONFIG_POR_DEFECTO, { dia: 5, minutos: 21 * 60 });
   assert.match(abierto, /https:\/\/x\.com/);
   assert.match(abierto, /Abierto hasta las 00 hs/);
-  assert.match(textoSaludo("https://x.com", CONFIG_POR_DEFECTO, 15 * 60), /Cerrado · abrimos a las 20 hs/);
-  const cerrado = textoSaludo("https://x.com", { ...CONFIG_POR_DEFECTO, estado: "cerrado", mensajeCerrado: "Hoy descansamos" }, 21 * 60);
+  assert.match(textoSaludo("https://x.com", CONFIG_POR_DEFECTO, { dia: 5, minutos: 15 * 60 }), /Cerrado · abrimos a las 20 hs/);
+  const cerrado = textoSaludo("https://x.com", { ...CONFIG_POR_DEFECTO, estado: "cerrado", mensajeCerrado: "Hoy descansamos" }, { dia: 5, minutos: 21 * 60 });
   assert.match(cerrado, /Hoy descansamos/);
 });
 

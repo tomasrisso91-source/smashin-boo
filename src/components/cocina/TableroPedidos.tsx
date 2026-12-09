@@ -461,17 +461,20 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     if (cambios.estado !== undefined) fila.estado = cambios.estado;
     if (cambios.pagado !== undefined) fila.pagado = cambios.pagado;
     if (cambios.repartidorId !== undefined) fila.repartidor_id = cambios.repartidorId;
-    const { data, error } = await supabaseNavegador()
-      .from("pedidos")
-      .update(fila)
-      .eq("id", pedido.id)
-      .select("id");
-    // Si RLS no deja cambiar el pedido, no hay error pero tampoco vuelve ninguna fila.
+    let consulta = supabaseNavegador().from("pedidos").update(fila).eq("id", pedido.id);
+    // Un cambio de estado solo se guarda si el pedido sigue como lo ve esta pantalla. Si mientras
+    // tanto el repartidor lo marcó "Entregado" (u otra tablet lo movió), no se pisa ese cambio:
+    // volverlo atrás le borraría los puntos al cliente y lo sacaría de la rendición del repartidor.
+    if (cambios.estado !== undefined) consulta = consulta.eq("estado", pedido.estado);
+    const { data, error } = await consulta.select("id");
+    // Si RLS no deja cambiar el pedido (o cambió de estado), no hay error pero tampoco vuelve ninguna fila.
     const guardado = !error && data !== null && data.length > 0;
     setErrorCambio(
       guardado
         ? null
-        : `No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`,
+        : error || cambios.estado === undefined
+          ? `No se pudo guardar el cambio del pedido #${pedido.id}: volvió a como estaba. Revisá la conexión y probá de nuevo.`
+          : `El pedido #${pedido.id} cambió mientras tanto (quizás el repartidor lo actualizó). Ya se muestra como está ahora: revisalo y probá de nuevo si hace falta.`,
     );
     if (guardado && cambios.repartidorId) {
       // Notificación al celular del repartidor. No se espera: si tarda o falla, la cocina sigue.

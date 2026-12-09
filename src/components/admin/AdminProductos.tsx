@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
-import { CircleCheck, CircleSlash, PackageX, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleCheck, CircleSlash, PackageX, Pencil, Plus } from "lucide-react";
 import { formatearPrecio } from "@/lib/formato";
+import { moverUnLugar } from "@/lib/orden";
 import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { AdminCategorias } from "./AdminCategorias";
 import { Aviso } from "./campos";
 import { EditorProducto, type ProductoAdmin } from "./EditorProducto";
+import { guardarOrden } from "./guardar-orden";
 
-// Lista de productos por categoría: marcar agotado con un toque, editar, crear y borrar.
+// Lista de productos por categoría: marcar agotado con un toque, ordenar con flechas, editar, crear y borrar.
 // Arriba, el admin también maneja las categorías (AdminCategorias).
 
 export interface CategoriaAdmin {
@@ -24,6 +26,7 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
   const [productos, setProductos] = useState<ProductoAdmin[]>([]);
   const [editando, setEditando] = useState<ProductoAdmin | "nuevo" | null>(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const [moviendo, setMoviendo] = useState(false);
 
   const cargar = useCallback(async () => {
     const supabase = supabaseNavegador();
@@ -60,6 +63,18 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
       return;
     }
     void refrescarTienda();
+  }
+
+  /** Sube o baja un producto un lugar dentro de su categoría (se guarda en el acto). */
+  async function mover(producto: ProductoAdmin, deLaCategoria: ProductoAdmin[], direccion: -1 | 1) {
+    const cambios = moverUnLugar(deLaCategoria, producto.id, direccion);
+    if (cambios.length === 0) return;
+    setMoviendo(true);
+    const ok = await guardarOrden("productos", cambios);
+    setMoviendo(false);
+    if (!ok) setAviso({ tipo: "error", texto: "No se pudo cambiar el orden. Revisá la conexión." });
+    else void refrescarTienda();
+    void cargar();
   }
 
   function alTerminar(texto: string | null) {
@@ -115,8 +130,33 @@ export function AdminProductos({ esAdmin = true }: { esAdmin?: boolean }) {
             <h2 className="mb-2 font-titulos font-bold">{categoria.nombre}</h2>
             {deLaCategoria.length === 0 && <p className="text-sm text-texto-suave">Sin productos.</p>}
             <ul className="divide-y divide-ki/10">
-              {deLaCategoria.map((producto) => (
+              {deLaCategoria.map((producto, indice) => (
                 <li key={producto.id} className="flex flex-wrap items-center gap-3 py-2">
+                  {esAdmin && (
+                    // Flechas: el orden en que aparece dentro de su categoría en la tienda.
+                    <div className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void mover(producto, deLaCategoria, -1)}
+                        disabled={indice === 0 || moviendo}
+                        className="boton boton-borde boton-icono boton-chico"
+                        aria-label={`Subir ${producto.nombre}`}
+                        title="Subir"
+                      >
+                        <ArrowUp size={14} aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void mover(producto, deLaCategoria, 1)}
+                        disabled={indice === deLaCategoria.length - 1 || moviendo}
+                        className="boton boton-borde boton-icono boton-chico"
+                        aria-label={`Bajar ${producto.nombre}`}
+                        title="Bajar"
+                      >
+                        <ArrowDown size={14} aria-hidden />
+                      </button>
+                    </div>
+                  )}
                   {/* next/image baja una versión chica (48 px) en vez de la foto entera. */}
                   <Image src={producto.imagen} alt="" width={48} height={48} sizes="48px" className="size-12 rounded-lg object-cover" />
                   <div className="min-w-40 flex-1">

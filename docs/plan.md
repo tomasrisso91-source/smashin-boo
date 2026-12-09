@@ -136,6 +136,16 @@ Después, a pedido del dueño: tarjetas con la foto grande en el celular, encabe
 
 En el celular, el encabezado se esconde al bajar y aparece al subir (y cuando sale el dragón).
 
+### Mejoras del piloto (diciembre 2026) ✅
+
+Necesitan `0027_horario_y_pedidos_unicos.sql` (ya corrido).
+
+1. Días y horario editables por el dueño en /admin → Local (columna `configuracion.horario_semanal`), con cierre pasada la medianoche (hasta las 06:00). La tienda, el checkout, el bot de WhatsApp y las alertas usan el horario de cada día.
+2. Categorías y productos se reordenan con flechas en /admin (`lib/orden.ts`).
+3. Las bebidas de la hoja "Armá tu burger" se eligen en una grilla de 3 columnas, sin deslizar de costado.
+4. Pedidos que no se duplican: cada intento trae una clave única (`clave_envio`, `lib/clave-envio.ts`); si la respuesta se pierde y el cliente toca de nuevo, el servidor devuelve el mismo pedido (pasó con #2793 y #2794).
+5. Auditoría: la cocina ya no pisa un cambio de estado más nuevo (por ejemplo, del repartidor). Quedan propuestos: verificar el teléfono para usar puntos, normalizar el teléfono en el freno de 3 pedidos y no dejar que otro número pise el WhatsApp vinculado a un pedido.
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"
