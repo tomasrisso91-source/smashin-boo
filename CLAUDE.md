@@ -21,7 +21,7 @@ npm run lint     # revisor de código
 npx tsc --noEmit # chequeo de tipos
 npm run build    # versión final; tiene que pasar sin errores
 npm test         # pruebas automáticas de las funciones puras (src/lib/*.test.ts), sin base ni navegador
-npm run test:base # pruebas contra Supabase (descuento de stock y permisos): crea datos temporales y los borra; fuera del horario de servicio
+npm run test:base # pruebas contra Supabase (descuento de stock, stock que avisa y permisos): crea datos temporales y los borra; fuera del horario de servicio
 npm run test:recorrido # Playwright con el sitio prendido: pedido del menú a entregado en pantalla de celular (e2e/); borra lo que crea
 ```
 

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { medallonesDe, textoMedallones } from "@/lib/armar-burger";
 import { textoModificadores } from "@/lib/carrito";
 import { ID_BOTON_CARRITO } from "@/lib/dragon/dragon";
 import { bebidasParaOfrecer } from "@/lib/sugerencias";
@@ -19,6 +20,13 @@ import { useCarrito } from "./useCarrito";
 const SEGUNDOS_CONFIRMAR_VACIAR = 4;
 /** Para no volver a ofrecer bebida en esta visita si el cliente dijo "No, gracias". */
 const CLAVE_SIN_BEBIDA = "smashingbuu_sin_bebida";
+
+/** "2 medallones de 120 g" debajo del nombre de una hamburguesa (lo mismo que dice la tarjeta). */
+function DetalleMedallones({ productoId, productos }: { productoId: string; productos: Producto[] }) {
+  const producto = productos.find((p) => p.id === productoId);
+  const medallones = producto ? medallonesDe(producto) : null;
+  return medallones ? <p className="carrito-item__detalle">{textoMedallones(medallones)}</p> : null;
+}
 
 /** Panel lateral "Mi pedido" (mismo diseño que el sitio original + cantidades y comentarios). */
 export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
@@ -162,6 +170,7 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
                 <Image src={linea.imagen} alt="" width={56} height={56} className="carrito-item__imagen" />
                 <div className="carrito-item__info">
                   <h3 className="carrito-item__titulo">{linea.nombre}</h3>
+                  <DetalleMedallones productoId={linea.productoId} productos={productos} />
                   {linea.extras.length > 0 && (
                     <p className="carrito-item__detalle">{textoModificadores(linea.extras)}</p>
                   )}

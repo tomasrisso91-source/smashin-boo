@@ -25,7 +25,7 @@
   --fondo: #05060f;
   --fondo-2: #0b0e24;
   --texto: #e6f1ff;
-  --texto-suave: #8a9bc4;
+  --texto-suave: #a3b1d4; /* dic. 2026: más claro, para que ingredientes y estados se lean mejor */
 
   /* "Tinta": el color de las líneas y velos translúcidos (border-tinta/10, bg-tinta/5).
      Blanco sobre fondo oscuro; casi negro sobre fondo claro. */
@@ -252,4 +252,14 @@
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-ki);
   outline-offset: 2px;
+}
+
+/* Formularios con letra de lectura (Inter): números de teléfono, direcciones y montos
+   se leen mejor que en Rajdhani. En la capa "base": una clase de Tailwind al lado la cambia. */
+@layer base {
+  input,
+  select,
+  textarea {
+    font-family: var(--fuente-inter), system-ui, sans-serif;
+  }
 }

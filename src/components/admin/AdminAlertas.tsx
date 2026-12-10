@@ -6,6 +6,8 @@ import {
   Check,
   CheckCheck,
   CircleCheck,
+  PackageCheck,
+  PackageX,
   Radio,
   RefreshCw,
   Settings,
@@ -16,6 +18,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   AJUSTES_POR_DEFECTO,
   cocinaDesconectada,
+  conteoPendiente,
   haceCuanto,
   intentosDePin,
   noAlcanzaParaHoy,
@@ -26,6 +29,7 @@ import {
   type AlertaEnVivo,
 } from "@/lib/alertas";
 import {
+  confirmarStockInsumo,
   desbloquearIngresoReparto,
   guardarAjustesAlertas,
   marcarVistas,
@@ -89,6 +93,8 @@ export function AdminAlertas({
   const [margen, setMargen] = useState<{ productos: CostoProducto[]; objetivo: number } | null>(null);
   const [ajustes, setAjustes] = useState<AjustesAlertas | null>(null);
   const [errores, setErrores] = useState<string[]>([]);
+  /** Insumo al que se le está guardando la respuesta "Sí, agotar" / "No, hay". */
+  const [confirmando, setConfirmando] = useState<number | null>(null);
 
   // Lo que cambia minuto a minuto: alertas en vivo y guardadas.
   const cargarAlertas = useCallback(async () => {
@@ -123,6 +129,7 @@ export function AdminAlertas({
         ...(pin ? [pin] : []),
         ...pedidosDemorados(d.pedidosActivos, momento, ahoraLocal.minutos, demora.demoraPedidoMin),
         ...noAlcanzaParaHoy(d.insumos, d.esperado, d.yaUsado, dia),
+        ...[conteoPendiente(d.insumos, d.contadosHoy)].filter((a) => a !== null),
       ]);
     } else fallas.push(mensajeErrorAlertas(datos.reason));
 
@@ -172,6 +179,19 @@ export function AdminAlertas({
     }
   }
 
+  // "Según el sistema no queda": la respuesta la decide alguien que está viendo la heladera.
+  async function confirmar(insumoId: number, hay: boolean) {
+    setConfirmando(insumoId);
+    try {
+      await confirmarStockInsumo(insumoId, hay);
+      await cargarAlertas();
+    } catch (e) {
+      setErrores([mensajeErrorAlertas(e)]);
+    } finally {
+      setConfirmando(null);
+    }
+  }
+
   const { abiertas, historial, sinVer } = separarAlertas(alertas ?? []);
   const idsSinVer = abiertas.filter((a) => a.leidaEn === null).map((a) => a.id);
 
@@ -198,7 +218,7 @@ export function AdminAlertas({
       ))}
 
       {/* ---------- Ahora ---------- */}
-      <Seccion icono={Radio} titulo="Ahora" ayuda="Pedidos demorados, cocina desconectada e insumos que pueden no alcanzar para esta noche.">
+      <Seccion icono={Radio} titulo="Ahora" ayuda="Pedidos demorados, cocina desconectada, insumos que pueden no alcanzar para esta noche y el conteo del día.">
         {enVivo === null ? (
           <p className="text-texto-suave">{errores.length ? "No disponible." : "Cargando…"}</p>
         ) : enVivo.length === 0 ? (
@@ -254,7 +274,15 @@ export function AdminAlertas({
                   detalle={a.detalle}
                   cuando={ahora ? haceCuanto(a.creadoEn, ahora) : undefined}
                   nueva={a.leidaEn === null}
-                />
+                >
+                  {a.tipo === "sin_stock" && a.insumoId !== null && (
+                    <BotonesSinStock
+                      ocupado={confirmando === a.insumoId}
+                      onAgotar={() => void confirmar(a.insumoId as number, false)}
+                      onHay={() => void confirmar(a.insumoId as number, true)}
+                    />
+                  )}
+                </TarjetaAlerta>
               ))}
             </ul>
           </>
@@ -355,7 +383,7 @@ function TarjetaAlerta({
   detalle: string | null;
   cuando?: string;
   nueva?: boolean;
-  /** Algo extra debajo del detalle (por ejemplo, un botón). */
+  /** Botones debajo del texto (ej.: "Sí, agotar" / "No, hay", o "Habilitar ingreso"). */
   children?: ReactNode;
 }) {
   return (
@@ -376,6 +404,20 @@ function TarjetaAlerta({
       </div>
       {cuando && <span className="whitespace-nowrap text-xs text-texto-suave">{cuando}</span>}
     </li>
+  );
+}
+
+/** Respuestas a "Según el sistema no queda": agotar en la tienda o seguir vendiendo. */
+function BotonesSinStock({ ocupado, onAgotar, onHay }: { ocupado: boolean; onAgotar: () => void; onHay: () => void }) {
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-2">
+      <button type="button" onClick={onHay} disabled={ocupado} className="boton boton-borde boton-chico">
+        <PackageCheck size={16} aria-hidden /> No, hay
+      </button>
+      <button type="button" onClick={onAgotar} disabled={ocupado} className="boton boton-peligro boton-chico">
+        <PackageX size={16} aria-hidden /> Sí, agotar
+      </button>
+    </div>
   );
 }
 

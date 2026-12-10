@@ -36,6 +36,13 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 
 > Los precios que se cobran siempre salen de la base de datos: aunque alguien modifique la página, el servidor recalcula el total.
 
+## Portada: foto, recomendadas "Para arrancar" y video
+
+- **Foto de la portada**: es la de un producto del menú. El orden de preferencia está en `src/lib/portada.ts` (`PREFERIDAS_PORTADA`, hoy Vegeta Fase 2). Si cambiás la foto de ese producto en /admin, cambia también en la portada.
+- **Para arrancar** (clásica, con bacon, especial): en el mismo archivo, `ACCESOS`. Cada lugar es una familia (Gohan, Vegeta, Freezer o Broly) y se muestra su fase más chica a la venta; si toda la familia está agotada, ese lugar no aparece. No usar "La más pedida": eso lo pone solo la etiqueta automática de ventas.
+- **Cantidad de carne**: sale de la categoría (Fase 1 = 1 medallón de 120 g…), no hay que escribirla aparte. Los gramos están en `GRAMOS_POR_MEDALLON` (`src/lib/armar-burger.ts`). Igual conviene que la descripción diga lo mismo.
+- **Video**: el enlace al reel está en `URL_VIDEO_PREPARACION` (`src/app/(tienda)/page.tsx`). Si conseguís el archivo original (sin la música de Instagram), se puede poner un video propio con controles en ese mismo bloque.
+
 ## Agregar un producto nuevo (con foto)
 
 `/admin` → **🍔 Productos** → **+ Nuevo producto** → completá los datos → **Subir foto** → **Guardar**.
@@ -82,7 +89,9 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 5. **Antes de comprar:** **🧾 Lista de compras** → elegí para cuántos días; sale separada por proveedor, con un botón para copiarla y mandarla por WhatsApp, y otro para cargarla como compra cuando ya la hiciste.
 6. **Mínimo y proveedor de cada insumo:** tocá el insumo en la lista. Hay un botón con el mínimo sugerido (lo que se usa en 4 días).
 
-**Agotado automático:** si a un insumo no le alcanza para hacer un producto (ej.: se terminó el pan de queso), ese producto aparece "Sin stock" en la tienda. Vuelve solo cuando cargás una compra o un conteo. El agotado a mano (pestaña Productos) es aparte.
+**Sin stock (el sistema avisa, no agota solo):** el stock del sistema es una cuenta (conteo + compras − recetas) y se desfasa si falta cargar una compra. Por eso, cuando un insumo llega a cero en el sistema, la tienda **lo sigue vendiendo** y en /admin → Alertas aparece "Según el sistema no queda: X" con dos botones: **Sí, agotar** (se agotan los productos que lo llevan) o **No, hay** (se sigue vendiendo; contalo ese día). Las dos respuestas se borran solas con la próxima compra o conteo de ese insumo. El agotado a mano (pestaña Productos o la cocina) es aparte.
+
+**Conteo del día:** en /admin → Stock, tocá un insumo clave (carne, pan, bacon…) y marcá **Contarlo todos los días**. En **Contar stock** aparecen primero ("Conteo del día"), junto con los que dijeron "No, hay", y Alertas avisa si ese día todavía no se contaron.
 
 ## Alertas
 

@@ -93,6 +93,7 @@ export const ICONO_ALERTA_EN_VIVO: Record<IconoAlertaEnVivo, LucideIcon> = {
   candado: Lock,
   desconectada: WifiOff,
   noche: Moon,
+  conteo: ClipboardList,
 };
 
 export const ICONO_MOVIMIENTO: Record<TipoMovimiento, LucideIcon> = {

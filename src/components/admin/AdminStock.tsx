@@ -305,6 +305,7 @@ function AjustesInsumo({
 }) {
   const [minimo, setMinimo] = useState(insumo.stockMinimo === null ? "" : textoCampo(insumo.stockMinimo, insumo.unidad));
   const [proveedor, setProveedor] = useState(insumo.proveedor ?? "");
+  const [conteoDiario, setConteoDiario] = useState(insumo.conteoDiario);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -322,7 +323,7 @@ function AjustesInsumo({
     }
     setGuardando(true);
     try {
-      await guardarAjustesStock(insumo.id, { stockMinimo, proveedor: proveedor.trim() || null });
+      await guardarAjustesStock(insumo.id, { stockMinimo, proveedor: proveedor.trim() || null, conteoDiario });
       onTerminar(`"${insumo.nombre}" guardado.`);
     } catch {
       setError("No se pudo guardar. Revisá la conexión.");
@@ -335,6 +336,19 @@ function AjustesInsumo({
       <Encabezado titulo={insumo.nombre} onVolver={() => onTerminar(null)}>
         <EtiquetaEstado estado={estadoStock(insumo)} />
       </Encabezado>
+
+      {insumo.sinStockConfirmado && (
+        <Aviso tipo="error">
+          Confirmaron que no hay: los productos que lo llevan están agotados en la tienda. Vuelven solos cuando cargás una
+          compra o un conteo.
+        </Aviso>
+      )}
+      {insumo.hayConfirmadoEn && (
+        <Aviso tipo="ok">
+          El sistema lo da en cero, pero confirmaron que hay: se sigue vendiendo. Contalo para que el número vuelva a ser
+          real.
+        </Aviso>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Indicador titulo="Hay" valor={insumo.controlaStock ? textoStock(insumo.stock, insumo.unidad) : "Sin contar"} />
@@ -383,6 +397,22 @@ function AjustesInsumo({
           </datalist>
         </Campo>
       </div>
+
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={conteoDiario}
+          onChange={(e) => setConteoDiario(e.target.checked)}
+          className="mt-0.5 size-5 shrink-0 accent-ki"
+        />
+        <span>
+          <span className="font-semibold">Contarlo todos los días</span>
+          <span className="block text-sm text-texto-suave">
+            Para los insumos clave (carne, pan, bacon…): aparecen primero en «Contar stock» y Alertas avisa si un día no se
+            contaron.
+          </span>
+        </span>
+      </label>
 
       {sugerido !== null && (
         <p className="text-sm text-texto-suave">
