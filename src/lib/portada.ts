@@ -49,7 +49,7 @@ export function elegirRecomendadas(productos: readonly Producto[]): Recomendada[
 }
 
 /** Productos cuya foto se prefiere para la portada (foto real, hamburguesa entera a la vista). */
-const PREFERIDAS_PORTADA = ["vegeta-f2", "vegeta", "gohan-f2", "gohan"];
+const PREFERIDAS_PORTADA = ["freezer-f2", "vegeta-f2", "vegeta", "gohan-f2", "gohan"]; // Freezer Fase 2: elección del dueño
 
 export function elegirFotoPortada(productos: readonly Producto[]): Pick<Producto, "imagen" | "nombre"> | null {
   const conFoto = productos.filter((p) => esHamburguesa(p) && p.imagen);

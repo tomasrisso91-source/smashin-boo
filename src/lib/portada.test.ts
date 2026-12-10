@@ -36,7 +36,8 @@ test("recomendadas: si una familia no tiene nada a la venta, ese acceso no apare
 });
 
 test("foto de portada: la preferida si existe; si no, cualquier hamburguesa con foto", () => {
-  assert.equal(elegirFotoPortada(menu)?.imagen, "/img/vegeta-f2.webp");
+  assert.equal(elegirFotoPortada(menu)?.imagen, "/img/freezer-f2.webp"); // la elegida por el dueño
+  assert.equal(elegirFotoPortada(menu.filter((x) => x.id !== "freezer-f2"))?.imagen, "/img/vegeta-f2.webp"); // si no está, la siguiente
   assert.equal(elegirFotoPortada([p("goku-f2", "Goku Fase 2", "fase-2")])?.nombre, "Goku Fase 2");
   assert.equal(elegirFotoPortada([p("papas-base", "Papas", "papas")]), null);
   assert.equal(elegirFotoPortada([p("gohan", "Gohan", "fase-1", true, "")]), null);
