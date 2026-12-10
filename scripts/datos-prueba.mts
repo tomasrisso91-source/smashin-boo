@@ -92,7 +92,7 @@ const COMPRAS: FilaCompra[] = [
 
 // [nombre, unidad, rinde, receta: [insumo, cantidad][]]
 const PREPARACIONES: [string, "g" | "u", number, [string, number][]][] = [
-  ["Medallón smash 100 g", "u", 10, [["Carne picada especial (smash)", 1000]]],
+  ["Medallón smash 120 g", "u", 10, [["Carne picada especial (smash)", 1200]]],
   ["Porción de papas (guarnición)", "u", 1, [["Papas congeladas extra crunch", 180], ["Aceite de girasol", 15], ["Cucurucho de papas", 1]]],
   ["Porción de papas grande", "u", 1, [["Papas congeladas extra crunch", 300], ["Aceite de girasol", 25], ["Caja de papas", 1]]],
   ["Baño de cheddar", "u", 1, [["Cheddar líquido", 60]]],
@@ -102,7 +102,7 @@ const PREPARACIONES: [string, "g" | "u", number, [string, number][]][] = [
   ["Empaque de hamburguesa", "u", 1, [["Caja de hamburguesa", 1], ["Papel antigrasa", 1], ["Sachet de aderezo", 2], ["Bolsa kraft", 1]]],
 ];
 
-const MED = "Medallón smash 100 g";
+const MED = "Medallón smash 120 g";
 const PAPAS = "Porción de papas (guarnición)";
 const EMP = "Empaque de hamburguesa";
 const CH = "Cheddar en fetas";
