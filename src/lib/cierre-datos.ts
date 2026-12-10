@@ -1,13 +1,13 @@
 // Lee y guarda en Supabase los datos del cierre del día (desde /admin).
-// Los permisos los controla la base: los pedidos los ve el personal y los
-// cierres solo el admin (0015_cierre_dia.sql).
+// Los permisos los controla la base: los pedidos los ve el personal; los cierres los
+// ven el admin y el encargado, y se guardan solo con guardar_cierre (0033), que hace las cuentas.
 
 import type { MedioPago, PedidoCierre, RepartidorCierre } from "@/lib/cierre";
 import { inicioJornada, sumarDias } from "@/lib/metricas";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 export const FALTA_SQL_CIERRE =
-  "Para guardar el cierre falta correr supabase/migrations/0015_cierre_dia.sql en el SQL Editor de Supabase.";
+  "Para guardar el cierre falta correr supabase/migrations/0033_seguridad_pendientes.sql en el SQL Editor de Supabase.";
 
 /** Lo que queda guardado de cada noche. */
 export interface CierreGuardado {
@@ -118,28 +118,38 @@ export async function traerCierres(cantidad = 14): Promise<CierreGuardado[] | nu
   return (data as FilaCierre[]).map(desdeFila);
 }
 
-/** Guarda (o reemplaza) el cierre de una noche. */
-export async function guardarCierre(c: Omit<CierreGuardado, "actualizadoEn">): Promise<void> {
-  const { error } = await supabaseNavegador()
-    .from("cierres_dia")
-    .upsert({
-      jornada: c.jornada,
-      fondo_inicial: c.fondoInicial,
-      salidas: c.salidas,
-      efectivo_contado: c.efectivoContado,
-      envios_repartidor: c.enviosRepartidor,
-      nota: c.nota.trim() || null,
-      pedidos: c.pedidos,
-      ventas: c.ventas,
-      efectivo: c.efectivo,
-      transferencia: c.transferencia,
-      mercadopago: c.mercadopago,
-      efectivo_esperado: c.efectivoEsperado,
-      rendiciones: c.rendiciones,
-    });
-  if (error) {
-    throw new Error(/cierres_dia|schema cache/.test(error.message) ? FALTA_SQL_CIERRE : "No se pudo guardar el cierre. Revisá la conexión.");
-  }
+/** Lo que se cuenta a mano al cerrar la caja. El resto lo calcula la base. */
+export interface DatosCierreManual {
+  jornada: string;
+  fondoInicial: number;
+  salidas: number;
+  efectivoContado: number;
+  enviosRepartidor: boolean;
+  nota: string;
+  /** Lo que entregó cada repartidor (el que falta cuenta como que entregó lo que debía). */
+  rendido: { repartidorId: string | null; rendido: number }[];
+}
+
+/**
+ * Guarda (o reemplaza) el cierre de una noche con la función guardar_cierre (0033): la base
+ * vuelve a sumar los pedidos y calcula ventas, rendiciones y efectivo esperado. Así nadie
+ * puede guardar cifras inventadas, aunque mande otra cosa desde el navegador.
+ */
+export async function guardarCierre(c: DatosCierreManual): Promise<void> {
+  const { error } = await supabaseNavegador().rpc("guardar_cierre", {
+    p_jornada: c.jornada,
+    p_fondo_inicial: c.fondoInicial,
+    p_salidas: c.salidas,
+    p_efectivo_contado: c.efectivoContado,
+    p_envios_repartidor: c.enviosRepartidor,
+    p_nota: c.nota,
+    p_rendido: c.rendido,
+  });
+  if (!error) return;
+  if (/guardar_cierre|schema cache/.test(error.message)) throw new Error(FALTA_SQL_CIERRE);
+  // Los avisos propios de la función (noche vieja, montos negativos) se muestran tal cual.
+  if (/encargado solo puede|todavía no empezó|negativos/.test(error.message)) throw new Error(error.message);
+  throw new Error("No se pudo guardar el cierre. Revisá la conexión.");
 }
 
 /** Marca un pedido como pagado (ej.: una transferencia que ya se vio en el banco). */

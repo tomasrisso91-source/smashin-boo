@@ -56,11 +56,14 @@ export function CargarCompra({
     setLineas((lista) => lista.map((l) => (l.clave === clave ? { ...l, ...cambios } : l)));
   }
 
-  /** Total de una línea: lo escrito o, si está vacío, al precio actual. */
+  /**
+   * Total de una línea: lo escrito o, si está vacío, al precio actual.
+   * El encargado no ve los costos (no le llegan de la base), así que tiene que escribir el precio.
+   */
   function totalDe(linea: LineaCompraEditable, insumo: InsumoStock | undefined): number | null {
     const paquetes = leerNumero(linea.paquetes);
     if (linea.total.trim() !== "") return leerNumero(linea.total);
-    if (!insumo || paquetes === null) return null;
+    if (!datos.verCostos || !insumo || paquetes === null) return null;
     return paquetes * (insumo.costoCompra ?? 0);
   }
 
@@ -171,7 +174,7 @@ export function CargarCompra({
                     inputMode="decimal"
                     value={linea.total}
                     onChange={(e) => cambiar(linea.clave, { total: e.target.value })}
-                    placeholder={insumo && paquetes ? `${formatearPrecio((insumo.costoCompra ?? 0) * paquetes)} (precio actual)` : "Ej.: 19000"}
+                    placeholder={datos.verCostos && insumo && paquetes ? `${formatearPrecio((insumo.costoCompra ?? 0) * paquetes)} (precio actual)` : "Ej.: 19000"}
                     className={`${claseCampo} text-right`}
                   />
                 </label>
@@ -179,7 +182,7 @@ export function CargarCompra({
               {insumo && paquetes !== null && paquetes > 0 && (
                 <p className="text-sm text-texto-suave">
                   Entran {textoStock(paquetes * (insumo.cantidadCompra ?? 0), insumo.unidad)}.
-                  {precioNuevo !== null && insumo.costoCompra !== null && (
+                  {datos.verCostos && precioNuevo !== null && insumo.costoCompra !== null && (
                     <>
                       {" "}
                       Cada una sale {textoPesos(precioNuevo)} (antes {textoPesos(insumo.costoCompra)}
@@ -201,7 +204,7 @@ export function CargarCompra({
                   )}
                 </p>
               )}
-              {cambioPrecio !== null && Math.abs(cambioPrecio) >= 0.005 && (
+              {datos.verCostos && cambioPrecio !== null && Math.abs(cambioPrecio) >= 0.005 && (
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -224,7 +227,11 @@ export function CargarCompra({
       </div>
 
       <p className="font-titulos text-lg font-bold tabular-nums">Total: {formatearPrecio(Math.round(totalCompra))}</p>
-      <p className="text-sm text-texto-suave">Si dejás el precio vacío, se toma el precio actual del insumo.</p>
+      <p className="text-sm text-texto-suave">
+        {datos.verCostos
+          ? "Si dejás el precio vacío, se toma el precio actual del insumo."
+          : "Escribí lo que pagaste por cada producto (sale de la factura o el ticket)."}
+      </p>
 
       {error && <Aviso tipo="error">{error}</Aviso>}
 

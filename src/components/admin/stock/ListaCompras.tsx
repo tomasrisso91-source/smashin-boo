@@ -85,7 +85,9 @@ export function ListaCompras({
             <section key={grupo.proveedor} className="flex flex-col gap-2 rounded-lg border border-tinta/5 bg-hundido/20 p-3">
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="font-titulos font-bold">{grupo.proveedor}</h3>
-                <span className="text-sm text-texto-suave tabular-nums">aprox. {formatearPrecio(Math.round(grupo.total))}</span>
+                {datos.verCostos && (
+                  <span className="text-sm text-texto-suave tabular-nums">aprox. {formatearPrecio(Math.round(grupo.total))}</span>
+                )}
                 <button
                   type="button"
                   onClick={() => cargar(grupo)}
@@ -103,7 +105,7 @@ export function ListaCompras({
                       <th className="py-1 pr-3 text-right font-normal">Hay</th>
                       <th className="py-1 pr-3 text-right font-normal">Se usa en {dias} días</th>
                       <th className="py-1 pr-3 text-right font-normal">Comprar</th>
-                      <th className="py-1 text-right font-normal">Aprox.</th>
+                      {datos.verCostos && <th className="py-1 text-right font-normal">Aprox.</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ki/10 tabular-nums">
@@ -115,7 +117,7 @@ export function ListaCompras({
                         </td>
                         <td className="py-1.5 pr-3 text-right">{textoStock(f.necesario, f.insumo.unidad)}</td>
                         <td className="py-1.5 pr-3 text-right font-semibold">{textoPaquetes(f.paquetes, f.insumo)}</td>
-                        <td className="py-1.5 text-right">{formatearPrecio(Math.round(f.costoEstimado))}</td>
+                        {datos.verCostos && <td className="py-1.5 text-right">{formatearPrecio(Math.round(f.costoEstimado))}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -123,7 +125,9 @@ export function ListaCompras({
               </div>
             </section>
           ))}
-          <p className="font-titulos text-lg font-bold tabular-nums">Total aprox.: {formatearPrecio(Math.round(total))}</p>
+          {datos.verCostos && (
+            <p className="font-titulos text-lg font-bold tabular-nums">Total aprox.: {formatearPrecio(Math.round(total))}</p>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => void copiar()} className={claseBotonSecundario}>
               <Copy size={18} aria-hidden /> Copiar para WhatsApp

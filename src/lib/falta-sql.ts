@@ -20,6 +20,7 @@ export const MIGRACION = {
   alertas: { tema: "de las alertas", archivo: "0008_alertas.sql" },
   gastos: { tema: "de gastos", archivo: "0010_gastos.sql" },
   stockAvisa: { tema: "del stock que avisa en vez de agotar", archivo: "0030_stock_avisa.sql" },
+  seguridad: { tema: "de los arreglos de seguridad", archivo: "0033_seguridad_pendientes.sql" },
 } as const;
 
 export interface Migracion {

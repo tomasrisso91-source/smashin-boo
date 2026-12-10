@@ -18,7 +18,7 @@ import { inicioJornada, jornadaDe, sumarDias } from "@/lib/metricas";
 import { ESTADOS_ACTIVOS, type EstadoPedido } from "@/lib/pedidos-cocina";
 import type { InsumoStock } from "@/lib/stock";
 import { MIGRACION, mensajeDeError } from "@/lib/falta-sql";
-import { COLUMNAS_INSUMO_STOCK, desdeFilaInsumoStock, type FilaInsumoStock } from "@/lib/stock-datos";
+import { traerInsumosStock } from "@/lib/stock-datos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 /** Aviso para un error de las alertas: qué SQL falta correr, o el mensaje común (ver lib/falta-sql.ts). */
@@ -163,9 +163,10 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
       .select("id, creado_en, estado, cuando, horario_programado, cliente_nombre")
       .in("estado", ESTADOS_ACTIVOS)
       .order("id"),
-    supabase.from("insumos").select(COLUMNAS_INSUMO_STOCK).order("nombre"),
+    // Las alertas no usan costos: se leen las vistas sin plata (sirven para admin y encargado).
+    traerInsumosStock(false),
     supabase
-      .from("movimientos_stock")
+      .from("stock_movimientos")
       .select("insumo_id")
       .in("tipo", ["conteo", "inicial"])
       .gte("creado_en", inicioJornada(hoy).toISOString()),
@@ -177,7 +178,7 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
       }),
     ),
   ]);
-  const error = config.error ?? latido.error ?? pedidos.error ?? insumos.error ?? contados.error ?? usado.error ?? consumos.find((c) => c.error)?.error;
+  const error = config.error ?? latido.error ?? pedidos.error ?? contados.error ?? usado.error ?? consumos.find((c) => c.error)?.error;
   if (error) throw new Error(error.message);
 
   return {
@@ -200,7 +201,7 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
       horarioProgramado: p.horario_programado,
       clienteNombre: p.cliente_nombre,
     })),
-    insumos: (insumos.data as unknown as FilaInsumoStock[]).map(desdeFilaInsumoStock),
+    insumos,
     esperado: consumoEsperado(consumos.map((c) => aMapa(c.data))),
     yaUsado: aMapa(usado.data),
     contadosHoy: new Set((contados.data as { insumo_id: number }[]).map((c) => c.insumo_id)),

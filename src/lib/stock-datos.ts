@@ -1,6 +1,10 @@
 // Lee y guarda en Supabase el stock: insumos, movimientos, compras, conteos y mermas (desde /admin).
-// Los permisos los controla la base: solo un admin puede ver esto, y solo se escribe
-// con las funciones registrar_compra, registrar_conteo y registrar_merma.
+// La pestaña Stock la usan el admin y el encargado:
+//   · el admin (verCostos = true) lee las tablas completas, con costos;
+//   · el encargado lee las vistas stock_* (0033_seguridad_pendientes.sql): las mismas filas
+//     sin las columnas de plata. La base no le deja leer las tablas.
+// Solo se escribe con funciones de la base (registrar_compra, registrar_conteo,
+// registrar_merma, ajustar_insumo_stock).
 
 import type { ItemReceta } from "@/lib/costos";
 import { COLUMNAS_INSUMO, desdeFilaInsumo, type FilaInsumo } from "@/lib/costos-datos";
@@ -69,10 +73,36 @@ function desdeFilaMovimiento(fila: FilaMovimiento): Movimiento {
 /** Columnas de insumos con su stock (para select). */
 export const COLUMNAS_INSUMO_STOCK = `${COLUMNAS_INSUMO}, stock, controla_stock, stock_minimo, proveedor, conteo_diario, sin_stock_confirmado, hay_confirmado_en`;
 
+/** Las mismas, sin las de plata (costo, merma, rendimiento): lo que tiene la vista stock_insumos. */
+const COLUMNAS_INSUMO_SIN_COSTOS =
+  "id, nombre, tipo, categoria, unidad, presentacion, cantidad_compra, activo, stock, controla_stock, stock_minimo, proveedor, conteo_diario, sin_stock_confirmado, hay_confirmado_en";
+
+/** Columnas de movimientos sin el costo (vista stock_movimientos). */
+const COLUMNAS_MOVIMIENTO_SIN_COSTOS =
+  "id, insumo_id, tipo, cantidad, stock_despues, pedido_id, compra_id, conteo_id, motivo, creado_en";
+
+/**
+ * Insumos con su stock. Con `verCostos` (admin) lee la tabla; si no (encargado), la vista sin
+ * plata: los costos quedan vacíos (costoCompra null, merma 0, rendimiento null).
+ */
+export async function traerInsumosStock(verCostos: boolean): Promise<InsumoStock[]> {
+  const { data, error } = verCostos
+    ? await supabaseNavegador().from("insumos").select(COLUMNAS_INSUMO_STOCK).order("nombre")
+    : await supabaseNavegador().from("stock_insumos").select(COLUMNAS_INSUMO_SIN_COSTOS).order("nombre");
+  if (error) throw new Error(error.message);
+  return (data as unknown as FilaInsumoStock[]).map((fila) =>
+    desdeFilaInsumoStock(verCostos ? fila : { ...fila, costo_compra: null, merma: 0, rendimiento: null }),
+  );
+}
+
 export interface DatosStock {
+  /** true = admin: se ven los costos. false = encargado: la pantalla no muestra plata. */
+  verCostos: boolean;
   insumos: InsumoStock[];
-  /** Recetas de las preparaciones (para las mermas de preparaciones). */
+  /** Recetas de las preparaciones (para el costo de las mermas). Vacío para el encargado. */
   items: ItemReceta[];
+  /** Preparaciones que tienen receta (se les puede cargar merma). */
+  preparacionesConReceta: Set<number>;
   /** Consumo de los últimos DIAS_CONSUMO días, por insumo (en su unidad). */
   consumo: Map<number, number>;
   /** Proveedores usados antes (para sugerirlos al escribir). */
@@ -88,6 +118,7 @@ export function mensajeErrorStock(e: unknown): string {
   return mensajeDeError(
     e,
     [
+      [/stock_insumos|stock_movimientos|stock_compras|stock_preparaciones|ajustar_insumo_stock/, MIGRACION.seguridad],
       [/conteo_diario|sin_stock_confirmado|hay_confirmado_en/, MIGRACION.stockAvisa],
       [/stock|movimientos|conteos|compras|proveedor|consumo_por_insumo|registrar_|agotado_por_stock/, MIGRACION.stock],
       [/insumos|receta_items/, MIGRACION.insumos],
@@ -96,41 +127,57 @@ export function mensajeErrorStock(e: unknown): string {
   );
 }
 
-export async function traerDatosStock(): Promise<DatosStock> {
+export async function traerDatosStock(verCostos: boolean): Promise<DatosStock> {
   const supabase = supabaseNavegador();
   const desde = new Date(Date.now() - DIAS_CONSUMO * 24 * 60 * 60 * 1000).toISOString();
-  const [insumos, items, consumo, compras, productos, extras, conteo] = await Promise.all([
-    supabase.from("insumos").select(COLUMNAS_INSUMO_STOCK).order("nombre"),
-    supabase
-      .from("receta_items")
-      .select("producto_id, extra_id, preparacion_id, insumo_id, cantidad")
-      .not("preparacion_id", "is", null),
+  const [lista, items, preparaciones, consumo, compras, productos, extras, conteo] = await Promise.all([
+    traerInsumosStock(verCostos),
+    // Las recetas son solo del admin; el encargado solo sabe qué preparaciones tienen receta.
+    verCostos
+      ? supabase
+          .from("receta_items")
+          .select("producto_id, extra_id, preparacion_id, insumo_id, cantidad")
+          .not("preparacion_id", "is", null)
+      : Promise.resolve({ data: [], error: null }),
+    verCostos
+      ? Promise.resolve({ data: [], error: null })
+      : supabase.from("stock_preparaciones_con_receta").select("preparacion_id"),
     supabase.rpc("consumo_por_insumo", { p_desde: desde }),
-    supabase.from("compras").select("proveedor").not("proveedor", "is", null).order("id", { ascending: false }).limit(200),
+    supabase
+      .from(verCostos ? "compras" : "stock_compras")
+      .select("proveedor")
+      .not("proveedor", "is", null)
+      .order("id", { ascending: false })
+      .limit(200),
     supabase.from("productos").select("nombre").eq("agotado_por_stock", true).order("orden"),
     supabase.from("extras").select("nombre").eq("agotado_por_stock", true).order("orden"),
     supabase.from("conteos").select("creado_en").order("id", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const error =
-    insumos.error ?? items.error ?? consumo.error ?? compras.error ?? productos.error ?? extras.error ?? conteo.error;
+  const error = items.error ?? preparaciones.error ?? consumo.error ?? compras.error ?? productos.error ?? extras.error ?? conteo.error;
   if (error) throw new Error(error.message);
 
-  const lista = (insumos.data as unknown as FilaInsumoStock[]).map(desdeFilaInsumoStock);
   const proveedores = new Set<string>();
   for (const i of lista) if (i.proveedor) proveedores.add(i.proveedor);
   for (const c of compras.data as { proveedor: string }[]) proveedores.add(c.proveedor);
 
+  const recetas = (
+    items.data as { producto_id: null; extra_id: null; preparacion_id: number; insumo_id: number; cantidad: number | string }[]
+  ).map((i) => ({
+    productoId: null,
+    extraId: null,
+    preparacionId: i.preparacion_id,
+    insumoId: i.insumo_id,
+    cantidad: Number(i.cantidad),
+  }));
+
   return {
+    verCostos,
     insumos: lista,
-    items: (
-      items.data as { producto_id: null; extra_id: null; preparacion_id: number; insumo_id: number; cantidad: number | string }[]
-    ).map((i) => ({
-      productoId: null,
-      extraId: null,
-      preparacionId: i.preparacion_id,
-      insumoId: i.insumo_id,
-      cantidad: Number(i.cantidad),
-    })),
+    items: recetas,
+    preparacionesConReceta: new Set([
+      ...recetas.map((r) => r.preparacionId),
+      ...(preparaciones.data as { preparacion_id: number }[]).map((p) => p.preparacion_id),
+    ]),
     consumo: new Map(
       (consumo.data as { insumo_id: number; cantidad: number | string }[]).map((c) => [c.insumo_id, Number(c.cantidad)]),
     ),
@@ -143,8 +190,9 @@ export async function traerDatosStock(): Promise<DatosStock> {
   };
 }
 
-/** Últimos movimientos (los más nuevos primero), con filtros opcionales. */
+/** Últimos movimientos (los más nuevos primero), con filtros opcionales. Sin `verCostos`, sin el costo. */
 export async function traerMovimientos(filtro: {
+  verCostos: boolean;
   insumoId?: number;
   tipo?: TipoMovimiento;
   conteoId?: number;
@@ -153,8 +201,8 @@ export async function traerMovimientos(filtro: {
   limite?: number;
 }): Promise<Movimiento[]> {
   let consulta = supabaseNavegador()
-    .from("movimientos_stock")
-    .select(COLUMNAS_MOVIMIENTO)
+    .from(filtro.verCostos ? "movimientos_stock" : "stock_movimientos")
+    .select(filtro.verCostos ? COLUMNAS_MOVIMIENTO : COLUMNAS_MOVIMIENTO_SIN_COSTOS)
     .order("creado_en", { ascending: false })
     .order("id", { ascending: false })
     .limit(filtro.limite ?? 200);
@@ -164,13 +212,16 @@ export async function traerMovimientos(filtro: {
   if (filtro.sinVentas) consulta = consulta.not("tipo", "in", "(venta,devolucion)");
   const { data, error } = await consulta;
   if (error) throw new Error(error.message);
-  return (data as FilaMovimiento[]).map(desdeFilaMovimiento);
+  return (data as unknown as FilaMovimiento[]).map((f) => desdeFilaMovimiento({ ...f, costo_unitario: f.costo_unitario ?? null }));
 }
 
 /** Proveedor de cada compra (para mostrarlo en los movimientos). */
-export async function proveedoresDeCompras(ids: number[]): Promise<Map<number, string>> {
+export async function proveedoresDeCompras(ids: number[], verCostos: boolean): Promise<Map<number, string>> {
   if (ids.length === 0) return new Map();
-  const { data, error } = await supabaseNavegador().from("compras").select("id, proveedor").in("id", ids);
+  const { data, error } = await supabaseNavegador()
+    .from(verCostos ? "compras" : "stock_compras")
+    .select("id, proveedor")
+    .in("id", ids);
   if (error) throw new Error(error.message);
   return new Map((data as { id: number; proveedor: string | null }[]).map((c) => [c.id, c.proveedor ?? "Sin proveedor"]));
 }
@@ -228,10 +279,13 @@ export async function guardarAjustesStock(
   insumoId: number,
   ajustes: { stockMinimo: number | null; proveedor: string | null; conteoDiario: boolean },
 ): Promise<void> {
-  const { error } = await supabaseNavegador()
-    .from("insumos")
-    .update({ stock_minimo: ajustes.stockMinimo, proveedor: ajustes.proveedor, conteo_diario: ajustes.conteoDiario })
-    .eq("id", insumoId);
+  // Función de la base (0033): el encargado ya no escribe directo en la tabla de insumos.
+  const { error } = await supabaseNavegador().rpc("ajustar_insumo_stock", {
+    p_insumo_id: insumoId,
+    p_stock_minimo: ajustes.stockMinimo,
+    p_proveedor: ajustes.proveedor,
+    p_conteo_diario: ajustes.conteoDiario,
+  });
   if (error) throw new Error(error.message);
 }
 

@@ -32,11 +32,11 @@ export function CargarMerma({
 
   const cargarUltimas = useCallback(async () => {
     try {
-      setUltimas(await traerMovimientos({ tipo: "merma", limite: 30 }));
+      setUltimas(await traerMovimientos({ verCostos: datos.verCostos, tipo: "merma", limite: 30 }));
     } catch {
       setUltimas([]);
     }
-  }, []);
+  }, [datos.verCostos]);
 
   useEffect(() => {
     const espera = window.setTimeout(() => void cargarUltimas(), 0);
@@ -45,7 +45,7 @@ export function CargarMerma({
 
   const porId = new Map(datos.insumos.map((i) => [i.id, i]));
   const opciones = datos.insumos.filter(
-    (i) => i.activo && (i.tipo === "compra" || datos.items.some((r) => r.preparacionId === i.id)),
+    (i) => i.activo && (i.tipo === "compra" || datos.preparacionesConReceta.has(i.id)),
   );
   const insumo = insumoId === null ? undefined : porId.get(insumoId);
   const valor = leerNumero(cantidad);
@@ -120,7 +120,7 @@ export function CargarMerma({
         />
       </fieldset>
 
-      {costoEstimado !== null && costoEstimado > 0 && (
+      {datos.verCostos && costoEstimado !== null && costoEstimado > 0 && (
         <p className="text-sm text-texto-suave">Se pierden aprox. {formatearPrecio(Math.round(costoEstimado))} de mercadería.</p>
       )}
 
@@ -145,9 +145,11 @@ export function CargarMerma({
                     {del?.nombre ?? "Insumo borrado"} · {del ? textoStock(Math.abs(m.cantidad), del.unidad) : ""}
                   </span>
                   <span className="text-texto-suave">{m.motivo}</span>
-                  <span className="w-20 text-right tabular-nums">
-                    {formatearPrecio(Math.round(Math.abs(m.cantidad) * (m.costoUnitario ?? 0)))}
-                  </span>
+                  {datos.verCostos && (
+                    <span className="w-20 text-right tabular-nums">
+                      {formatearPrecio(Math.round(Math.abs(m.cantidad) * (m.costoUnitario ?? 0)))}
+                    </span>
+                  )}
                 </li>
               );
             })}

@@ -175,7 +175,7 @@ export function PanelAdmin() {
               {pestana === "metricas" && <AdminMetricas />}
               {pestana === "gastos" && <AdminGastos />}
               {pestana === "cierre" && <AdminCierre />}
-              {pestana === "stock" && <AdminStock />}
+              {pestana === "stock" && <AdminStock verCostos={sesion.esAdmin} />}
               {pestana === "costos" && <AdminCostos />}
               {pestana === "fidelizacion" && sesion.esAdmin && <AdminFidelizacion />}
               {pestana === "recetas" && <AdminRecetas />}
