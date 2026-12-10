@@ -22,6 +22,8 @@ El código está pensado para **Vercel** (la empresa que hace Next.js).
 | Vercel Hobby "mientras tanto" | Gratis | — | Rompe sus condiciones: te pueden dar de baja el sitio en pleno servicio. **No recomendado.** |
 | Otro hosting gratis que permita vender (Netlify, Cloudflare) | Gratis o casi | Sin gasto fijo. | Next.js 16 no funciona igual que en Vercel: hay que adaptar y volver a probar todo. Además hay que revisar `lib/conexion.ts` (cómo se averigua la conexión de quien pide). Varios días de trabajo. |
 
+**Región:** `vercel.json` fija el servidor en `gru1` (São Paulo), la misma región que la base de Supabase. Sin eso corría en EE.UU. (`iad1`) y cada consulta a la base cruzaba el continente. Se comprueba con el encabezado `x-vercel-id` de una página del servidor (ej.: `/api/whatsapp`): tiene que decir `gru1::gru1::…`.
+
 ### 1.2 La base de datos (Supabase)
 
 Hoy usás el plan gratis. Para una tienda con ventas reales tiene dos problemas ([fuente](https://supabase.com/pricing)):
