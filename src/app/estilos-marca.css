@@ -440,7 +440,6 @@ body {
 .producto__boton {
     position: relative;
     z-index: 2;
-    margin-top: auto;
     font-family: var(--fuente-titulos);
     font-size: 0.85rem;
     font-weight: 700;
@@ -1740,6 +1739,12 @@ button.producto__foto {
     display: contents;
 }
 
+/* El precio va al pie de la tarjeta, justo arriba del botón: así, en una misma fila,
+   todos los precios quedan a la misma altura aunque las descripciones sean de distinto largo. */
+.producto__montos {
+    margin-top: auto;
+}
+
 /* La tira de categorías: en la compu se ve como siempre, una al lado de la otra. */
 .nav__categorias {
     display: contents;
@@ -2046,10 +2051,16 @@ button.producto__foto {
 
     .producto__pie {
         display: flex;
+        margin-top: auto;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
         padding: 0 4px;
+    }
+
+    /* en el celular el que se va al fondo es el pie entero (precio + botón) */
+    .producto__montos {
+        margin-top: 0;
     }
 
     .producto__titulo {

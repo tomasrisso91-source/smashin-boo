@@ -167,7 +167,7 @@ export function GrillaProductos({ productos, menu, categorias, extras, etiquetas
               </div>
 
               <div className="producto__pie">
-                <div>
+                <div className="producto__montos">
                   <div className="producto__precio">{formatearPrecio(producto.precio)}</div>
                   {ahorro > 0 && <span className="producto__ahorro">Ahorrás {formatearPrecio(ahorro)}</span>}
                 </div>
