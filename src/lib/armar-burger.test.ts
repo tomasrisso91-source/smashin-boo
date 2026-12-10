@@ -57,12 +57,14 @@ test("sumar un medallón es subir de fase: Fase 2 y Fase 3, con la diferencia de
   assert.deepEqual(fasesSiguientes(gohan, sinF2).map((f) => f.producto.id), ["gohan-f3"]);
 });
 
-test("¿trae papas? lo dice la descripción", () => {
+test("¿trae papas? toda hamburguesa sí, aunque la descripción no lo diga", () => {
   assert.equal(traePapas(gohan), true);
-  assert.equal(traePapas(broly), false);
+  assert.equal(traePapas(broly), true); // su descripción no nombra las papas
+  assert.equal(traePapas(coca), false);
+  assert.equal(traePapas(p("combo", "Combo", "combos", 20000, "Hamburguesa y papas")), true);
 });
 
-test("hamburguesa con papas: mejorarlas; sin papas: sumarlas; y bebidas a la venta", () => {
+test("hamburguesa: mejorar las papas (nunca sumarlas aparte) y bebidas a la venta", () => {
   const conPapas = opcionesDelProducto(gohan, menu, extras);
   assert.deepEqual(conPapas.quitar.map((x) => x.id), [1]);
   assert.deepEqual(conPapas.sumar.map((x) => x.id), [2]);
@@ -71,9 +73,10 @@ test("hamburguesa con papas: mejorarlas; sin papas: sumarlas; y bebidas a la ven
   assert.deepEqual(conPapas.nivelDios, []);
   assert.deepEqual(conPapas.bebidas.map((x) => x.id), ["coca"]);
 
-  const sinPapas = opcionesDelProducto(broly, menu, extras);
-  assert.deepEqual(sinPapas.mejoraPapas, []);
-  assert.deepEqual(sinPapas.papasSueltas.map((x) => x.id), ["papas-base"]);
+  // Aunque la descripción no las nombre, la hamburguesa trae papas: se ofrece mejorarlas.
+  const broly1 = opcionesDelProducto(broly, menu, extras);
+  assert.deepEqual(broly1.mejoraPapas.map((x) => x.id), [3]);
+  assert.deepEqual(broly1.papasSueltas, []);
 });
 
 test("en la Fase 3 se ofrece Nivel Dios en vez de otra fase", () => {

@@ -17,7 +17,7 @@ export const productos: Producto[] = [
   { id: "gohan", nombre: "Gohan", descripcion: "Pan de papa, 1 medallón smash, doble feta de cheddar y porción de papas extra crunch.", precio: 12000, categoriaId: "fase-1", imagen: "/img/gohan.webp", disponible: true },
   { id: "krillin", nombre: "Krillin", descripcion: "Pan artesano, 1 medallón smash, jamón, queso y porción de papas extra crunch.", precio: 12000, categoriaId: "fase-1", imagen: "/img/krillin.webp", disponible: true },
   { id: "vegeta", nombre: "Vegeta", descripcion: "Pan de papa, 1 medallón smash, cheddar, bacon y porción de papas extra crunch.", precio: 13000, categoriaId: "fase-1", imagen: "/img/vegeta.webp", disponible: true },
-  { id: "broly", nombre: "Broly", descripcion: "Pan de semillas, 1 medallón smash, cheddar, bacon, lechuga, tomate y cebolla crispy.", precio: 15000, categoriaId: "fase-1", imagen: "/img/broly.webp", disponible: true },
+  { id: "broly", nombre: "Broly", descripcion: "Pan de semillas, 1 medallón smash, cheddar, bacon, lechuga, tomate, cebolla crispy y porción de papas extra crunch.", precio: 15000, categoriaId: "fase-1", imagen: "/img/broly.webp", disponible: true },
   { id: "freezer", nombre: "Freezer", descripcion: "Pan de queso, 1 medallón smash, cheddar, roquefort, rúcula, cebolla morada caramelizada y porción de papas extra crunch.", precio: 15000, categoriaId: "fase-1", imagen: "/img/freezer.webp", disponible: true },
 
   // ===== Fase 2 =====
