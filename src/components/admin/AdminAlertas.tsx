@@ -17,12 +17,14 @@ import {
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   AJUSTES_POR_DEFECTO,
+  alertasParaMarcarVistas,
   cocinaDesconectada,
   conteoPendiente,
   haceCuanto,
   intentosDePin,
   noAlcanzaParaHoy,
   pedidosDemorados,
+  seCierraAlVerla,
   separarAlertas,
   type AjustesAlertas,
   type Alerta,
@@ -170,13 +172,20 @@ export function AdminAlertas({
     };
   }, [cargarAlertas, cargarResumenes]);
 
-  async function verTodas(ids: number[]) {
+  // "Marcar como vistos" (todas) o "Descartar" (una): las de suba de costo y diferencia de
+  // conteo además se cierran y pasan al historial (no se arreglan solas).
+  async function marcar(alertasElegidas: { ver: number[]; cerrar: number[] }) {
+    let fallo: string | null = null;
     try {
-      await marcarVistas(ids);
-      await cargarAlertas();
+      await marcarVistas(alertasElegidas);
     } catch (e) {
-      setErrores([mensajeErrorAlertas(e)]);
+      fallo = mensajeErrorAlertas(e);
     }
+    // Se recarga siempre: aunque falle, puede que una parte se haya guardado (ej.: quedaron vistas).
+    await cargarAlertas();
+    // El aviso va después de recargar, porque cargarAlertas reemplaza la lista de errores.
+    const aviso = fallo;
+    if (aviso) setErrores((antes) => [...new Set([...antes, aviso])]);
   }
 
   // "Según el sistema no queda": la respuesta la decide alguien que está viendo la heladera.
@@ -193,7 +202,6 @@ export function AdminAlertas({
   }
 
   const { abiertas, historial, sinVer } = separarAlertas(alertas ?? []);
-  const idsSinVer = abiertas.filter((a) => a.leidaEn === null).map((a) => a.id);
 
   return (
     <div className="flex flex-col gap-5">
@@ -251,7 +259,7 @@ export function AdminAlertas({
       <Seccion
         icono={TriangleAlert}
         titulo={`Avisos${abiertas.length ? ` (${abiertas.length})` : ""}`}
-        ayuda="Los anota el sistema solo. Los de stock y agotados se cierran solos cuando cargás una compra o un conteo."
+        ayuda="Los anota el sistema solo. Los de stock y agotados se cierran solos cuando cargás una compra o un conteo. Los de suba de costo y diferencia de conteo pasan al historial cuando los marcás como vistos o los descartás."
       >
         {alertas === null ? (
           <p className="text-texto-suave">{errores.length ? "No disponible." : "Cargando…"}</p>
@@ -260,7 +268,11 @@ export function AdminAlertas({
         ) : (
           <>
             {sinVer > 0 && (
-              <button type="button" onClick={() => void verTodas(idsSinVer)} className="boton boton-borde boton-chico w-fit">
+              <button
+                type="button"
+                onClick={() => void marcar(alertasParaMarcarVistas(abiertas))}
+                className="boton boton-borde boton-chico w-fit"
+              >
                 <CheckCheck size={16} /> Marcar {sinVer === 1 ? "el nuevo como visto" : `los ${sinVer} nuevos como vistos`}
               </button>
             )}
@@ -275,6 +287,15 @@ export function AdminAlertas({
                   cuando={ahora ? haceCuanto(a.creadoEn, ahora) : undefined}
                   nueva={a.leidaEn === null}
                 >
+                  {seCierraAlVerla(a.tipo) && (
+                    <button
+                      type="button"
+                      onClick={() => void marcar({ ver: [], cerrar: [a.id] })}
+                      className="boton boton-fantasma boton-chico mt-1 self-start"
+                    >
+                      <Check size={16} aria-hidden /> Descartar
+                    </button>
+                  )}
                   {a.tipo === "sin_stock" && a.insumoId !== null && (
                     <BotonesSinStock
                       ocupado={confirmando === a.insumoId}

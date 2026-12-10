@@ -13,7 +13,7 @@ import {
   unidadVisible,
   type ResultadoConteo,
 } from "@/lib/stock";
-import { conteoAnterior, registrarConteo, traerMovimientos, ventasEntre, type DatosStock } from "@/lib/stock-datos";
+import { conteoAnterior, mensajeErrorStock, registrarConteo, traerMovimientos, ventasEntre, type DatosStock } from "@/lib/stock-datos";
 import { Aviso, claseCampo } from "../campos";
 import { claseBotonPrincipal, Encabezado } from "./comun";
 
@@ -70,19 +70,34 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
     if (lineas.length === 0) return setError("Escribí cuánto hay de al menos un insumo.");
 
     setGuardando(true);
+
+    // Paso 1: guardar el conteo. Si falla acá, no se guardó nada y se puede volver a intentar.
+    let id: number;
     try {
-      const id = await registrarConteo(borrador.nota.trim(), lineas);
-      window.localStorage.removeItem(CLAVE_BORRADOR);
+      id = await registrarConteo(borrador.nota.trim(), lineas);
+    } catch (e) {
+      setError(
+        mensajeErrorStock(e, "No se pudo guardar el conteo. Revisá la conexión.") +
+          " Lo que escribiste quedó guardado en este celular.",
+      );
+      setGuardando(false);
+      return;
+    }
+    // Ya está guardado: se borra el borrador (y se vacía la pantalla) para que nadie lo guarde dos veces.
+    window.localStorage.removeItem(CLAVE_BORRADOR);
+    setBorrador({ valores: {}, nota: "" });
+
+    // Paso 2: traer el detalle para mostrar el resultado. Si esto falla, el conteo igual quedó guardado.
+    try {
       const movimientos = await traerMovimientos({ verCostos: datos.verCostos, conteoId: id, limite: 1000 });
       const datosResultado = resultadoConteo(movimientos, datos.insumos);
       // La diferencia en pesos y la brecha sobre las ventas son solo para el admin.
       const anterior = datos.verCostos ? await conteoAnterior(id) : null;
       const ventas = anterior ? await ventasEntre(anterior, new Date().toISOString()) : 0;
       setResultado({ datos: datosResultado, ventas, brecha: anterior ? brechaInventario(datosResultado.diferenciaTotal, ventas) : null });
-    } catch {
-      setError("No se pudo guardar el conteo. Revisá la conexión (lo que escribiste quedó guardado en este celular).");
-    } finally {
       setGuardando(false);
+    } catch {
+      onTerminar("Conteo guardado (no se pudo mostrar el detalle por un problema de conexión).");
     }
   }
 

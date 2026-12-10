@@ -47,8 +47,8 @@ import { FORMATOS_IMPRESION, tamanoPagina } from "@/lib/formatos-impresion";
 import {
   COLUMNAS,
   desdeFila,
+  cambiosAlVolverAtras,
   ESTADOS_ACTIVOS,
-  estadoAnterior,
   minutosDesde,
   NOMBRE_ESTADO,
   type CambiosPedido,
@@ -60,6 +60,7 @@ import { supabaseNavegador } from "@/lib/supabase/navegador";
 import { ICONO_ESTACION } from "@/components/ui/iconos";
 import { ComandaImpresion } from "./ComandaImpresion";
 import { avisarRepartidorAsignado } from "@/app/cocina/acciones-push";
+import { refrescarTienda } from "@/app/admin/acciones-tienda";
 import { StickerImpresion } from "./StickerImpresion";
 import { elegirSticker, type Sticker } from "@/lib/stickers";
 import { GestionRepartidores } from "./GestionRepartidores";
@@ -149,6 +150,13 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
   /** Ids de los pedidos ya vistos: para saber cuáles son nuevos y hacer sonar el aviso. */
   const conocidos = useRef<Set<number> | null>(null);
   const recargarRef = useRef<() => void>(() => {});
+  /**
+   * Contador contra recargas desordenadas. Sube con cada recarga que arranca y con cada cambio
+   * que hace esta pantalla. Una recarga anota el número con el que salió: si al volver el
+   * contador ya es otro, su respuesta es vieja (empezó otra recarga o hubo un cambio después)
+   * y se descarta, así no pisa lo más nuevo. Siempre hay una recarga posterior que sí se usa.
+   */
+  const versionPedidos = useRef(0);
   /** Cuándo fue el último cambio de estado (anti doble toque). */
   const ultimoCambioEstado = useRef({ cuando: 0 });
 
@@ -164,6 +172,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     };
 
     async function recargar() {
+      const miVersion = ++versionPedidos.current;
       const desde = new Date(Date.now() - HORAS_TERMINADOS * 3_600_000).toISOString();
       const pedidosConProductos = () => supabase.from("pedidos").select("*, pedido_items(*)");
       // Dos consultas: los activos van TODOS (son los que importan y nunca son muchos);
@@ -178,6 +187,8 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           .limit(MAXIMO_TERMINADOS),
       ]);
       if (!activo) return;
+      // Mientras esperaba arrancó otra recarga o la cocina cambió algo: esta respuesta ya es vieja.
+      if (miVersion !== versionPedidos.current) return;
 
       if (activos.error || terminados.error) {
         setError("No se pudieron cargar los pedidos. Reintentando…");
@@ -455,6 +466,8 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     // Por eso se ignora cualquier cambio de estado durante 1 segundo después de otro.
     if (cambios.estado !== undefined && esDobleToque(ultimoCambioEstado.current)) return false;
     // Lo mostramos al instante; si falla, recargamos y vuelve a como estaba.
+    // Subir el contador descarta las recargas en curso (traerían el pedido como estaba antes).
+    versionPedidos.current++;
     setPedidos((lista) => lista.map((p) => (p.id === pedido.id ? { ...p, ...cambios } : p)));
     // En la base los nombres van con guion bajo.
     const fila: Record<string, unknown> = {};
@@ -467,6 +480,9 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
     // volverlo atrás le borraría los puntos al cliente y lo sacaría de la rendición del repartidor.
     if (cambios.estado !== undefined) consulta = consulta.eq("estado", pedido.estado);
     const { data, error } = await consulta.select("id");
+    // Las recargas que salieron mientras se guardaba pueden traer el dato de antes: se descartan
+    // (la recarga de abajo, que sale con el cambio ya guardado, es la que vale).
+    versionPedidos.current++;
     // Si RLS no deja cambiar el pedido (o cambió de estado), no hay error pero tampoco vuelve ninguna fila.
     const guardado = !error && data !== null && data.length > 0;
     setErrorCambio(
@@ -488,6 +504,12 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
         .from("pedidos")
         .update({ motivo_cancelacion: cambios.motivoCancelacion })
         .eq("id", pedido.id);
+    }
+    if (guardado && cambios.estado !== undefined) {
+      // Al pasar a "en preparación" (o cancelar / volver atrás) la base descuenta o devuelve
+      // stock y puede marcar productos agotados: que la tienda lo muestre ya, sin esperar
+      // los minutos de su caché. No se espera la respuesta.
+      void refrescarTienda();
     }
     recargarRef.current();
     return guardado;
@@ -789,7 +811,7 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
           </summary>
           <ul className="mt-3 divide-y divide-ki/10">
             {terminados.map((pedido) => {
-              const anterior = estadoAnterior(pedido);
+              const volverAtras = cambiosAlVolverAtras(pedido);
               return (
                 <li key={pedido.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                   <strong>#{pedido.id}</strong>
@@ -798,15 +820,11 @@ export function TableroPedidos({ nombre, esAdmin, esEncargado, onSalir }: Props)
                     {NOMBRE_ESTADO[pedido.estado]}
                   </span>
                   <span className="text-texto-suave">{formatearPrecio(pedido.total)}</span>
-                  {anterior && (
+                  {volverAtras && (
                     <button
                       type="button"
-                      onClick={() =>
-                        void cambiar(pedido, {
-                          estado: anterior,
-                          ...(pedido.estado === "cancelado" ? { motivoCancelacion: null } : {}),
-                        })
-                      }
+                      // Un cancelado borra el motivo; un entregado en efectivo vuelve a "sin pagar".
+                      onClick={() => void cambiar(pedido, volverAtras)}
                       className="boton boton-borde boton-chico ml-auto"
                     >
                       <Undo2 size={16} /> Reabrir

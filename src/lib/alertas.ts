@@ -65,6 +65,29 @@ export function separarAlertas(alertas: Alerta[]): { abiertas: Alerta[]; histori
   return { abiertas, historial, sinVer: abiertas.filter((a) => a.leidaEn === null).length };
 }
 
+/**
+ * Avisos que no se arreglan solos: una suba de costo o una diferencia de conteo ya pasaron,
+ * no hay nada que "vuelva a la normalidad". Por eso se cierran (pasan al historial) cuando
+ * alguien los marca como vistos o los descarta. Los de stock y agotados los cierra la base.
+ */
+export const TIPOS_QUE_SE_CIERRAN_AL_VERLOS: readonly TipoAlerta[] = ["suba_costo", "diferencia_conteo"];
+
+export function seCierraAlVerla(tipo: TipoAlerta): boolean {
+  return TIPOS_QUE_SE_CIERRAN_AL_VERLOS.includes(tipo);
+}
+
+/**
+ * Qué hacer al tocar "Marcar como vistos": `ver` = las abiertas sin ver; `cerrar` = las abiertas
+ * que se cierran al verlas (también las que ya se habían visto antes y quedaron abiertas).
+ */
+export function alertasParaMarcarVistas(alertas: Alerta[]): { ver: number[]; cerrar: number[] } {
+  const abiertas = alertas.filter((a) => a.resueltaEn === null);
+  return {
+    ver: abiertas.filter((a) => a.leidaEn === null).map((a) => a.id),
+    cerrar: abiertas.filter((a) => seCierraAlVerla(a.tipo)).map((a) => a.id),
+  };
+}
+
 // =========================================================
 // Pedidos demorados
 // =========================================================

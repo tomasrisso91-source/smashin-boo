@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  cambiosAlVolverAtras,
   estadoAnterior,
+  faltaRepartidorParaSalir,
   linkComoLlegar,
   linkMapaEmbebido,
   preguntarCobro,
@@ -45,6 +47,33 @@ test("volver atrás deshace exactamente el último paso", () => {
   }
   // Un cancelado se puede recuperar: vuelve a "nuevo".
   assert.equal(estadoAnterior(pedido({ estado: "cancelado" })), "nuevo");
+});
+
+test("volver atrás un entregado en efectivo lo deja sin pagar (el repartidor vuelve a ver \"Cobrar\")", () => {
+  assert.deepEqual(cambiosAlVolverAtras(pedido({ estado: "entregado", pago: "efectivo", pagado: true })), {
+    estado: "en_camino",
+    pagado: false,
+  });
+  // Transferencia o MercadoPago: se pagó aparte de la entrega, no se toca.
+  assert.deepEqual(cambiosAlVolverAtras(pedido({ estado: "entregado", pago: "transferencia", pagado: true })), {
+    estado: "en_camino",
+  });
+  assert.deepEqual(cambiosAlVolverAtras(pedido({ estado: "entregado", pago: "mercadopago", pagado: true })), {
+    estado: "en_camino",
+  });
+  // Un cancelado vuelve a "nuevo" y se borra el motivo.
+  assert.deepEqual(cambiosAlVolverAtras(pedido({ estado: "cancelado" })), { estado: "nuevo", motivoCancelacion: null });
+  // Otros pasos: solo el estado.
+  assert.deepEqual(cambiosAlVolverAtras(pedido({ estado: "listo", pagado: true })), { estado: "en_preparacion" });
+  assert.equal(cambiosAlVolverAtras(pedido({ estado: "nuevo" })), null);
+});
+
+test("\"Salió el delivery\" pide elegir el repartidor antes", () => {
+  assert.equal(faltaRepartidorParaSalir(pedido({ estado: "listo", repartidorId: null })), true);
+  assert.equal(faltaRepartidorParaSalir(pedido({ estado: "listo", repartidorId: "r1" })), false);
+  // Un retiro no lleva repartidor; y en otros pasos no se pide.
+  assert.equal(faltaRepartidorParaSalir(pedido({ entrega: "take-away", estado: "listo", repartidorId: null })), false);
+  assert.equal(faltaRepartidorParaSalir(pedido({ estado: "en_preparacion", repartidorId: null })), false);
 });
 
 test("el vuelto se calcula solo si paga en efectivo con un monto", () => {

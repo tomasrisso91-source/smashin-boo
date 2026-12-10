@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { claveParaEnvio, guardarClave, leerClaveGuardada } from "@/lib/clave-envio";
+import { AvisoCarrito } from "@/components/carrito/PanelCarrito";
 import { useCarrito } from "@/components/carrito/useCarrito";
-import { textoExtras } from "@/lib/carrito";
+import { listaConY, textoModificadores, type Carrito } from "@/lib/carrito";
 import { sonarConfirmado } from "@/lib/sonidos";
 import {
   calcularEnvio,
@@ -57,7 +58,7 @@ function recordarDatos(datos: DatosPedido | null) {
  * Al confirmar, abre WhatsApp con el pedido ya escrito para el local.
  */
 export function FormularioCheckout({ config }: { config: ConfigLocal }) {
-  const { lineas, total: subtotal, vaciar } = useCarrito();
+  const { lineas, total: subtotal, vaciar, quitarProductos, aviso, descartarAviso } = useCarrito();
   const ahora = useMomentoAhora();
   // Arranca con los datos del último pedido hecho desde este celular (lib/datos-cliente.ts).
   // En el servidor no hay localStorage, pero el formulario recién se muestra en el navegador
@@ -76,6 +77,14 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     total: number;
   } | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  /**
+   * Si el servidor dijo que algo del pedido ya no se vende: el mensaje, qué productos son y
+   * el carrito de ese momento. Apenas el carrito cambia (sacó el producto, cambió algo),
+   * el aviso deja de mostrarse solo: ya no corresponde.
+   */
+  const [problemaCarrito, setProblemaCarrito] = useState<{ mensaje: string; productoIds: string[]; lineas: Carrito } | null>(
+    null,
+  );
   /** Si el servidor avisó que el total cambió (precio o envío actualizado): el que vio el cliente y el real. */
   const [totalCambiado, setTotalCambiado] = useState<{ visto: number; real: number } | null>(null);
   // Programa de puntos: el saldo se consulta con el teléfono; por defecto se usan si hay.
@@ -131,8 +140,13 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const abierto = estaAbierto(ahora, config);
   const horariosDisponibles = horariosProgramables(ahora, config);
   const cerradoAMano = config.estado === "cerrado";
-  // Si el local está cerrado, el pedido solo puede ser programado.
-  const cuando = abierto ? datos.cuando : "programado";
+  // Cerrado y sin horarios para programar: hoy ya no se puede pedir.
+  const sinHorariosHoy = !abierto && horariosDisponibles.length === 0;
+  // Si el local está cerrado, el pedido solo puede ser programado; si está abierto pero ya
+  // no quedan horarios para programar, solo puede ser "lo antes posible".
+  const cuando = !abierto ? "programado" : horariosDisponibles.length === 0 ? "ya" : datos.cuando;
+  // El aviso del servidor vale solo para el carrito con el que se mandó.
+  const problemaVisible = problemaCarrito && problemaCarrito.lineas === lineas ? problemaCarrito : null;
   const envio = calcularEnvio(datos.entrega, config.costoEnvio);
   // Puntos: el servidor recalcula el descuento con el saldo real; este es solo para mostrar.
   const descuento = usarPuntos && puntos ? maximoCanje(puntos.saldo, subtotal, puntos.config) : 0;
@@ -150,16 +164,25 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   }
 
   function mostrarErrores(nuevosErrores: ErroresPedido) {
-    setErrores(nuevosErrores);
-    // Llevamos al cliente al primer campo con error
-    const primero = Object.keys(nuevosErrores)[0];
-    document.getElementById(`campo-${primero}`)?.focus();
+    // El del carrito se muestra aparte (con el botón para sacar lo que ya no se vende).
+    const deLosCampos: ErroresPedido = { ...nuevosErrores };
+    delete deLosCampos.carrito;
+    setErrores(deLosCampos);
+    // Llevamos al cliente al primer campo con error. Si ese campo no está en pantalla
+    // (ej.: la lista de horarios no aparece cuando no quedan), al bloque "¿Cuándo?".
+    const primero = Object.keys(deLosCampos)[0];
+    if (!primero) return;
+    const campo =
+      document.getElementById(`campo-${primero}`) ??
+      (primero === "horario" ? document.getElementById("campo-cuando") : null);
+    campo?.focus();
   }
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (enviando || enviandoAhora.current) return; // evita pedidos duplicados por doble toque
     setErrorGeneral(null);
+    setProblemaCarrito(null);
 
     // 1) Revisión rápida en el navegador (para no esperar al servidor)
     const datosFinales: DatosPedido = { ...datos, cuando };
@@ -199,6 +222,19 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           sonarConfirmado();
           vaciar();
           recordarDatos(recordar ? datosFinales : null);
+        } else if (resultado.errores.carrito) {
+          // Algo del pedido ya no se vende: se nombra con lo que dice el carrito (sirve
+          // aunque el producto ya no exista en la base) y se ofrece sacarlo.
+          const ids = resultado.productoIds ?? [];
+          const nombres = [...new Set(lineas.filter((l) => ids.includes(l.productoId)).map((l) => l.nombre))];
+          setProblemaCarrito({
+            mensaje:
+              nombres.length > 0
+                ? `${listaConY(nombres)} ya no ${nombres.length === 1 ? "está disponible: sacalo" : "están disponibles: sacalos"} del pedido y confirmá de nuevo.`
+                : resultado.mensaje,
+            productoIds: ids,
+            lineas,
+          });
         } else {
           setErrorGeneral(resultado.mensaje);
           if (resultado.totalReal !== undefined) setTotalCambiado({ visto: totalCarrito, real: resultado.totalReal });
@@ -216,6 +252,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-8">
+      {/* El carrito guardado se puso al día con el menú (lo hace el panel "Mi pedido"). */}
+      {aviso && (
+        <div className="-mb-5">
+          <AvisoCarrito texto={aviso} alCerrar={descartarAviso} />
+        </div>
+      )}
       {/* ===== Resumen ===== */}
       <section aria-labelledby="titulo-resumen" className="rounded-2xl border border-tinta/10 bg-tinta/5 p-5">
         <h2 id="titulo-resumen" className="mb-3 font-titulos text-lg font-bold">
@@ -228,7 +270,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
                 <p className="font-semibold">
                   {linea.cantidad} × {linea.nombre}
                 </p>
-                {linea.extras.length > 0 && <p className="text-sm text-texto-suave">+ {textoExtras(linea.extras)}</p>}
+                {linea.extras.length > 0 && <p className="text-sm text-texto-suave">{textoModificadores(linea.extras)}</p>}
                 {linea.comentario && <p className="text-sm text-texto-suave italic">“{linea.comentario}”</p>}
               </div>
               <span className="font-titulos">{formatearPrecio(linea.precioUnitario * linea.cantidad)}</span>
@@ -421,9 +463,10 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
                   </option>
                 ))}
               </select>
-              {errores.horario && <p className="text-sm text-rosa">{errores.horario}</p>}
             </div>
           ))}
+        {/* Afuera de la lista: así se ve aunque la lista no aparezca (no quedan horarios). */}
+        {errores.horario && <p className="text-sm text-rosa">{errores.horario}</p>}
         {errores.cuando && <p className="text-sm text-rosa">{errores.cuando}</p>}
       </fieldset>
 
@@ -501,6 +544,21 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         Recordar mis datos en este celular para el próximo pedido
       </label>
 
+      {problemaVisible && (
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
+          <p>{problemaVisible.mensaje}</p>
+          {problemaVisible.productoIds.some((id) => lineas.some((l) => l.productoId === id)) && (
+            <button
+              type="button"
+              className="boton boton-borde boton-chico"
+              onClick={() => quitarProductos(problemaVisible.productoIds)}
+            >
+              {problemaVisible.productoIds.length === 1 ? "Sacarlo del pedido" : "Sacarlos del pedido"}
+            </button>
+          )}
+        </div>
+      )}
+
       {(errorGeneral || Object.values(errores).some(Boolean)) && (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
           <p>{errorGeneral ?? "Revisá los datos marcados: cada uno dice qué falta."}</p>
@@ -518,10 +576,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </div>
       )}
 
-      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano} aria-busy={enviando}>
+      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano || sinHorariosHoy} aria-busy={enviando}>
         {cerradoAMano
           ? "No estamos tomando pedidos"
-          : enviando
+          : sinHorariosHoy
+            ? "Hoy ya no tomamos pedidos"
+            : enviando
             ? "Enviando pedido…"
             : `Confirmar pedido · ${formatearPrecio(total)}`}
       </button>

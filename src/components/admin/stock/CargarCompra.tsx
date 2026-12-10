@@ -6,7 +6,7 @@ import { IconoAgregar } from "@/components/ui/iconos";
 import { leerNumero, textoPesos } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import { textoStock, type InsumoStock } from "@/lib/stock";
-import { registrarCompra, type DatosStock } from "@/lib/stock-datos";
+import { mensajeErrorStock, registrarCompra, type DatosStock } from "@/lib/stock-datos";
 import { Aviso, Campo, claseCampo } from "../campos";
 import { claseBotonPrincipal, Encabezado, hoyArgentina, SelectorInsumo } from "./comun";
 
@@ -100,8 +100,8 @@ export function CargarCompra({
             ? ` ${sinControl === 1 ? "Un insumo todavía no se contó" : `${sinControl} insumos todavía no se contaron`}: su stock empieza a llevarse con el primer conteo.`
             : ""),
       );
-    } catch {
-      setError("No se pudo guardar la compra. Revisá la conexión.");
+    } catch (e) {
+      setError(mensajeErrorStock(e, "No se pudo guardar la compra. Revisá la conexión."));
       setGuardando(false);
     }
   }

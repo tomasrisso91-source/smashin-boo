@@ -39,12 +39,13 @@ export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
     p_expira: sesion.expira.toISOString(),
   });
   if (error) {
-    return {
-      ok: false,
-      mensaje: error.message.includes("demasiados_intentos")
-        ? "Demasiados intentos fallidos. Esperá 15 minutos o avisale a la cocina."
-        : "No se pudo ingresar. Probá de nuevo.",
-    };
+    if (error.message.includes("demasiados_intentos")) {
+      return { ok: false, mensaje: "Demasiados intentos fallidos. Esperá 15 minutos o avisale a la cocina." };
+    }
+    // Error inesperado de la base: queda anotado en el servidor (los registros de Vercel) para
+    // poder averiguar qué pasó. Se anota solo el error, NUNCA el PIN.
+    console.error("ingresar_reparto_con_sesion falló:", error.code, error.message, error.details);
+    return { ok: false, mensaje: "No se pudo ingresar. Probá de nuevo." };
   }
 
   const fila = (data as { id_repartidor: string; nombre_repartidor: string }[] | null)?.[0];
@@ -103,14 +104,22 @@ export async function avanzarPedido(pedidoEntrada: unknown, accion: Accion): Pro
       ? { estado: "en_camino" }
       : { estado: "entregado", ...(pedido.pago === "efectivo" ? { pagado: true } : {}) };
 
-  const { error } = await admin
+  const { data: actualizados, error } = await admin
     .from("pedidos")
     .update(cambios)
     .eq("id", pedidoId)
     .eq("repartidor_id", repartidor.id)
-    .eq("estado", desde); // si justo lo cambió la cocina, no pisamos nada
+    .eq("estado", desde) // si justo lo cambió la cocina, no pisamos nada
+    .select("id"); // devuelve las filas que cambió: así sabemos si se guardó de verdad
 
   if (error) return { ok: false, mensaje: "No se pudo guardar. Revisá la conexión." };
+  // 0 filas = entre la lectura de arriba y este guardado la cocina lo cambió (lo canceló,
+  // lo pasó a otro repartidor o lo movió de estado): no se guardó nada.
+  // (No se refresca acá: el error se ve en la tarjeta, y en la próxima actualización de la lista,
+  // si el pedido ya no es suyo, aparece el cartel de "ya no está asignado a vos".)
+  if (!actualizados || actualizados.length === 0) {
+    return { ok: false, mensaje: "El pedido cambió de estado (quizás la cocina lo canceló). Actualizá la lista." };
+  }
 
   refresh();
   return { ok: true };

@@ -155,6 +155,30 @@ export function estadoAnterior(pedido: PedidoCocina): EstadoPedido | null {
   }
 }
 
+/**
+ * Qué se guarda al tocar "Volver" o "Reabrir" (o null si no hay paso anterior).
+ * - Un cancelado vuelve a "nuevo" y se borra el motivo de la cancelación.
+ * - Un entregado EN EFECTIVO vuelve a figurar sin pagar: el "pagado" lo había puesto la entrega,
+ *   y si no se saca, el repartidor dejaría de ver "Cobrar $X" y no le sumaría a lo que rinde.
+ *   (Transferencia y MercadoPago se pagan aparte de la entrega: ahí "pagado" no se toca.)
+ */
+export function cambiosAlVolverAtras(pedido: PedidoCocina): CambiosPedido | null {
+  const anterior = estadoAnterior(pedido);
+  if (!anterior) return null;
+  const cambios: CambiosPedido = { estado: anterior };
+  if (pedido.estado === "cancelado") cambios.motivoCancelacion = null;
+  if (pedido.estado === "entregado" && pedido.pago === "efectivo" && pedido.pagado) cambios.pagado = false;
+  return cambios;
+}
+
+/**
+ * ¿Falta elegir el repartidor para poder tocar "Salió el delivery"?
+ * Sin repartidor, el pedido quedaría "en camino" sin que nadie lo vea en /reparto.
+ */
+export function faltaRepartidorParaSalir(pedido: PedidoCocina): boolean {
+  return siguienteEstado(pedido) === "en_camino" && !pedido.repartidorId;
+}
+
 /** Texto del botón principal de cada tarjeta. */
 export function textoAvanzar(pedido: PedidoCocina): string | null {
   switch (pedido.estado) {

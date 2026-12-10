@@ -25,7 +25,8 @@ import { separarModificadores } from "@/lib/carrito";
 import { claveItem, estacionDeItem, type ColorSemaforo, type Estacion, type Semaforo } from "@/lib/cocina";
 import { formatearHora } from "@/lib/horarios";
 import {
-  estadoAnterior,
+  cambiosAlVolverAtras,
+  faltaRepartidorParaSalir,
   MOTIVOS_CANCELACION,
   NOMBRE_ORIGEN,
   NOMBRE_PAGO,
@@ -89,19 +90,32 @@ export function TarjetaPedido({
   onImprimir,
 }: Props) {
   const siguiente = siguienteEstado(pedido);
-  const anterior = estadoAnterior(pedido);
+  const volverAtras = cambiosAlVolverAtras(pedido);
   const cambio = vuelto(pedido);
   const sePuedeTachar = pedido.estado === "en_preparacion";
   const tachados = pedido.items.filter((item) => hechos.has(claveItem(pedido.id, item.id))).length;
   const todoHecho = sePuedeTachar && pedido.items.length > 0 && tachados === pedido.items.length;
   const [cancelando, setCancelando] = useState(false);
   const [preguntandoCobro, setPreguntandoCobro] = useState(false);
+  /** Aviso corto en la tarjeta (ej.: falta elegir el repartidor). */
+  const [aviso, setAviso] = useState<string | null>(null);
+  /**
+   * Repartidor elegido para un pedido que YA salió: se pide confirmar antes de guardarlo,
+   * porque el que lo lleva deja de verlo en su celular. "" = dejarlo sin asignar.
+   */
+  const [repartidorAConfirmar, setRepartidorAConfirmar] = useState<string | null>(null);
+  const enCamino = pedido.estado === "en_camino";
+  const nombreRepartidor = (id: string | null) =>
+    repartidores.find((r) => r.id === id)?.nombre ?? "el repartidor";
 
   const IconoEntrega = ICONO_ENTREGA[pedido.entrega];
   const IconoOrigen = pedido.origen ? ICONO_ORIGEN[pedido.origen] : null;
 
   async function avanzar() {
     if (!siguiente) return;
+    // Sin repartidor el pedido quedaría "en camino" sin que nadie lo vea en /reparto.
+    if (faltaRepartidorParaSalir(pedido)) return setAviso("Elegí el repartidor antes de marcar que salió.");
+    setAviso(null);
     // Entregar algo sin pagar: primero se pregunta si se cobró (ver preguntarCobro).
     if (preguntarCobro(pedido)) return setPreguntandoCobro(true);
     const eraNuevo = pedido.estado === "nuevo";
@@ -248,7 +262,13 @@ export function TarjetaPedido({
           <IconoEntrega size={16} className="text-texto-suave" /> Repartidor:
           <select
             value={pedido.repartidorId ?? ""}
-            onChange={(e) => void onCambiar({ repartidorId: e.target.value || null })}
+            onChange={(e) => {
+              const elegido = e.target.value;
+              setAviso(null);
+              // Si ya salió, primero se confirma (abajo); si no, se guarda directo.
+              if (enCamino) setRepartidorAConfirmar(elegido);
+              else void onCambiar({ repartidorId: elegido || null });
+            }}
             className={`flex-1 rounded-lg border bg-fondo-2 px-2 py-1 ${
               pedido.repartidorId ? "border-ki/30" : "border-rosa/50 text-rosa"
             }`}
@@ -263,6 +283,39 @@ export function TarjetaPedido({
               ))}
           </select>
         </label>
+      )}
+
+      {/* Cambiar el repartidor de un pedido que ya salió: se confirma antes. */}
+      {repartidorAConfirmar !== null && (
+        <div className="flex flex-col gap-2 rounded-lg border border-rosa/40 bg-rosa/5 p-3">
+          <p className="text-sm font-semibold text-rosa">
+            El pedido #{pedido.id} ya salió con {nombreRepartidor(pedido.repartidorId)}.{" "}
+            {repartidorAConfirmar
+              ? `¿Pasarlo a ${nombreRepartidor(repartidorAConfirmar)}?`
+              : "¿Dejarlo sin repartidor?"}{" "}
+            Avisale a {nombreRepartidor(pedido.repartidorId)}: deja de verlo en su celular.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const elegido = repartidorAConfirmar;
+                setRepartidorAConfirmar(null);
+                void onCambiar({ repartidorId: elegido || null });
+              }}
+              className="boton boton-peligro boton-chico"
+            >
+              Sí, cambiar
+            </button>
+            <button
+              type="button"
+              onClick={() => setRepartidorAConfirmar(null)}
+              className="boton boton-fantasma boton-chico"
+            >
+              No, dejarlo como está
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Pago */}
@@ -289,6 +342,12 @@ export function TarjetaPedido({
           {pedido.pagado ? "Pagado" : "Sin pagar"}
         </button>
       </div>
+
+      {aviso && (
+        <p role="alert" className="rounded-lg border border-rosa/50 bg-rosa/10 px-3 py-2 font-semibold text-rosa">
+          {aviso}
+        </p>
+      )}
 
       {/* Acciones */}
       <div className="flex flex-wrap gap-2">
@@ -324,10 +383,10 @@ export function TarjetaPedido({
         >
           <Printer size={18} /> Comanda
         </button>
-        {anterior && (
+        {volverAtras && (
           <button
             type="button"
-            onClick={() => void onCambiar({ estado: anterior })}
+            onClick={() => void onCambiar(volverAtras)}
             className="boton boton-borde min-h-12 w-12 p-0"
             title="Volver al paso anterior"
             aria-label="Volver al paso anterior"
@@ -377,6 +436,13 @@ export function TarjetaPedido({
           <p className="text-sm font-semibold text-rosa">
             ¿Por qué se cancela el pedido #{pedido.id} de {pedido.clienteNombre}?
           </p>
+          {/* Si ya salió, el repartidor lo está llevando: que la cocina lo sepa antes de elegir. */}
+          {enCamino && (
+            <p className="rounded-lg bg-rosa px-3 py-2 text-sm font-bold text-oscuro">
+              Ojo: este pedido ya salió con {nombreRepartidor(pedido.repartidorId)}. Si lo cancelás, deja de verlo en su
+              celular: avisale.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {MOTIVOS_CANCELACION.map((motivo) => (
               <button

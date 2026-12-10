@@ -16,7 +16,9 @@ import {
   PackageCheck,
   Phone,
   UserRound,
+  TriangleAlert,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -25,7 +27,7 @@ import { useEnLinea } from "@/components/ui/useEnLinea";
 import { GUIA_REPARTO } from "@/components/personal/guias";
 import { PasosGuia } from "@/components/personal/PasosGuia";
 import { useValorGuardado } from "@/components/personal/useValorGuardado";
-import { NotificacionesReparto, soltarNotificaciones } from "./NotificacionesReparto";
+import { direccionNotificaciones, NotificacionesReparto, soltarNotificaciones } from "./NotificacionesReparto";
 import { LOCAL } from "@/data/local";
 import { activarSonido, sonarAviso } from "@/lib/aviso-sonoro";
 import { formatearPrecio } from "@/lib/formato";
@@ -39,7 +41,7 @@ import {
   vuelto,
   type PedidoCocina,
 } from "@/lib/pedidos-cocina";
-import { PATRON_VIBRACION, pedidosNuevos } from "@/lib/reparto/avisos";
+import { PATRON_VIBRACION, pedidosNuevos, pedidosQuitados } from "@/lib/reparto/avisos";
 import type { DatosReparto } from "@/lib/reparto/datos";
 
 // Pedidos asignados al repartidor. Se actualiza al instante cuando llega la notificación
@@ -54,6 +56,7 @@ const SEGUNDOS_ACTUALIZAR = 20;
 export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosReparto }) {
   const router = useRouter();
   const [cerrando, iniciarCierre] = useTransition();
+  const [errorSalir, setErrorSalir] = useState<string | null>(null);
   const enLinea = useEnLinea();
   /** "1" cuando ya vio la bienvenida en este celular. */
   const [bienvenidaVista, marcarBienvenidaVista] = useValorGuardado("smashingbuu:reparto-bienvenida-vista");
@@ -65,6 +68,10 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
   const [avisoActivo, setAvisoActivo] = useState(false);
   /** Pedidos que había en la actualización anterior (null = recién abrió la pantalla). */
   const pedidosAnteriores = useRef<number[] | null>(null);
+  /** Pedidos que este repartidor marcó "Entregado" (desaparecen de la lista y está bien). */
+  const entregadosPorMi = useRef<Set<number>>(new Set());
+  /** Pedidos que la cocina le sacó (cancelados o pasados a otro): se muestra un cartel por cada uno. */
+  const [quitados, setQuitados] = useState<number[]>([]);
 
   // El primer toque en cualquier parte de la pantalla habilita el sonido.
   useEffect(() => {
@@ -81,7 +88,13 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
   useEffect(() => {
     const actuales = datos.pendientes.map((p) => p.id);
     const nuevos = pedidosNuevos(pedidosAnteriores.current, actuales);
+    const sacados = pedidosQuitados(pedidosAnteriores.current, actuales, entregadosPorMi.current);
     pedidosAnteriores.current = actuales;
+    if (sacados.length > 0) {
+      // Se muestra apenas llegan los datos (para eso está este efecto: avisar de un cambio).
+      setQuitados((previos) => [...previos, ...sacados.filter((id) => !previos.includes(id))]);
+      navigator.vibrate?.([...PATRON_VIBRACION]);
+    }
     if (nuevos.length === 0) return;
     sonarAviso(); // si todavía no tocó la pantalla, no suena (no da error)
     navigator.vibrate?.([...PATRON_VIBRACION]);
@@ -116,7 +129,7 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
         <div>
           <h1 className="font-titulos text-xl font-black text-ki">Hola, {nombre}</h1>
           <p className="text-sm text-texto-suave">
-            Últimas 12 h: {datos.entregados} entregados · efectivo a rendir{" "}
+            Hoy: {datos.entregados} entregados · efectivo a rendir{" "}
             <strong className="text-texto">{formatearPrecio(datos.efectivoCobrado)}</strong>
           </p>
         </div>
@@ -133,17 +146,51 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
         <button
           type="button"
           disabled={cerrando}
-          onClick={() =>
+          onClick={() => {
+            setErrorSalir(null);
             iniciarCierre(async () => {
-              // Primero se apagan las notificaciones de este celular, después se cierra la sesión.
-              await salir(await soltarNotificaciones());
-            })
-          }
+              // Primero se cierra la sesión (el servidor borra también la dirección de notificaciones).
+              // Recién si salió bien se apagan en este celular: sin señal, no queda a medio salir.
+              try {
+                await salir(await direccionNotificaciones());
+              } catch {
+                setErrorSalir("No hay señal: no se pudo salir. Probá de nuevo.");
+                return;
+              }
+              await soltarNotificaciones();
+            });
+          }}
           className="boton boton-fantasma boton-chico"
         >
           <LogOut size={16} /> Salir
         </button>
       </header>
+
+      {errorSalir && (
+        <p role="alert" className="rounded-xl border border-rosa/50 bg-rosa/10 px-4 py-3 font-semibold text-rosa">
+          {errorSalir}
+        </p>
+      )}
+
+      {/* La cocina le sacó un pedido que tenía: bien visible, por si ya salió a llevarlo. */}
+      {quitados.map((id) => (
+        <div key={id} role="alert" className="flex items-start gap-3 rounded-xl bg-rosa px-4 py-3 text-oscuro">
+          <TriangleAlert size={28} className="shrink-0" aria-hidden />
+          <p className="flex-1 font-semibold">
+            El pedido #{id} ya no está asignado a vos (la cocina lo canceló o lo pasó a otro repartidor). Si estás en
+            viaje, consultá con el local.
+          </p>
+          <button
+            type="button"
+            onClick={() => setQuitados((previos) => previos.filter((otro) => otro !== id))}
+            className="boton boton-fantasma boton-icono shrink-0 text-oscuro"
+            aria-label={`Cerrar el aviso del pedido #${id}`}
+            title="Cerrar"
+          >
+            <X size={20} />
+          </button>
+        </div>
+      ))}
 
       {mostrarGuia && (
         <section className="panel flex flex-col gap-3 p-4" aria-label="Cómo se usa">
@@ -197,13 +244,28 @@ export function ListaReparto({ nombre, datos }: { nombre: string; datos: DatosRe
           <p>No tenés pedidos asignados. Se actualiza solo.</p>
         </div>
       ) : (
-        datos.pendientes.map((pedido) => <TarjetaReparto key={pedido.id} pedido={pedido} />)
+        datos.pendientes.map((pedido) => (
+          <TarjetaReparto
+            key={pedido.id}
+            pedido={pedido}
+            anotarEntregaPropia={(id, entregando) => {
+              if (entregando) entregadosPorMi.current.add(id);
+              else entregadosPorMi.current.delete(id);
+            }}
+          />
+        ))
       )}
     </div>
   );
 }
 
-function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
+interface PropsTarjeta {
+  pedido: PedidoCocina;
+  /** Anota (true) o desanota (false) que este repartidor está marcando el pedido como entregado. */
+  anotarEntregaPropia: (pedidoId: number, entregando: boolean) => void;
+}
+
+function TarjetaReparto({ pedido, anotarEntregaPropia }: PropsTarjeta) {
   const [enviando, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
   /** Mapa abierto dentro de la tarjeta (no sale de la app). */
@@ -216,10 +278,17 @@ function TarjetaReparto({ pedido }: { pedido: PedidoCocina }) {
     iniciar(async () => {
       // Sin señal, la llamada al servidor no llega y tira un error: se avisa acá mismo
       // (si no, saltaría la página de error general y el repartidor no sabría qué pasó).
+      // Se anota ANTES de llamar al servidor: la lista nueva (sin este pedido) puede llegar junto
+      // con la respuesta, y así no aparece el cartel de "ya no está asignado a vos".
+      if (accion === "entregar") anotarEntregaPropia(pedido.id, true);
       try {
         const resultado = await avanzarPedido(pedido.id, accion);
-        if (!resultado.ok) setError(resultado.mensaje);
+        if (!resultado.ok) {
+          anotarEntregaPropia(pedido.id, false);
+          setError(resultado.mensaje);
+        }
       } catch {
+        anotarEntregaPropia(pedido.id, false);
         setError("No se pudo guardar: parece que no hay señal. Probá de nuevo en un momento.");
       }
     });

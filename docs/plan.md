@@ -182,6 +182,20 @@ Los 3 que habían quedado para después, con `0033_seguridad_pendientes.sql` (co
 
 Informe completo de la auditoría: `C:\Users\tomas\security-audit-skill\smashing-boo\run-1\FINAL-REPORT.md` (fuera del proyecto).
 
+### Arreglos de funcionamiento de la segunda revisión (diciembre 2026) ✅
+
+Segunda revisión (seguridad + bugs). Se arreglaron los bugs de funcionamiento; los temas de seguridad
+nuevos quedaron para después (puntos atados al primer navegador, el encargado cambiando costos al cargar
+una compra, pesos en los textos de algunos avisos, notificaciones de reparto después de vencer la sesión).
+Necesita `0036_bugs_auditoria.sql` (correrlo antes de publicar el código).
+
+- **Cierre**: acepta rendiciones negativas (la caja le paga al repartidor), revisa que no hayan cambiado los pedidos antes de guardar, no se traba si falla una carga (botón Reintentar), al reabrir una noche no congela lo rendido, frena montos absurdos y al encargado le muestra las noches viejas en solo lectura.
+- **Cocina y reparto**: reabrir un entregado en efectivo vuelve a "sin cobrar"; cancelar o cambiar el repartidor de un pedido en camino pide confirmación y al repartidor le aparece un cartel; no deja marcar "salió" sin repartidor; las recargas viejas no pisan cambios nuevos; el repartidor ve errores claros sin señal; el efectivo a rendir cuenta la jornada (6:00 a 6:00); al cambiar estados la tienda refresca los agotados.
+- **Stock y avisos**: los avisos de suba de costo y diferencia de conteo pasan al historial al verlos (o con "Descartar"); un conteo no se puede guardar dos veces; se ven los motivos reales de los errores; los datos de prueba no cuentan; los extras "Sin …" con insumos dados de baja se ven bien.
+- **Tienda**: el carrito guardado se pone al día con el menú (precios, fotos, productos que ya no están) y avisa; un reintento de un pedido ya guardado no da "se agotó"; los intentos fallidos no cuentan para el freno por conexión (que sube a 12 cada 15 min); con el local cerrado y sin horarios el botón dice "Hoy ya no tomamos pedidos"; la configuración de respaldo no queda en caché; subir de fase no pierde extras; tope de 20 por renglón con aviso.
+
+Informe: `C:\Users\tomas\security-audit-skill\smashing-boo\run-2\FINAL-REPORT.md` (fuera del proyecto).
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"

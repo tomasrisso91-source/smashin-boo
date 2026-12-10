@@ -44,10 +44,13 @@ export interface FilaExtra {
 
 export type ResultadoPrecios =
   | { ok: true; carrito: Carrito; subtotal: number }
-  /** Productos que ya no se venden (nombres de los que siguen en el menú, para avisarle al cliente). */
-  | { ok: false; motivo: "producto"; nombres: string[] }
+  /**
+   * Productos que ya no se venden: sus ids (el navegador los busca en el carrito para nombrarlos,
+   * aunque ya no existan en la base) y los nombres de los que siguen en el menú.
+   */
+  | { ok: false; motivo: "producto"; ids: string[]; nombres: string[] }
   /** Un extra que ya no se vende o no corresponde a ese producto. */
-  | { ok: false; motivo: "extra"; producto: string };
+  | { ok: false; motivo: "extra"; productoId: string; producto: string };
 
 function aLaVenta(
   fila: { disponible?: boolean; agotado_por_stock?: boolean; componentes_a_la_venta?: boolean } | undefined,
@@ -69,7 +72,8 @@ export function recalcularPedido(
     const nombres = noDisponibles
       .map((i) => productoPorId.get(i.productoId)?.nombre)
       .filter((n): n is string => Boolean(n));
-    return { ok: false, motivo: "producto", nombres: [...new Set(nombres)] };
+    const ids = [...new Set(noDisponibles.map((i) => i.productoId))];
+    return { ok: false, motivo: "producto", ids, nombres: [...new Set(nombres)] };
   }
 
   // 2) Extras: a la venta y ofrecidos para la categoría de ese producto. Un "Sin …" es gratis.
@@ -80,7 +84,7 @@ export function recalcularPedido(
     for (const id of item.extraIds) {
       const extra = extraPorId.get(id);
       if (!extra || !aLaVenta(extra) || !extra.categorias.includes(producto.categoria_id)) {
-        return { ok: false, motivo: "extra", producto: producto.nombre };
+        return { ok: false, motivo: "extra", productoId: producto.id, producto: producto.nombre };
       }
       const quitar = extra.tipo === "quitar";
       elegidos.push({ id, nombre: extra.nombre, precio: quitar ? 0 : extra.precio, ...(quitar ? { quitar: true } : {}) });

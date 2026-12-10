@@ -6,7 +6,7 @@
 // revisamos la forma de los datos, recalculamos los precios con la base de datos
 // y validamos todo antes de guardar.
 
-import { CANTIDAD_MAXIMA_POR_LINEA } from "@/lib/carrito";
+import { CANTIDAD_MAXIMA_POR_LINEA, crearIdLinea, type Carrito, type ExtraElegido } from "@/lib/carrito";
 import {
   armarMensajeWhatsApp,
   calcularEnvio,
@@ -57,6 +57,11 @@ export type ResultadoPedido =
       mensaje: string;
       /** Solo si el total cambió desde que el cliente lo vio: el total real, para que confirme de nuevo. */
       totalReal?: number;
+      /**
+       * Solo si algún producto (o un extra suyo) ya no se vende: sus ids. El navegador los busca
+       * en el carrito para nombrarlos y ofrecer sacarlos del pedido.
+       */
+      productoIds?: string[];
     };
 
 const MAXIMO_LINEAS = 50;
@@ -210,6 +215,61 @@ async function pedidoYaGuardado(
 }
 
 /**
+ * Las líneas de un pedido que ya está guardado, leídas de la base (para armar el mensaje
+ * de WhatsApp de un reintento sin volver a revisar precios ni disponibilidad).
+ * Si no se pueden leer, devuelve una lista vacía: el número del pedido es lo importante.
+ */
+async function lineasGuardadas(supabase: ReturnType<typeof supabaseAdmin>, pedidoId: number): Promise<Carrito> {
+  const { data, error } = await supabase
+    .from("pedido_items")
+    .select("producto_id, nombre, precio_unitario, cantidad, comentario, extras")
+    .eq("pedido_id", pedidoId)
+    .order("id");
+  if (error || !data) {
+    console.error("crearPedido: no se pudieron leer los productos del pedido ya guardado", error);
+    return [];
+  }
+  return data.map((fila) => {
+    const extras = (Array.isArray(fila.extras) ? fila.extras : []) as ExtraElegido[];
+    const comentario = fila.comentario ?? "";
+    const productoId = fila.producto_id ?? "";
+    return {
+      id: crearIdLinea(productoId, extras, comentario),
+      productoId,
+      nombre: fila.nombre,
+      precioUnitario: fila.precio_unitario,
+      imagen: "",
+      cantidad: fila.cantidad,
+      comentario,
+      extras,
+    };
+  });
+}
+
+/**
+ * Devuelve el lugar que ocupó este intento en el freno de "muchos pedidos desde esta conexión"
+ * (registrar_envio_pedido lo anota antes de guardar). Se usa cuando el pedido NO se pudo guardar
+ * por un problema nuestro: no es justo que esos intentos fallidos le cuenten al cliente.
+ * Borra el registro más nuevo de esa conexión y ese teléfono. Si falla, solo queda en el log.
+ */
+async function devolverIntento(supabase: ReturnType<typeof supabaseAdmin>, ip: string, telefono: string) {
+  const { data, error } = await supabase
+    .from("envios_pedido")
+    .select("id")
+    .eq("ip", ip)
+    .eq("telefono", telefono)
+    .order("creado_en", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("crearPedido: no se pudo devolver el intento al freno de pedidos", error);
+    return;
+  }
+  const { error: errorBorrar } = await supabase.from("envios_pedido").delete().eq("id", data.id);
+  if (errorBorrar) console.error("crearPedido: no se pudo devolver el intento al freno de pedidos", errorBorrar);
+}
+
+/**
  * Guarda el pedido. `totalVisto` es el total que el cliente vio en el botón:
  * si los precios, el envío o sus puntos cambiaron mientras tanto, no se guarda y se le avisa el total nuevo.
  * `usarPuntos`: el cliente marcó "usar mis puntos" (se descuenta lo máximo que permiten las reglas).
@@ -226,6 +286,20 @@ export async function crearPedido(
   const supabase = supabaseAdmin();
   // Clave única de este intento (la arma el navegador): evita guardar dos veces el mismo pedido.
   const clave = typeof claveEnvio === "string" && FORMA_CLAVE.test(claveEnvio) ? claveEnvio.toLowerCase() : null;
+
+  // 0) Reintento de un pedido que ya entró (al cliente no le llegó la respuesta y tocó de nuevo):
+  // se responde con ese mismo pedido y no se guarda otro. Va ANTES de cualquier revisión:
+  // si mientras tanto se agotó algo o se descontaron sus puntos, el pedido igual ya está hecho.
+  const yaGuardado = await pedidoYaGuardado(supabase, clave);
+  if (yaGuardado) {
+    return await respuestaPedidoGuardado(
+      datos,
+      await lineasGuardadas(supabase, yaGuardado.id),
+      yaGuardado.id,
+      yaGuardado.codigo_seguimiento,
+      yaGuardado.descuento_puntos ?? 0,
+    );
+  }
 
   // 1) Precios REALES desde la base de datos (nunca los del navegador).
   const ids = [...new Set(items.map((i) => i.productoId))];
@@ -247,11 +321,13 @@ export async function crearPedido(
   );
   if (!precios.ok && precios.motivo === "producto") {
     // Se nombra el producto (si todavía existe en el menú) para que el cliente sepa cuál sacar.
+    // Además van los ids: el navegador los nombra con su carrito aunque ya no existan en la base.
     const cual = precios.nombres.length > 0 ? `Se agotó ${precios.nombres.join(", ")}` : "Se agotó algún producto de tu pedido";
     return {
       ok: false,
       errores: { carrito: "Algún producto ya no está disponible." },
       mensaje: `${cual}. Sacalo del pedido y confirmá de nuevo.`,
+      productoIds: precios.ids,
     };
   }
   if (!precios.ok) {
@@ -259,16 +335,10 @@ export async function crearPedido(
       ok: false,
       errores: { carrito: "Algún extra ya no está disponible." },
       mensaje: `Un extra de ${precios.producto} ya no está disponible. Sacá ese producto del pedido y agregalo de nuevo.`,
+      productoIds: [precios.productoId],
     };
   }
   const { carrito, subtotal } = precios;
-
-  // Reintento de un pedido que ya entró: se responde con ese mismo pedido (no se guarda otro).
-  // Va antes de las demás revisiones: por ejemplo, los puntos ya se descontaron y el total "cambiaría".
-  const yaGuardado = await pedidoYaGuardado(supabase, clave);
-  if (yaGuardado) {
-    return await respuestaPedidoGuardado(datos, carrito, yaGuardado.id, yaGuardado.codigo_seguimiento, yaGuardado.descuento_puntos ?? 0);
-  }
 
   // 2) Validación con la hora del servidor (hora argentina).
   // La configuración se lee al momento: si el admin cerró el local, no entra el pedido.
@@ -307,10 +377,13 @@ export async function crearPedido(
   // Si la función todavía no existe en la base (falta correr 0009_seguridad.sql)
   // o falla, el pedido igual entra: vender es más importante que este freno.
   const telefono = soloNumeros(datos.telefono);
+  const ip = await ipDeLaConexion();
   const { data: frenado, error: errorLimite } = await supabase.rpc("registrar_envio_pedido", {
-    p_ip: await ipDeLaConexion(),
+    p_ip: ip,
     p_telefono: telefono,
   });
+  /** true si este intento quedó anotado en el freno (para devolverlo si el pedido no se guarda). */
+  const intentoAnotado = !errorLimite && frenado == null;
   if (errorLimite) {
     console.error("crearPedido: no se pudo revisar el límite de pedidos", errorLimite);
   } else if (frenado === "telefono" || frenado === "conexion") {
@@ -349,6 +422,10 @@ export async function crearPedido(
       extras: linea.extras.map((e) => ({ id: e.id, nombre: e.nombre, precio: e.precio, ...(e.quitar ? { quitar: true } : {}) })),
     })),
   });
+
+  // Si no se guardó, el intento no le cuenta al cliente en el freno de pedidos:
+  // la falla fue nuestra (o cambió su saldo de puntos), no un abuso.
+  if ((errorPedido || !pedido) && intentoAnotado) await devolverIntento(supabase, ip, telefono);
 
   // La base revisa de nuevo el saldo (por si el mismo cliente mandó dos pedidos a la vez).
   if (errorPedido?.message?.startsWith("PUNTOS:")) {

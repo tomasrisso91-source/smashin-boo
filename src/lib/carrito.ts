@@ -151,3 +151,155 @@ export function leerLinea(dato: unknown): LineaCarrito | null {
   const extras = Array.isArray(linea.extras) ? linea.extras.filter(esExtraValido) : [];
   return { ...(linea as unknown as LineaCarrito), extras };
 }
+
+/** Saca del carrito todas las líneas de esos productos (ej.: los que el servidor dijo que se agotaron). */
+export function quitarProductos(carrito: Carrito, productoIds: readonly string[]): Carrito {
+  return carrito.filter((linea) => !productoIds.includes(linea.productoId));
+}
+
+/**
+ * Cuántas unidades más se pueden sumar a la línea que tendría ese producto con esos extras
+ * y ese comentario, sin pasarse del tope de CANTIDAD_MAXIMA_POR_LINEA (0 = ya está llena).
+ */
+export function cuantasFaltanParaElTope(
+  carrito: Carrito,
+  productoId: string,
+  extras: { id: number }[],
+  comentario: string,
+): number {
+  const id = crearIdLinea(productoId, extras, comentario.trim());
+  const yaHay = carrito.find((linea) => linea.id === id)?.cantidad ?? 0;
+  return Math.max(CANTIDAD_MAXIMA_POR_LINEA - yaHay, 0);
+}
+
+// ---------- Comparar el carrito guardado con el menú actual ----------
+// El carrito queda guardado en el celular: puede tener precios viejos, o productos y extras
+// que ya no se venden. Al abrir la tienda se compara con el menú de ahora.
+
+/** Lo que hace falta de cada producto del menú para revisar el carrito. */
+export interface ProductoParaSincronizar {
+  id: string;
+  nombre: string;
+  precio: number;
+  imagen: string;
+  disponible: boolean;
+  categoriaId: string;
+}
+
+/** Lo que hace falta de cada extra a la venta. */
+export interface ExtraParaSincronizar {
+  id: number;
+  nombre: string;
+  precio: number;
+  tipo: "agregar" | "quitar";
+  categorias: readonly string[];
+}
+
+export interface ResultadoSincronizacion {
+  /** El carrito al día (el MISMO objeto si no cambió nada). */
+  carrito: Carrito;
+  /** Lo que se sacó porque ya no se vende: "Gohan" o "Bacon (de Gohan)". */
+  quitados: string[];
+  /** true si cambió el precio de algo que sigue en el pedido. */
+  cambiaronPrecios: boolean;
+  /** true si hubo cualquier cambio (si no, no hace falta guardar nada). */
+  cambio: boolean;
+}
+
+function mismaLinea(a: LineaCarrito, b: LineaCarrito): boolean {
+  return (
+    a.id === b.id &&
+    a.productoId === b.productoId &&
+    a.nombre === b.nombre &&
+    a.precioUnitario === b.precioUnitario &&
+    a.imagen === b.imagen &&
+    a.cantidad === b.cantidad &&
+    a.comentario === b.comentario &&
+    a.extras.length === b.extras.length &&
+    a.extras.every(
+      (extra, i) =>
+        extra.id === b.extras[i].id &&
+        extra.nombre === b.extras[i].nombre &&
+        extra.precio === b.extras[i].precio &&
+        Boolean(extra.quitar) === Boolean(b.extras[i].quitar),
+    )
+  );
+}
+
+/**
+ * Pone el carrito al día con el menú actual:
+ *   - actualiza nombre, foto y precio de cada producto y de sus extras;
+ *   - saca los productos que ya no existen o no están a la venta;
+ *   - saca los extras que ya no se venden (o que ya no se ofrecen para ese producto).
+ * Si el menú viene vacío (no se pudo leer), no toca nada: mejor eso que vaciar el pedido.
+ * Ojo: es solo para MOSTRAR bien. El servidor igual recalcula todo al guardar el pedido.
+ */
+export function sincronizarCarrito(
+  carrito: Carrito,
+  productos: readonly ProductoParaSincronizar[],
+  extras: readonly ExtraParaSincronizar[],
+): ResultadoSincronizacion {
+  if (productos.length === 0) return { carrito, quitados: [], cambiaronPrecios: false, cambio: false };
+
+  const productoPorId = new Map(productos.map((p) => [p.id, p]));
+  const extraPorId = new Map(extras.map((e) => [e.id, e]));
+  const quitados: string[] = [];
+  let cambiaronPrecios = false;
+  let nuevo: Carrito = [];
+
+  for (const linea of carrito) {
+    const producto = productoPorId.get(linea.productoId);
+    if (!producto || !producto.disponible) {
+      quitados.push(producto?.nombre ?? linea.nombre);
+      continue;
+    }
+
+    const extrasAlDia: ExtraElegido[] = [];
+    let precioDeLosQuitados = 0; // lo que sumaban los extras que se sacan (no cuenta como "cambio de precio")
+    for (const elegido of linea.extras) {
+      const extra = extraPorId.get(elegido.id);
+      if (!extra || !extra.categorias.includes(producto.categoriaId)) {
+        quitados.push(`${extra?.nombre ?? elegido.nombre} (de ${producto.nombre})`);
+        precioDeLosQuitados += elegido.precio;
+        continue;
+      }
+      const quitar = extra.tipo === "quitar";
+      extrasAlDia.push({ id: extra.id, nombre: extra.nombre, precio: quitar ? 0 : extra.precio, ...(quitar ? { quitar: true } : {}) });
+    }
+
+    const precioUnitario = producto.precio + extrasAlDia.reduce((suma, e) => suma + e.precio, 0);
+    if (precioUnitario !== linea.precioUnitario - precioDeLosQuitados) cambiaronPrecios = true;
+
+    // agregarLinea: si al sacar un extra la línea quedó igual a otra, se juntan en una sola.
+    nuevo = agregarLinea(nuevo, {
+      productoId: producto.id,
+      nombre: producto.nombre,
+      precioUnitario,
+      imagen: producto.imagen,
+      cantidad: linea.cantidad,
+      comentario: linea.comentario,
+      extras: extrasAlDia,
+    });
+  }
+
+  const cambio = nuevo.length !== carrito.length || nuevo.some((linea, i) => !mismaLinea(linea, carrito[i]));
+  return { carrito: cambio ? nuevo : carrito, quitados: [...new Set(quitados)], cambiaronPrecios, cambio };
+}
+
+/** ["a", "b", "c"] → "a, b y c". */
+export function listaConY(nombres: readonly string[]): string {
+  if (nombres.length <= 1) return nombres.join("");
+  return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
+}
+
+/** Mensaje para el cliente después de sincronizar (null si no hay nada que contarle). */
+export function textoAvisoSincronizacion(resultado: Pick<ResultadoSincronizacion, "quitados" | "cambiaronPrecios">): string | null {
+  const partes: string[] = [];
+  if (resultado.quitados.length === 1) {
+    partes.push(`Sacamos ${resultado.quitados[0]} de tu pedido porque ya no está disponible.`);
+  } else if (resultado.quitados.length > 1) {
+    partes.push(`Sacamos ${listaConY(resultado.quitados)} de tu pedido porque ya no están disponibles.`);
+  }
+  if (resultado.cambiaronPrecios) partes.push("Actualizamos los precios de tu pedido.");
+  return partes.length > 0 ? partes.join(" ") : null;
+}

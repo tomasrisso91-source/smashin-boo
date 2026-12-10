@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ClipboardList, History, ListChecks, Rocket, ShoppingCart, Trash2 } from "lucide-react";
+import { ClipboardList, History, ListChecks, Rocket, RotateCw, ShoppingCart, Trash2 } from "lucide-react";
 import { CATEGORIAS_INSUMO, leerNumero } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import {
@@ -49,6 +49,7 @@ export function AdminStock({ verCostos = true }: { verCostos?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>({ tipo: "resumen" });
   const [aviso, setAviso] = useState<string | null>(null);
+  const [reintentando, setReintentando] = useState(false);
 
   const recargar = useCallback(async () => {
     try {
@@ -65,8 +66,24 @@ export function AdminStock({ verCostos = true }: { verCostos?: boolean }) {
     return () => window.clearTimeout(espera);
   }, [recargar]);
 
-  if (error) return <Aviso tipo="error">{error}</Aviso>;
-  if (!datos) return <p className="text-texto-suave">Cargando stock…</p>;
+  async function reintentar() {
+    setReintentando(true);
+    await recargar();
+    setReintentando(false);
+  }
+
+  // Aviso de error con su botón para volver a probar.
+  const avisoError = error && (
+    <div className="flex flex-col gap-2">
+      <Aviso tipo="error">{error}</Aviso>
+      <button type="button" onClick={() => void reintentar()} disabled={reintentando} className="boton boton-borde boton-chico self-start">
+        <RotateCw size={16} aria-hidden /> {reintentando ? "Reintentando…" : "Reintentar"}
+      </button>
+    </div>
+  );
+
+  // Sin datos todavía: el error (si falló la primera carga) o "Cargando".
+  if (!datos) return avisoError || <p className="text-texto-suave">Cargando stock…</p>;
 
   /** Vuelve al resumen (con un aviso si se guardó algo) y relee el stock. */
   function terminar(texto: string | null) {
@@ -82,40 +99,53 @@ export function AdminStock({ verCostos = true }: { verCostos?: boolean }) {
     window.scrollTo({ top: 0 });
   };
 
-  switch (vista.tipo) {
-    case "compra":
-      return <CargarCompra datos={datos} lineasIniciales={vista.lineas} proveedorInicial={vista.proveedor} onTerminar={terminar} />;
-    case "conteo":
-      return <Conteo datos={datos} onTerminar={terminar} />;
-    case "merma":
-      return <CargarMerma datos={datos} onCambio={() => void recargar()} onVolver={() => terminar(null)} />;
-    case "lista":
-      return (
-        <ListaCompras
-          datos={datos}
-          onCargarCompra={(lineas, proveedor) => irA({ tipo: "compra", lineas, proveedor })}
-          onVolver={() => terminar(null)}
-        />
-      );
-    case "movimientos":
-      return <Movimientos datos={datos} insumoInicial={vista.insumoId ?? null} onVolver={() => terminar(null)} />;
-    case "insumo": {
-      const insumo = datos.insumos.find((i) => i.id === vista.id);
-      if (!insumo) return null;
-      return (
-        <AjustesInsumo
-          key={insumo.id}
-          insumo={insumo}
-          consumo={datos.consumo.get(insumo.id)}
-          proveedores={datos.proveedores}
-          onVerMovimientos={() => irA({ tipo: "movimientos", insumoId: insumo.id })}
-          onTerminar={terminar}
-        />
-      );
+  /** La vista elegida (resumen, compra, conteo…). */
+  const pantalla = () => {
+    switch (vista.tipo) {
+      case "compra":
+        return <CargarCompra datos={datos} lineasIniciales={vista.lineas} proveedorInicial={vista.proveedor} onTerminar={terminar} />;
+      case "conteo":
+        return <Conteo datos={datos} onTerminar={terminar} />;
+      case "merma":
+        return <CargarMerma datos={datos} onCambio={() => void recargar()} onVolver={() => terminar(null)} />;
+      case "lista":
+        return (
+          <ListaCompras
+            datos={datos}
+            onCargarCompra={(lineas, proveedor) => irA({ tipo: "compra", lineas, proveedor })}
+            onVolver={() => terminar(null)}
+          />
+        );
+      case "movimientos":
+        return <Movimientos datos={datos} insumoInicial={vista.insumoId ?? null} onVolver={() => terminar(null)} />;
+      case "insumo": {
+        const insumo = datos.insumos.find((i) => i.id === vista.id);
+        if (!insumo) return null;
+        return (
+          <AjustesInsumo
+            key={insumo.id}
+            insumo={insumo}
+            consumo={datos.consumo.get(insumo.id)}
+            proveedores={datos.proveedores}
+            onVerMovimientos={() => irA({ tipo: "movimientos", insumoId: insumo.id })}
+            onTerminar={terminar}
+          />
+        );
+      }
+      default:
+        return <Resumen datos={datos} aviso={aviso} irA={irA} />;
     }
-    default:
-      return <Resumen datos={datos} aviso={aviso} irA={irA} />;
-  }
+  };
+
+  // Si falla una recarga cuando ya había datos, el aviso va arriba y la pantalla sigue como estaba
+  // (no se pierde lo que se estaba haciendo, ej.: el resultado de un conteo).
+  // El contenedor está siempre, con o sin error: así React no vuelve a armar la vista de abajo.
+  return (
+    <div className="flex flex-col gap-4">
+      {avisoError}
+      {pantalla()}
+    </div>
+  );
 }
 
 function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | null; irA: (v: Vista) => void }) {
@@ -326,8 +356,8 @@ function AjustesInsumo({
     try {
       await guardarAjustesStock(insumo.id, { stockMinimo, proveedor: proveedor.trim() || null, conteoDiario });
       onTerminar(`"${insumo.nombre}" guardado.`);
-    } catch {
-      setError("No se pudo guardar. Revisá la conexión.");
+    } catch (e) {
+      setError(mensajeErrorStock(e, "No se pudo guardar. Revisá la conexión."));
       setGuardando(false);
     }
   }

@@ -35,19 +35,29 @@ async function suscripcionActual(): Promise<PushSubscription | null> {
 }
 
 /**
- * Al salir de /reparto: este celular deja de recibir notificaciones (si no, seguiría viendo el
- * nombre y la dirección de los pedidos nuevos aunque nadie tenga la sesión abierta).
- * Devuelve la dirección que tenía, para que el servidor la borre. Nunca frena la salida.
+ * Al salir de /reparto, paso 1: la "dirección" de notificaciones de este celular (si tiene),
+ * para que el servidor la borre junto con la sesión. Todavía no apaga nada. Nunca da error.
  */
-export async function soltarNotificaciones(): Promise<string | null> {
+export async function direccionNotificaciones(): Promise<string | null> {
   try {
     if (!("serviceWorker" in navigator)) return null;
-    const suscripcion = await suscripcionActual();
-    if (!suscripcion) return null;
-    await suscripcion.unsubscribe();
-    return suscripcion.endpoint;
+    return (await suscripcionActual())?.endpoint ?? null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Al salir de /reparto, paso 2 (solo si la salida salió bien): este celular deja de recibir
+ * notificaciones (si no, seguiría viendo el nombre y la dirección de los pedidos nuevos aunque
+ * nadie tenga la sesión abierta). Nunca da error.
+ */
+export async function soltarNotificaciones(): Promise<void> {
+  try {
+    if (!("serviceWorker" in navigator)) return;
+    await (await suscripcionActual())?.unsubscribe();
+  } catch {
+    // Si no se pudo, el servidor igual ya borró la dirección: no le llegan más avisos.
   }
 }
 
@@ -119,24 +129,37 @@ export function NotificacionesReparto() {
     }
   }
 
+  // Sin señal, la llamada al servidor tira un error: con try/finally el botón no queda trabado
+  // en "ocupado" y se avisa qué pasó (igual que en activar()).
   async function desactivar() {
     setOcupado(true);
     setMensaje(null);
-    const suscripcion = await suscripcionActual();
-    if (suscripcion) {
-      await borrarSuscripcionPush(suscripcion.endpoint);
-      await suscripcion.unsubscribe();
+    try {
+      const suscripcion = await suscripcionActual();
+      if (suscripcion) {
+        const resultado = await borrarSuscripcionPush(suscripcion.endpoint);
+        if (!resultado.ok) return setMensaje(resultado.mensaje);
+        await suscripcion.unsubscribe();
+      }
+      setEstado("apagado");
+    } catch {
+      setMensaje("No se pudieron desactivar: parece que no hay señal. Probá de nuevo.");
+    } finally {
+      setOcupado(false);
     }
-    setEstado("apagado");
-    setOcupado(false);
   }
 
   async function probar() {
     setOcupado(true);
     setMensaje(null);
-    const resultado = await probarPush();
-    setMensaje(resultado.ok ? "Mandada: te tiene que llegar en unos segundos." : resultado.mensaje);
-    setOcupado(false);
+    try {
+      const resultado = await probarPush();
+      setMensaje(resultado.ok ? "Mandada: te tiene que llegar en unos segundos." : resultado.mensaje);
+    } catch {
+      setMensaje("No se pudo mandar la prueba: parece que no hay señal. Probá de nuevo.");
+    } finally {
+      setOcupado(false);
+    }
   }
 
   if (estado === "cargando" || estado === "sin-claves") return null;

@@ -10,7 +10,12 @@ import {
   cambiarCantidad,
   CANTIDAD_MAXIMA_POR_LINEA,
   contarUnidades,
+  cuantasFaltanParaElTope,
   leerLinea,
+  listaConY,
+  quitarProductos,
+  sincronizarCarrito,
+  textoAvisoSincronizacion,
   textoModificadores,
   type Carrito,
   type NuevaLinea,
@@ -96,4 +101,103 @@ test("un carrito guardado con datos rotos se descarta", () => {
   assert.deepEqual(leerLinea(valida)?.extras, []);
   // Los extras con forma rara se descartan uno por uno.
   assert.deepEqual(leerLinea({ ...valida, extras: [BACON, { id: "trucho" }] })?.extras, [BACON]);
+});
+
+// ---------- Carrito guardado vs. menú actual ----------
+
+const GOHAN_MENU = { id: "gohan", nombre: "Gohan", precio: 12000, imagen: "/gohan.webp", disponible: true, categoriaId: "fase-1" };
+const COCA_MENU = { id: "coca", nombre: "Coca Cola", precio: 3000, imagen: "/coca.webp", disponible: true, categoriaId: "bebidas" };
+const EXTRAS_MENU = [
+  { id: 1, nombre: "Bacon", precio: 1500, tipo: "agregar" as const, categorias: ["fase-1"] },
+  { id: 2, nombre: "Cheddar", precio: 1000, tipo: "agregar" as const, categorias: ["fase-1"] },
+  { id: 3, nombre: "Sin cebolla", precio: 0, tipo: "quitar" as const, categorias: ["fase-1"] },
+];
+
+test("si el carrito ya coincide con el menú, devuelve el mismo carrito sin cambios", () => {
+  const carrito = agregarLinea([], hamburguesa({ imagen: "/gohan.webp", precioUnitario: 13500, extras: [BACON] }));
+  const resultado = sincronizarCarrito(carrito, [GOHAN_MENU], EXTRAS_MENU);
+  assert.equal(resultado.cambio, false);
+  assert.equal(resultado.carrito, carrito); // el mismo objeto: no hace falta guardar nada
+  assert.equal(textoAvisoSincronizacion(resultado), null);
+});
+
+test("actualiza precio, nombre y foto de productos y extras", () => {
+  const carrito = agregarLinea([], hamburguesa({ precioUnitario: 13500, extras: [BACON], cantidad: 2 }));
+  const menu = [{ ...GOHAN_MENU, precio: 13000, nombre: "Gohan Clásica" }];
+  const extras = EXTRAS_MENU.map((e) => (e.id === 1 ? { ...e, precio: 2000 } : e));
+  const resultado = sincronizarCarrito(carrito, menu, extras);
+  assert.equal(resultado.cambio, true);
+  assert.equal(resultado.cambiaronPrecios, true);
+  assert.deepEqual(resultado.quitados, []);
+  const linea = resultado.carrito[0];
+  assert.equal(linea.nombre, "Gohan Clásica");
+  assert.equal(linea.imagen, "/gohan.webp");
+  assert.equal(linea.precioUnitario, 15000); // 13.000 + bacon 2.000
+  assert.equal(linea.cantidad, 2);
+  assert.equal(textoAvisoSincronizacion(resultado), "Actualizamos los precios de tu pedido.");
+});
+
+test("saca los productos que ya no existen o están agotados y los nombra", () => {
+  let carrito: Carrito = agregarLinea([], hamburguesa({ imagen: "/gohan.webp" }));
+  carrito = agregarLinea(carrito, { ...hamburguesa(), productoId: "coca", nombre: "Coca Cola", precioUnitario: 3000, imagen: "/coca.webp" });
+  carrito = agregarLinea(carrito, { ...hamburguesa(), productoId: "vieja", nombre: "Burger Vieja" });
+  const resultado = sincronizarCarrito(carrito, [GOHAN_MENU, { ...COCA_MENU, disponible: false }], EXTRAS_MENU);
+  assert.deepEqual(resultado.carrito.map((l) => l.productoId), ["gohan"]);
+  assert.deepEqual(resultado.quitados, ["Coca Cola", "Burger Vieja"]);
+  assert.equal(resultado.cambiaronPrecios, false);
+  assert.equal(
+    textoAvisoSincronizacion(resultado),
+    "Sacamos Coca Cola y Burger Vieja de tu pedido porque ya no están disponibles.",
+  );
+});
+
+test("saca un extra que ya no se vende y junta la línea si queda igual a otra", () => {
+  let carrito: Carrito = agregarLinea([], hamburguesa({ imagen: "/gohan.webp" }));
+  carrito = agregarLinea(carrito, hamburguesa({ imagen: "/gohan.webp", precioUnitario: 13000, extras: [CHEDDAR] }));
+  const sinCheddar = EXTRAS_MENU.filter((e) => e.id !== 2);
+  const resultado = sincronizarCarrito(carrito, [GOHAN_MENU], sinCheddar);
+  assert.equal(resultado.carrito.length, 1);
+  assert.equal(resultado.carrito[0].cantidad, 2);
+  assert.equal(resultado.carrito[0].precioUnitario, 12000);
+  assert.deepEqual(resultado.quitados, ["Cheddar (de Gohan)"]);
+  // Sacar el extra baja el total, pero no es un "cambio de precio".
+  assert.equal(resultado.cambiaronPrecios, false);
+  assert.equal(textoAvisoSincronizacion(resultado), "Sacamos Cheddar (de Gohan) de tu pedido porque ya no está disponible.");
+});
+
+test("un extra que ya no se ofrece para esa categoría también se saca", () => {
+  const carrito = agregarLinea([], hamburguesa({ imagen: "/gohan.webp", precioUnitario: 13500, extras: [BACON] }));
+  const extras = EXTRAS_MENU.map((e) => (e.id === 1 ? { ...e, categorias: ["fase-2"] } : e));
+  const resultado = sincronizarCarrito(carrito, [GOHAN_MENU], extras);
+  assert.deepEqual(resultado.carrito[0].extras, []);
+  assert.deepEqual(resultado.quitados, ["Bacon (de Gohan)"]);
+});
+
+test("si el menú vino vacío no se toca el carrito", () => {
+  const carrito = agregarLinea([], hamburguesa());
+  const resultado = sincronizarCarrito(carrito, [], []);
+  assert.equal(resultado.cambio, false);
+  assert.equal(resultado.carrito, carrito);
+});
+
+test("quitarProductos saca todas las líneas de esos productos", () => {
+  let carrito: Carrito = agregarLinea([], hamburguesa());
+  carrito = agregarLinea(carrito, hamburguesa({ extras: [BACON] }));
+  carrito = agregarLinea(carrito, { ...hamburguesa(), productoId: "coca", nombre: "Coca Cola" });
+  assert.deepEqual(quitarProductos(carrito, ["gohan"]).map((l) => l.productoId), ["coca"]);
+});
+
+test("cuantasFaltanParaElTope cuenta lo que ya hay en esa misma línea", () => {
+  const carrito = agregarLinea([], hamburguesa({ cantidad: 18, extras: [BACON] }));
+  assert.equal(cuantasFaltanParaElTope(carrito, "gohan", [BACON], ""), CANTIDAD_MAXIMA_POR_LINEA - 18);
+  // Otra combinación de extras es otra línea: arranca de cero.
+  assert.equal(cuantasFaltanParaElTope(carrito, "gohan", [], ""), CANTIDAD_MAXIMA_POR_LINEA);
+  const lleno = agregarLinea([], hamburguesa({ cantidad: CANTIDAD_MAXIMA_POR_LINEA }));
+  assert.equal(cuantasFaltanParaElTope(lleno, "gohan", [], "  "), 0);
+});
+
+test("listaConY arma la lista en castellano", () => {
+  assert.equal(listaConY([]), "");
+  assert.equal(listaConY(["Gohan"]), "Gohan");
+  assert.equal(listaConY(["Gohan", "Coca", "Papas"]), "Gohan, Coca y Papas");
 });

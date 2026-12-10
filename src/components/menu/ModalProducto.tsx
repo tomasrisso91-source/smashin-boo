@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { ControlCantidad } from "@/components/carrito/ControlCantidad";
 import { useCarrito } from "@/components/carrito/useCarrito";
 import { medallonesDe, numeroDeFase, opcionesDelProducto, tamanioDeFase, textoMedallones, traePapas } from "@/lib/armar-burger";
+import { CANTIDAD_MAXIMA_POR_LINEA, cuantasFaltanParaElTope } from "@/lib/carrito";
 import { ahorroCombo, textoIncluye } from "@/lib/combos";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
@@ -40,7 +41,9 @@ type EleccionFase = { tipo: "igual" } | { tipo: "producto"; id: string } | { tip
  */
 export function ModalProducto({ producto, productos, extras, alCerrar }: Props) {
   const refDialogo = useRef<HTMLDialogElement>(null);
-  const { agregar } = useCarrito();
+  const { agregar, lineas } = useCarrito();
+  // "Subí de fase" se arma siempre desde la hamburguesa de partida (si no, al elegir una fase
+  // desaparecerían las demás opciones).
   const opciones = useMemo(() => opcionesDelProducto(producto, productos, extras), [producto, productos, extras]);
 
   const [cantidad, setCantidad] = useState(1);
@@ -56,13 +59,27 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
   // La hamburguesa que va al pedido: la misma, o su versión de fase más alta.
   const destino =
     (fase.tipo === "producto" && opciones.fases.find((f) => f.producto.id === fase.id)?.producto) || producto;
+  // Lo demás (sacar, sumar extras, papas) se arma con la hamburguesa que de verdad va al pedido:
+  // los extras se cargan por categoría, y así lo que se ve tildado es lo que se agrega.
+  const opcionesDestino = useMemo(
+    () => (destino === producto ? opciones : opcionesDelProducto(destino, productos, extras)),
+    [destino, producto, opciones, productos, extras],
+  );
   // Extras elegidos que sirven para esa hamburguesa (los de cada fase se cargan por categoría).
   const idsElegidos = [...quitar, ...sumar, ...(mejoraPapas ? [mejoraPapas] : []), ...(fase.tipo === "extra" ? [fase.id] : [])];
-  const extrasElegidos = extras.filter((e) => idsElegidos.includes(e.id) && e.categorias.includes(destino.categoriaId));
+  // Solo cuentan los que están en pantalla: si al cambiar de fase una opción deja de ofrecerse
+  // (ej.: "Mejorá tus papas" en una que no trae papas), no se cuela en el pedido sin verse.
+  const ofrecidos = [...opcionesDestino.quitar, ...opcionesDestino.sumar, ...opcionesDestino.mejoraPapas, ...opciones.nivelDios];
+  const extrasElegidos = ofrecidos.filter((e) => idsElegidos.includes(e.id) && e.categorias.includes(destino.categoriaId));
   const precioUnitario = destino.precio + extrasElegidos.reduce((suma, e) => suma + (e.tipo === "quitar" ? 0 : e.precio), 0);
-  const papa = opciones.papasSueltas.find((p) => p.id === papasSueltas);
-  const laBebida = opciones.bebidas.find((p) => p.id === bebida);
-  const total = (precioUnitario + (papa?.precio ?? 0) + (laBebida?.precio ?? 0)) * cantidad;
+  const papa = opcionesDestino.papasSueltas.find((p) => p.id === papasSueltas);
+  const laBebida = opcionesDestino.bebidas.find((p) => p.id === bebida);
+  // Tope de unidades por renglón (lib/carrito.ts): se cuenta lo que ya hay en el pedido
+  // de esta misma hamburguesa (mismos extras y comentario), para no recortar sin avisar.
+  const comentarioFinal = verComentario ? comentario : "";
+  const maximo = cuantasFaltanParaElTope(lineas, destino.id, extrasElegidos, comentarioFinal);
+  const cantidadFinal = Math.max(Math.min(cantidad, maximo), 1);
+  const total = (precioUnitario + (papa?.precio ?? 0) + (laBebida?.precio ?? 0)) * cantidadFinal;
 
   function alternar(lista: number[], id: number) {
     return lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id];
@@ -78,10 +95,11 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
   }
 
   function sumarRenglon(p: Producto) {
-    agregar({ productoId: p.id, nombre: p.nombre, precioUnitario: p.precio, imagen: p.imagen, cantidad, comentario: "", extras: [] });
+    agregar({ productoId: p.id, nombre: p.nombre, precioUnitario: p.precio, imagen: p.imagen, cantidad: cantidadFinal, comentario: "", extras: [] });
   }
 
   function agregarAlPedido(evento: MouseEvent<HTMLButtonElement>) {
+    if (maximo === 0) return; // ya hay el máximo en el pedido (el botón está apagado)
     // El dragón sale desde este botón (guardamos su posición antes de cerrar la ventana)
     const origen = evento.currentTarget.getBoundingClientRect();
     agregar({
@@ -89,8 +107,8 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
       nombre: destino.nombre,
       precioUnitario,
       imagen: destino.imagen,
-      cantidad,
-      comentario: verComentario ? comentario : "",
+      cantidad: cantidadFinal,
+      comentario: comentarioFinal,
       extras: extrasElegidos.map((e) => ({
         id: e.id,
         nombre: e.nombre,
@@ -101,7 +119,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
     if (papa) sumarRenglon(papa);
     if (laBebida) sumarRenglon(laBebida);
     cerrar();
-    lanzarDragon(origen, destino.imagen, { cantidad });
+    lanzarDragon(origen, destino.imagen, { cantidad: cantidadFinal });
   }
 
   const ahorro = ahorroCombo(producto);
@@ -177,10 +195,10 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           </p>
         </div>
 
-        {opciones.quitar.length > 0 && (
+        {opcionesDestino.quitar.length > 0 && (
           <Grupo titulo="¿Le sacamos algo?" nota="Un toque">
             <div className="flex flex-wrap gap-2">
-              {opciones.quitar.map((extra) => {
+              {opcionesDestino.quitar.map((extra) => {
                 const marcado = quitar.includes(extra.id);
                 return (
                   <button
@@ -239,10 +257,10 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           </Grupo>
         )}
 
-        {opciones.sumar.length > 0 && (
+        {opcionesDestino.sumar.length > 0 && (
           <Grupo titulo="Sumale extras" nota="Opcional">
             <div className="flex flex-col gap-2">
-              {opciones.sumar.map((extra) => (
+              {opcionesDestino.sumar.map((extra) => (
                 <Opcion
                   key={extra.id}
                   marcada={sumar.includes(extra.id)}
@@ -255,11 +273,11 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           </Grupo>
         )}
 
-        {opciones.mejoraPapas.length > 0 && (
+        {opcionesDestino.mejoraPapas.length > 0 && (
           <Grupo titulo="Mejorá tus papas" nota="Ya trae papas" destacada>
             <div className="flex flex-col gap-2" role="radiogroup" aria-label="Mejorá tus papas">
               <Opcion marcada={mejoraPapas === null} redonda alElegir={() => setMejoraPapas(null)} nombre="Como vienen" precio="Incluidas" />
-              {opciones.mejoraPapas.map((extra) => (
+              {opcionesDestino.mejoraPapas.map((extra) => (
                 <Opcion
                   key={extra.id}
                   marcada={mejoraPapas === extra.id}
@@ -274,10 +292,10 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           </Grupo>
         )}
 
-        {opciones.papasSueltas.length > 0 && (
+        {opcionesDestino.papasSueltas.length > 0 && (
           <Grupo titulo="¿Le sumás papas?" nota="Opcional">
             <div className="flex flex-col gap-2">
-              {opciones.papasSueltas.map((p) => (
+              {opcionesDestino.papasSueltas.map((p) => (
                 <Opcion
                   key={p.id}
                   marcada={papasSueltas === p.id}
@@ -291,11 +309,11 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           </Grupo>
         )}
 
-        {opciones.bebidas.length > 0 && (
+        {opcionesDestino.bebidas.length > 0 && (
           <Grupo titulo="¿Con bebida?" nota="Opcional">
             {/* Grilla de 3 columnas: se ven todas sin deslizar de costado (en el celular eso no se descubre). */}
             <div className="grid grid-cols-3 gap-2">
-              {opciones.bebidas.map((p) => {
+              {opcionesDestino.bebidas.map((p) => {
                 const marcada = bebida === p.id;
                 return (
                   <button
@@ -334,7 +352,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
               onChange={(evento) => setComentario(evento.target.value)}
               maxLength={LARGO_MAXIMO_COMENTARIO}
               rows={2}
-              placeholder={opciones.quitar.length > 0 ? "Ej.: bien cocida, cortada al medio…" : "Ej.: sin cebolla, bien cocida…"}
+              placeholder={opcionesDestino.quitar.length > 0 ? "Ej.: bien cocida, cortada al medio…" : "Ej.: sin cebolla, bien cocida…"}
               className="resize-none rounded-2xl border border-tinta/10 bg-hundido/30 px-4 py-3 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
             />
           </label>
@@ -345,18 +363,32 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
             className="flex items-center gap-2 self-start rounded-full border border-dashed border-tinta/25 px-4 py-2 text-texto-suave transition hover:border-ki/50 hover:text-texto"
           >
             <MessageSquarePlus size={18} aria-hidden /> Agregar un comentario{" "}
-            <span className="text-xs">{opciones.quitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
+            <span className="text-xs">{opcionesDestino.quitar.length > 0 ? "(ej.: bien cocida)" : "(ej.: sin cebolla)"}</span>
           </button>
         )}
       </div>
 
       {/* ---------- Barra de abajo: cantidad + agregar (siempre visible) ---------- */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-tinta/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
-        <button type="button" onClick={agregarAlPedido} className="producto__boton mt-0! flex min-w-0 flex-1 shrink! items-center justify-between gap-2 px-4! tracking-normal!">
-          <span>Agregar</span>
-          <span>{formatearPrecio(total)}</span>
-        </button>
+      <div className="shrink-0 border-t border-tinta/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {maximo < CANTIDAD_MAXIMA_POR_LINEA && (
+          <p className="mb-2 text-center text-sm text-texto-suave" aria-live="polite">
+            {maximo === 0
+              ? `Ya tenés ${CANTIDAD_MAXIMA_POR_LINEA} iguales en tu pedido: es el máximo.`
+              : `Ya tenés ${CANTIDAD_MAXIMA_POR_LINEA - maximo} iguales en tu pedido: podés sumar hasta ${maximo} más.`}
+          </p>
+        )}
+        <div className="flex items-center gap-3">
+          <ControlCantidad cantidad={cantidadFinal} alCambiar={setCantidad} maximo={Math.max(maximo, 1)} />
+          <button
+            type="button"
+            onClick={agregarAlPedido}
+            disabled={maximo === 0}
+            className="producto__boton mt-0! flex min-w-0 flex-1 shrink! items-center justify-between gap-2 px-4! tracking-normal! disabled:opacity-50"
+          >
+            <span>{maximo === 0 ? "Máximo alcanzado" : "Agregar"}</span>
+            <span>{formatearPrecio(total)}</span>
+          </button>
+        </div>
       </div>
     </dialog>
   );

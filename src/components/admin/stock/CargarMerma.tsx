@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 import { costosUnitarios, leerNumero } from "@/lib/costos";
 import { formatearPrecio } from "@/lib/formato";
 import { desdeVisible, MOTIVOS_MERMA, textoStock, unidadVisible, type Movimiento } from "@/lib/stock";
-import { registrarMerma, traerMovimientos, type DatosStock } from "@/lib/stock-datos";
+import { mensajeErrorStock, registrarMerma, traerMovimientos, type DatosStock } from "@/lib/stock-datos";
 import { Aviso, claseCampo } from "../campos";
 import { claseBotonPrincipal, Encabezado, SelectorInsumo, textoFechaHora } from "./comun";
 
@@ -66,8 +66,8 @@ export function CargarMerma({
       setDetalle("");
       onCambio();
       void cargarUltimas();
-    } catch {
-      setAviso({ tipo: "error", texto: "No se pudo guardar la merma. Revisá la conexión." });
+    } catch (e) {
+      setAviso({ tipo: "error", texto: mensajeErrorStock(e, "No se pudo guardar la merma. Revisá la conexión.") });
     } finally {
       setGuardando(false);
     }

@@ -10,20 +10,26 @@ import {
   Landmark,
   Lock,
   Receipt,
+  RotateCw,
   TriangleAlert,
   Vault,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { leerMonto } from "@/lib/checkout";
 import {
+  cambioElResumen,
   efectivoEsperado,
   estadoDiferencia,
   NOMBRE_MEDIO,
+  puedeEditarNoche,
+  rendidosParaFormulario,
   resumirCierre,
+  validarMontosCierre,
   type PedidoCierre,
   type RepartidorCierre,
 } from "@/lib/cierre";
 import {
+  FALTA_SQL_CIERRE,
   guardarCierre,
   marcarPagado,
   traerCierres,
@@ -42,7 +48,7 @@ import { Indicador, Seccion } from "./metricas/Graficos";
 //   2) Cuánto tiene que entregar cada repartidor (y cuánto entregó).
 //   3) Cuánto efectivo tendría que haber contra cuánto hay.
 // Las cuentas para mostrar están en lib/cierre.ts; al guardar, la base las vuelve a hacer
-// (guardar_cierre, 0033) y deja la foto en la tabla cierres_dia.
+// (guardar_cierre, 0035) y deja la foto en la tabla cierres_dia.
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
@@ -80,7 +86,11 @@ const FORMULARIO_VACIO: Formulario = { fondo: "", salidas: "", contado: "", envi
 const monto = (texto: string) => leerMonto(texto) ?? 0;
 const claveRepartidor = (id: string | null) => id ?? "";
 
-export function AdminCierre() {
+/**
+ * `esAdmin`: el admin puede corregir cualquier noche; el encargado, solo esta noche o la
+ * anterior (la base controla lo mismo en guardar_cierre). Las demás las ve en solo lectura.
+ */
+export function AdminCierre({ esAdmin }: { esAdmin: boolean }) {
   const [ultima] = useState(nocheActual);
   const [jornada, setJornada] = useState(nocheParaCerrar);
   const [pedidos, setPedidos] = useState<PedidoCierre[] | null>(null);
@@ -102,6 +112,8 @@ export function AdminCierre() {
       setCierres(guardados);
       setError(null);
       // Si esa noche ya se cerró, se muestra lo que se guardó (se puede corregir y volver a guardar).
+      // De lo rendido se cargan solo los que no rindieron justo: los demás quedan vacíos y
+      // siguen a lo que tienen que rendir (por si cambió algún pedido).
       const guardado = guardados?.find((c) => c.jornada === noche);
       setForm(
         guardado
@@ -110,13 +122,14 @@ export function AdminCierre() {
               salidas: String(guardado.salidas),
               contado: String(guardado.efectivoContado),
               enviosRepartidor: guardado.enviosRepartidor,
-              rendido: Object.fromEntries(guardado.rendiciones.map((r) => [claveRepartidor(r.repartidorId), String(r.rendido)])),
+              rendido: rendidosParaFormulario(guardado.rendiciones),
               nota: guardado.nota,
             }
           : FORMULARIO_VACIO,
       );
-    } catch {
-      if (consulta === ultimaConsulta.current) setError("No se pudieron cargar los pedidos. Revisá la conexión.");
+    } catch (e) {
+      if (consulta !== ultimaConsulta.current) return;
+      setError(e instanceof Error ? e.message : "No se pudieron cargar los pedidos. Revisá la conexión.");
     }
   }, []);
 
@@ -125,18 +138,23 @@ export function AdminCierre() {
     return () => window.clearTimeout(espera);
   }, [cargar, jornada]);
 
-  function cambiarNoche(dias: number) {
+  /** Pasa a otra noche: se borran los avisos y el error de la noche anterior. */
+  function irANoche(noche: string) {
     setAviso(null);
+    setError(null);
     setPedidos(null);
-    setJornada((actual) => sumarDias(actual, dias));
+    setJornada(noche);
+  }
+
+  function reintentar() {
+    setError(null);
+    void cargar(jornada);
   }
 
   const resumen = useMemo(
     () => (pedidos ? resumirCierre(pedidos, repartidores, { enviosRepartidor: form.enviosRepartidor }) : null),
     [pedidos, repartidores, form.enviosRepartidor],
   );
-
-  if (error) return <Aviso tipo="error">{error}</Aviso>;
 
   // Lo que rindió cada repartidor: si no se escribió nada, se toma lo que debía (lo más común).
   const rendidoDe = (id: string | null, aRendir: number) => {
@@ -148,6 +166,7 @@ export function AdminCierre() {
   const hayContado = form.contado.trim() !== "";
   const diferencia = monto(form.contado) - esperado;
   const guardado = cierres?.find((c) => c.jornada === jornada);
+  const soloLectura = !puedeEditarNoche(jornada, ultima, esAdmin);
 
   async function verificarPago(pedido: PedidoCierre) {
     try {
@@ -159,10 +178,34 @@ export function AdminCierre() {
   }
 
   async function guardar() {
-    if (!resumen) return;
+    if (!resumen || !pedidos || soloLectura) return;
     if (!hayContado) return setAviso({ tipo: "error", texto: "Escribí cuánto efectivo contaste en la caja." });
+    const montosMal = validarMontosCierre({
+      fondo: monto(form.fondo),
+      salidas: monto(form.salidas),
+      contado: monto(form.contado),
+      rendidos: resumen.repartidores.map((r) => ({ nombre: r.nombre, monto: rendidoDe(r.repartidorId, r.aRendir) })),
+    });
+    if (montosMal) return setAviso({ tipo: "error", texto: montosMal });
     setGuardando(true);
+    setAviso(null);
+    const consulta = ultimaConsulta.current;
     try {
+      // Antes de guardar se vuelven a traer los pedidos: si mientras la pantalla estaba abierta
+      // entró, se canceló o se reasignó alguno, los números que se ven ya no son los reales.
+      // En ese caso se muestran los nuevos y NO se guarda: que lo revise y vuelva a tocar.
+      const pedidosAhora = await traerPedidosDeLaNoche(jornada);
+      if (consulta !== ultimaConsulta.current) return; // mientras tanto se eligió otra noche
+      const resumenAhora = resumirCierre(pedidosAhora, repartidores, { enviosRepartidor: form.enviosRepartidor });
+      if (cambioElResumen(resumen, resumenAhora)) {
+        setPedidos(pedidosAhora);
+        setAviso({
+          tipo: "error",
+          texto: "Cambiaron pedidos de esta noche mientras tenías la pantalla abierta. Revisá los números y volvé a tocar Cerrar.",
+        });
+        return;
+      }
+
       // Se mandan solo los datos que se cuentan a mano: la base recalcula lo demás con los pedidos.
       await guardarCierre({
         jornada,
@@ -177,7 +220,8 @@ export function AdminCierre() {
         })),
       });
       setAviso({ tipo: "ok", texto: `Cierre de la ${nombreNoche(jornada).toLowerCase()} guardado.` });
-      setCierres(await traerCierres());
+      // Se recargan pedidos y cierres: así se ve lo que quedó guardado de verdad.
+      await cargar(jornada);
     } catch (e) {
       setAviso({ tipo: "error", texto: e instanceof Error ? e.message : "No se pudo guardar el cierre." });
     } finally {
@@ -189,13 +233,13 @@ export function AdminCierre() {
     <div className="flex flex-col gap-4">
       {/* Elegir la noche */}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => cambiarNoche(-1)} className="boton boton-borde boton-icono" aria-label="Noche anterior">
+        <button type="button" onClick={() => irANoche(sumarDias(jornada, -1))} className="boton boton-borde boton-icono" aria-label="Noche anterior">
           <ChevronLeft size={18} />
         </button>
         <h2 className="font-titulos text-lg font-bold">{nombreNoche(jornada)}</h2>
         <button
           type="button"
-          onClick={() => cambiarNoche(1)}
+          onClick={() => irANoche(sumarDias(jornada, 1))}
           disabled={jornada >= ultima}
           className="boton boton-borde boton-icono"
           aria-label="Noche siguiente"
@@ -209,16 +253,25 @@ export function AdminCierre() {
         )}
       </div>
 
+      {/* Si falló la carga, el aviso va arriba y se puede reintentar o cambiar de noche. */}
+      {error && (
+        <div className="flex flex-col gap-2">
+          <Aviso tipo="error">{error}</Aviso>
+          <button type="button" onClick={reintentar} className="boton boton-borde boton-chico self-start">
+            <RotateCw size={16} /> Reintentar
+          </button>
+        </div>
+      )}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {cierres === null && (
-        <Aviso tipo="error">
-          Las cuentas se ven, pero para guardar el cierre falta correr <code>supabase/migrations/0015_cierre_dia.sql</code> en
-          el SQL Editor de Supabase.
-        </Aviso>
+      {cierres === null && <Aviso tipo="error">Las cuentas se ven, pero no se puede guardar. {FALTA_SQL_CIERRE}</Aviso>}
+      {soloLectura && (
+        <p className="chip self-start text-sm text-texto-suave">
+          <Lock size={14} /> Solo el admin puede cambiar noches anteriores
+        </p>
       )}
 
       {!resumen ? (
-        <p className="text-texto-suave">Cargando…</p>
+        error ? null : <p className="text-texto-suave">Cargando…</p>
       ) : resumen.pedidos === 0 ? (
         <p className="panel p-4 text-texto-suave">
           No hubo pedidos esta noche{resumen.cancelados > 0 ? ` (solo ${resumen.cancelados} cancelados)` : ""}.
@@ -283,6 +336,7 @@ export function AdminCierre() {
                 <input
                   type="checkbox"
                   checked={form.enviosRepartidor}
+                  disabled={soloLectura}
                   onChange={(e) => setForm({ ...form, enviosRepartidor: e.target.checked })}
                 />
                 Los repartidores se quedan con el envío (se descuenta de lo que rinden)
@@ -309,13 +363,22 @@ export function AdminCierre() {
                           <td className="py-2 text-right tabular-nums">{r.pedidos}</td>
                           <td className="py-2 text-right tabular-nums">{formatearPrecio(r.efectivo)}</td>
                           <td className="py-2 text-right tabular-nums">{formatearPrecio(r.envios)}</td>
-                          <td className="py-2 text-right font-bold tabular-nums">{formatearPrecio(r.aRendir)}</td>
+                          <td className="py-2 text-right font-bold tabular-nums">
+                            {formatearPrecio(r.aRendir)}
+                            {/* Negativo: cobró en efectivo menos que sus envíos, así que la caja le debe. */}
+                            {r.aRendir < 0 && (
+                              <span className="block text-xs font-normal text-ki">
+                                La caja le paga {formatearPrecio(-r.aRendir)}
+                              </span>
+                            )}
+                          </td>
                           <td className="py-2 text-right">
                             <input
                               inputMode="numeric"
                               aria-label={`Lo que rindió ${r.nombre}`}
                               value={form.rendido[claveRepartidor(r.repartidorId)] ?? ""}
                               placeholder={String(r.aRendir)}
+                              disabled={soloLectura}
                               onChange={(e) =>
                                 setForm({ ...form, rendido: { ...form.rendido, [claveRepartidor(r.repartidorId)]: e.target.value } })
                               }
@@ -345,6 +408,7 @@ export function AdminCierre() {
                   inputMode="numeric"
                   value={form.fondo}
                   placeholder="0"
+                  disabled={soloLectura}
                   onChange={(e) => setForm({ ...form, fondo: e.target.value })}
                   className={claseCampo}
                 />
@@ -354,6 +418,7 @@ export function AdminCierre() {
                   inputMode="numeric"
                   value={form.salidas}
                   placeholder="0"
+                  disabled={soloLectura}
                   onChange={(e) => setForm({ ...form, salidas: e.target.value })}
                   className={claseCampo}
                 />
@@ -362,6 +427,7 @@ export function AdminCierre() {
                 <input
                   inputMode="numeric"
                   value={form.contado}
+                  disabled={soloLectura}
                   onChange={(e) => setForm({ ...form, contado: e.target.value })}
                   className={`${claseCampo} border-ki`}
                 />
@@ -392,16 +458,18 @@ export function AdminCierre() {
                 value={form.nota}
                 maxLength={300}
                 placeholder="Ej.: faltante porque se dio mal un vuelto"
+                disabled={soloLectura}
                 onChange={(e) => setForm({ ...form, nota: e.target.value })}
                 className={claseCampo}
               />
             </Campo>
             <div className="flex flex-wrap items-center gap-3">
-              {/* Sin la tabla de cierres (falta el SQL) el botón queda apagado: el aviso de arriba explica por qué. */}
+              {/* Sin la tabla de cierres (falta el SQL) o en solo lectura el botón queda apagado:
+                  el aviso de arriba explica por qué. */}
               <button
                 type="button"
                 onClick={() => void guardar()}
-                disabled={guardando || cierres === null}
+                disabled={guardando || cierres === null || soloLectura}
                 className="boton boton-principal"
               >
                 {guardado ? <Check size={18} /> : <Lock size={18} />}
@@ -417,11 +485,7 @@ export function AdminCierre() {
         </>
       )}
 
-      <Historial cierres={cierres ?? []} onElegir={(noche) => {
-        setAviso(null);
-        setPedidos(null);
-        setJornada(noche);
-      }} />
+      <Historial cierres={cierres ?? []} onElegir={irANoche} />
     </div>
   );
 }

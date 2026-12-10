@@ -2,7 +2,7 @@
 // Los permisos los controla la base: los pedidos los ve el personal; los cierres los
 // ven el admin y el encargado, y se guardan solo con guardar_cierre (0033), que hace las cuentas.
 
-import type { MedioPago, PedidoCierre, RepartidorCierre } from "@/lib/cierre";
+import { esTablaCierresInexistente, type MedioPago, type PedidoCierre, type RepartidorCierre } from "@/lib/cierre";
 import { inicioJornada, sumarDias } from "@/lib/metricas";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
@@ -48,7 +48,11 @@ export async function traerPedidosDeLaNoche(jornada: string): Promise<PedidoCier
     .gte("creado_en", inicioJornada(jornada).toISOString())
     .lt("creado_en", inicioJornada(sumarDias(jornada, 1)).toISOString())
     .order("id");
-  if (error) throw new Error(error.message);
+  if (error) {
+    // El detalle (en inglés) queda en la consola del navegador (F12); en pantalla, un mensaje claro.
+    console.error("traerPedidosDeLaNoche:", error);
+    throw new Error("No se pudieron cargar los pedidos de la noche. Revisá la conexión.");
+  }
   return (data as FilaPedido[])
     // Los pedidos de práctica de la cocina también vienen con es_prueba = true.
     .filter((f) => !f.es_prueba)
@@ -67,7 +71,10 @@ export async function traerPedidosDeLaNoche(jornada: string): Promise<PedidoCier
 
 export async function traerRepartidores(): Promise<RepartidorCierre[]> {
   const { data, error } = await supabaseNavegador().from("repartidores").select("id, nombre").order("nombre");
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("traerRepartidores:", error);
+    throw new Error("No se pudieron cargar los repartidores. Revisá la conexión.");
+  }
   return data as RepartidorCierre[];
 }
 
@@ -107,14 +114,22 @@ function desdeFila(f: FilaCierre): CierreGuardado {
   };
 }
 
-/** Últimos cierres guardados (el más nuevo primero). null = todavía no se corrió el SQL. */
+/**
+ * Últimos cierres guardados (el más nuevo primero).
+ * null = la tabla todavía no existe (falta correr el SQL). Cualquier otro problema (sin
+ * conexión, sin permiso…) tira un error, para no confundirlo con "falta el SQL".
+ */
 export async function traerCierres(cantidad = 14): Promise<CierreGuardado[] | null> {
   const { data, error } = await supabaseNavegador()
     .from("cierres_dia")
     .select("*")
     .order("jornada", { ascending: false })
     .limit(cantidad);
-  if (error) return null;
+  if (error) {
+    if (esTablaCierresInexistente(error)) return null;
+    console.error("traerCierres:", error);
+    throw new Error("No se pudieron cargar los cierres guardados. Revisá la conexión.");
+  }
   return (data as FilaCierre[]).map(desdeFila);
 }
 
@@ -147,8 +162,14 @@ export async function guardarCierre(c: DatosCierreManual): Promise<void> {
   });
   if (!error) return;
   if (/guardar_cierre|schema cache/.test(error.message)) throw new Error(FALTA_SQL_CIERRE);
-  // Los avisos propios de la función (noche vieja, montos negativos) se muestran tal cual.
-  if (/encargado solo puede|todavía no empezó|negativos/.test(error.message)) throw new Error(error.message);
+  // Los avisos propios de la función (noche vieja, montos negativos, sin permiso…) se muestran tal cual.
+  if (/encargado solo puede|todavía no empezó|negativos|Solo el admin|inválidos/.test(error.message)) {
+    throw new Error(error.message);
+  }
+  // "out of range" = un número no entra en la columna de la base (viene en inglés: se traduce).
+  if (/out of range/.test(error.message)) {
+    throw new Error("Algún monto es demasiado grande para guardarlo. Revisá que no sobren ceros.");
+  }
   // Cualquier otro error: el detalle queda en la consola del navegador (F12) para poder revisarlo.
   console.error("guardarCierre:", error);
   throw new Error("No se pudo guardar el cierre. Revisá la conexión.");

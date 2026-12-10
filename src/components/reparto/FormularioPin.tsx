@@ -16,10 +16,15 @@ export function FormularioPin() {
     evento.preventDefault();
     setError(null);
     iniciar(async () => {
-      const resultado = await ingresarConPin(pin);
-      if (!resultado.ok) {
-        setError(resultado.mensaje);
-        setPin("");
+      // Sin señal la llamada al servidor tira un error: se avisa acá en vez de la página de error.
+      try {
+        const resultado = await ingresarConPin(pin);
+        if (!resultado.ok) {
+          setError(resultado.mensaje);
+          setPin("");
+        }
+      } catch {
+        setError("No hay señal. Probá de nuevo.");
       }
     });
   }

@@ -1,23 +1,25 @@
 // Datos que ve cada repartidor. Corre SOLO en el servidor (llave secreta),
 // por eso SIEMPRE filtramos por el repartidor de la sesión.
 import "server-only";
+import { inicioJornada, jornadaDe } from "@/lib/metricas";
 import { desdeFila, type FilaPedido, type PedidoCocina } from "@/lib/pedidos-cocina";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
-
-const HORAS_RESUMEN = 12;
 
 export interface DatosReparto {
   /** Pedidos asignados que todavía no se entregaron. */
   pendientes: PedidoCocina[];
-  /** Entregados en las últimas 12 horas. */
+  /** Entregados en la jornada de hoy (de 6:00 a 6:00, hora argentina). */
   entregados: number;
-  /** Efectivo cobrado en las últimas 12 horas (lo que tiene que rendir). */
+  /** Efectivo cobrado en la jornada de hoy (lo que tiene que rendir). Igual que el cierre. */
   efectivoCobrado: number;
 }
 
 export async function datosDelRepartidor(repartidorId: string): Promise<DatosReparto> {
   const admin = supabaseAdmin();
-  const desde = new Date(Date.now() - HORAS_RESUMEN * 3_600_000).toISOString();
+  // Desde las 6:00 de la jornada actual, contando por la hora del pedido (creado_en), igual que
+  // el cierre de caja. Antes eran "las últimas 12 h según el último cambio": un pedido viejo
+  // tocado hoy (ej.: reabierto) aparecía en la rendición y la cuenta no coincidía con el cierre.
+  const desde = inicioJornada(jornadaDe(new Date())).toISOString();
 
   const [pendientes, entregados] = await Promise.all([
     admin
@@ -32,7 +34,7 @@ export async function datosDelRepartidor(repartidorId: string): Promise<DatosRep
       .eq("repartidor_id", repartidorId)
       .eq("estado", "entregado")
       .eq("es_prueba", false) // las prácticas no suman al efectivo a rendir
-      .gte("actualizado_en", desde),
+      .gte("creado_en", desde),
   ]);
 
   const filasEntregadas = (entregados.data ?? []) as { total: number; pago: string; pagado: boolean }[];

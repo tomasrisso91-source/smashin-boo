@@ -54,6 +54,8 @@ const BORRADOR_VACIO: Borrador = { id: null, tipo: "agregar", nombre: "", precio
 interface InsumoOpcion {
   id: number;
   nombre: string;
+  /** false = dado de baja: no se ofrece para elegir, pero se sigue mostrando si un extra ya lo usa. */
+  activo: boolean;
 }
 
 const FALTA_SQL_GRUPO =
@@ -74,6 +76,8 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
   const [categorias, setCategorias] = useState<CategoriaAdmin[]>([]);
   const [extras, setExtras] = useState<ExtraAdmin[]>([]);
   const [insumos, setInsumos] = useState<InsumoOpcion[]>([]);
+  /** No se pudo leer la lista de insumos (el desplegable de "Sin …" queda incompleto). */
+  const [errorInsumos, setErrorInsumos] = useState(false);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
@@ -84,8 +88,9 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       supabase.from("categorias").select("id, nombre").order("orden"),
       supabase.from("extras").select("*").order("orden"),
       // Para elegir qué ingrediente saca un "Sin …" (si todavía no hay insumos, queda vacío).
-      // Vista sin costos: también la puede leer el encargado.
-      supabase.from("stock_insumos").select("id, nombre").eq("activo", true).order("nombre"),
+      // Vista sin costos: también la puede leer el encargado. Se traen también los inactivos,
+      // para mostrar bien un "Sin …" que quita un insumo que después se dio de baja.
+      supabase.from("stock_insumos").select("id, nombre, activo").order("nombre"),
     ]);
     if (cats.error || ext.error) {
       setAviso({ tipo: "error", texto: "No se pudieron cargar los extras. ¿Corriste el SQL de la etapa 5?" });
@@ -94,6 +99,7 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
     setCategorias(cats.data as CategoriaAdmin[]);
     setExtras(ext.data as ExtraAdmin[]);
     setInsumos((ins.data ?? []) as InsumoOpcion[]);
+    setErrorInsumos(Boolean(ins.error));
   }, []);
 
   useEffect(() => {
@@ -102,7 +108,15 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
   }, [cargar]);
 
   const nombreCategoria = (id: string) => categorias.find((c) => c.id === id)?.nombre ?? id;
-  const nombreInsumo = (id: number) => insumos.find((i) => i.id === id)?.nombre ?? "un insumo";
+  const nombreInsumo = (id: number) => {
+    const insumo = insumos.find((i) => i.id === id);
+    if (!insumo) return "un insumo";
+    return insumo.activo ? insumo.nombre : `${insumo.nombre} (inactivo)`;
+  };
+  // Para elegir: los activos, más el que ya tenía elegido el extra aunque esté dado de baja.
+  const insumoElegido = borrador?.quitaInsumoId ?? "";
+  const insumosParaElegir = insumos.filter((i) => i.activo || String(i.id) === insumoElegido);
+  const elegidoSinNombre = insumoElegido !== "" && !insumos.some((i) => String(i.id) === insumoElegido);
   const saca = borrador?.tipo === "quitar";
 
   async function cambiarDisponible(extra: ExtraAdmin) {
@@ -211,6 +225,12 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       </div>
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+      {errorInsumos && (
+        <Aviso tipo="error">
+          No se pudo cargar la lista de insumos: los &quot;Sin …&quot; pueden no mostrar qué insumo sacan. Revisá la conexión y
+          recargá la página.
+        </Aviso>
+      )}
 
       {borrador && (
         <form onSubmit={guardar} className="panel flex flex-col gap-4 border-ki/30 p-5">
@@ -257,11 +277,13 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
                   className={claseCampo}
                 >
                   <option value="">Ninguno (solo avisa a la cocina)</option>
-                  {insumos.map((i) => (
+                  {insumosParaElegir.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.nombre}
+                      {i.activo ? i.nombre : `${i.nombre} (inactivo)`}
                     </option>
                   ))}
+                  {/* Si no se pudo leer la lista, el elegido igual aparece (y se guarda sin cambios). */}
+                  {elegidoSinNombre && <option value={insumoElegido}>El que ya tenía elegido</option>}
                 </select>
               </Campo>
             ) : (

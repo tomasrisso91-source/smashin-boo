@@ -174,7 +174,7 @@ export function PanelAdmin() {
               {pestana === "alertas" && <AdminAlertas onCambioSinVer={setSinVer} verCostos={sesion.esAdmin} />}
               {pestana === "metricas" && <AdminMetricas />}
               {pestana === "gastos" && <AdminGastos />}
-              {pestana === "cierre" && <AdminCierre />}
+              {pestana === "cierre" && <AdminCierre esAdmin={sesion.esAdmin} />}
               {pestana === "stock" && <AdminStock verCostos={sesion.esAdmin} />}
               {pestana === "costos" && <AdminCostos />}
               {pestana === "fidelizacion" && sesion.esAdmin && <AdminFidelizacion />}

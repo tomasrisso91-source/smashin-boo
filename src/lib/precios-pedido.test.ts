@@ -33,15 +33,21 @@ test("producto que no existe, no disponible o agotado por stock: no se vende", (
   const apagado = { ...coca, disponible: false };
   const sinStock = { ...goku, agotado_por_stock: true };
   const r = recalcularPedido([item("goku"), item("coca"), item("inventado")], [sinStock, apagado], []);
-  assert.deepEqual(r, { ok: false, motivo: "producto", nombres: ["Goku", "Coca"] });
+  assert.deepEqual(r, {
+    ok: false,
+    motivo: "producto",
+    // Los ids van todos (también el que ya no existe): el navegador lo nombra con lo que tiene en el carrito.
+    ids: ["goku", "coca", "inventado"],
+    nombres: ["Goku", "Coca"],
+  });
 });
 
 test("extra agotado, inexistente o de otra categoría: avisa el producto", () => {
   const agotado = { ...bacon, agotado_por_stock: true };
-  assert.deepEqual(recalcularPedido([item("goku", 1, [1])], [goku], [agotado]), { ok: false, motivo: "extra", producto: "Goku" });
-  assert.deepEqual(recalcularPedido([item("goku", 1, [99])], [goku], []), { ok: false, motivo: "extra", producto: "Goku" });
+  assert.deepEqual(recalcularPedido([item("goku", 1, [1])], [goku], [agotado]), { ok: false, motivo: "extra", productoId: "goku", producto: "Goku" });
+  assert.deepEqual(recalcularPedido([item("goku", 1, [99])], [goku], []), { ok: false, motivo: "extra", productoId: "goku", producto: "Goku" });
   // Bacon se ofrece para hamburguesas, no para bebidas.
-  assert.deepEqual(recalcularPedido([item("coca", 1, [1])], [coca], [bacon]), { ok: false, motivo: "extra", producto: "Coca" });
+  assert.deepEqual(recalcularPedido([item("coca", 1, [1])], [coca], [bacon]), { ok: false, motivo: "extra", productoId: "coca", producto: "Coca" });
 });
 
 test("combo: el nombre lleva lo que trae y no se vende si algo de adentro se agotó", () => {
@@ -63,7 +69,7 @@ test("combo: el nombre lleva lo que trae y no se vende si algo de adentro se ago
   assert.equal(r.subtotal, 13000);
 
   const agotado = recalcularPedido([item("combo")], [{ ...combo, componentes_a_la_venta: false }], []);
-  assert.deepEqual(agotado, { ok: false, motivo: "producto", nombres: ["Combo Goku"] });
+  assert.deepEqual(agotado, { ok: false, motivo: "producto", ids: ["combo"], nombres: ["Combo Goku"] });
 });
 
 test("mismo producto, extras y comentario = misma línea (id estable)", () => {

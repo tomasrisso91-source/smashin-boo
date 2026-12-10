@@ -1,6 +1,7 @@
 // Lee y guarda en Supabase lo del centro de alertas (desde /admin).
 // Las alertas guardadas las crea SOLO la base (0008_alertas.sql): desde acá
-// únicamente se leen y se marcan como vistas.
+// únicamente se leen, se marcan como vistas y se cierran las que no se arreglan solas
+// (suba de costo y diferencia de conteo, ver seCierraAlVerla en lib/alertas.ts).
 
 import {
   consumoEsperado,
@@ -18,11 +19,12 @@ import { inicioJornada, jornadaDe, sumarDias } from "@/lib/metricas";
 import { ESTADOS_ACTIVOS, type EstadoPedido } from "@/lib/pedidos-cocina";
 import type { InsumoStock } from "@/lib/stock";
 import { MIGRACION, mensajeDeError } from "@/lib/falta-sql";
-import { traerInsumosStock } from "@/lib/stock-datos";
+import { ErrorParaMostrar, traerInsumosStock } from "@/lib/stock-datos";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
 /** Aviso para un error de las alertas: qué SQL falta correr, o el mensaje común (ver lib/falta-sql.ts). */
 export function mensajeErrorAlertas(e: unknown): string {
+  if (e instanceof ErrorParaMostrar) return e.message;
   return mensajeDeError(
     e,
     [
@@ -87,11 +89,30 @@ export async function contarAlertasSinVer(): Promise<number | null> {
   return error || count === null ? null : count;
 }
 
-/** Marca como vistas las alertas indicadas. */
-export async function marcarVistas(ids: number[]): Promise<void> {
-  if (ids.length === 0) return;
-  const { error } = await supabaseNavegador().from("alertas").update({ leida_en: new Date().toISOString() }).in("id", ids);
-  if (error) throw new Error(error.message);
+/**
+ * Marca como vistas las alertas `ver` y cierra (pasa al historial) las `cerrar`.
+ * Cerrar es solo para las que no se arreglan solas (suba de costo y diferencia de conteo):
+ * ver alertasParaMarcarVistas en lib/alertas.ts. Las de stock las sigue cerrando la base.
+ */
+export async function marcarVistas({ ver, cerrar }: { ver: number[]; cerrar: number[] }): Promise<void> {
+  const supabase = supabaseNavegador();
+  const momento = new Date().toISOString();
+  // Las cerradas también quedan vistas (si alguien las descarta sin haberlas marcado antes).
+  const paraVer = [...new Set([...ver, ...cerrar])];
+  if (paraVer.length > 0) {
+    const { error } = await supabase.from("alertas").update({ leida_en: momento }).in("id", paraVer).is("leida_en", null);
+    if (error) throw new Error(error.message);
+  }
+  if (cerrar.length > 0) {
+    const { error } = await supabase.from("alertas").update({ resuelta_en: momento }).in("id", cerrar).is("resuelta_en", null);
+    // 42501 = la base no deja cambiar resuelta_en: falta el SQL que lo habilita.
+    if (error?.code === "42501") {
+      throw new ErrorParaMostrar(
+        "Quedaron vistos, pero la base todavía no deja pasarlos al historial: falta correr en Supabase el SQL que lo habilita.",
+      );
+    }
+    if (error) throw new Error(error.message);
+  }
 }
 
 /**
@@ -169,6 +190,7 @@ export async function traerDatosAhora(ahora: Date): Promise<DatosAhora> {
       .from("stock_movimientos")
       .select("insumo_id")
       .in("tipo", ["conteo", "inicial"])
+      .eq("es_prueba", false) // un conteo de prueba no cuenta como el conteo del día
       .gte("creado_en", inicioJornada(hoy).toISOString()),
     supabase.rpc("consumo_por_insumo", { p_desde: inicioJornada(hoy).toISOString(), p_hasta: ahora.toISOString() }),
     ...noches.map((noche) =>

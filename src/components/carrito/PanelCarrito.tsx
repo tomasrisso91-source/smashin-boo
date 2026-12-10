@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowRight, Plus, ShoppingCart, Trash2, X } from "lucide-react";
+import { ArrowRight, Info, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { medallonesDe, textoMedallones } from "@/lib/armar-burger";
+import { sincronizarConMenu } from "@/lib/almacen-carrito";
 import { textoModificadores } from "@/lib/carrito";
 import { ID_BOTON_CARRITO } from "@/lib/dragon/dragon";
 import { bebidasParaOfrecer } from "@/lib/sugerencias";
-import type { Producto } from "@/lib/tipos";
+import type { Extra, Producto } from "@/lib/tipos";
 import { formatearPrecio } from "@/lib/formato";
 import { ID_BARRA_PEDIDO } from "./BarraPedidoMovil";
 import { ControlCantidad } from "./ControlCantidad";
@@ -29,8 +30,8 @@ function DetalleMedallones({ productoId, productos }: { productoId: string; prod
 }
 
 /** Panel lateral "Mi pedido" (mismo diseño que el sitio original + cantidades y comentarios). */
-export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
-  const { lineas, total, cambiarCantidad, quitar, vaciar, agregar } = useCarrito();
+export function PanelCarrito({ productos = [], extras = [] }: { productos?: Producto[]; extras?: Extra[] }) {
+  const { lineas, total, cambiarCantidad, quitar, vaciar, agregar, aviso, descartarAviso } = useCarrito();
   const enElMenu = usePathname() === "/";
   const { abierto, cerrar } = usePanelCarrito();
   const panel = useRef<HTMLElement>(null);
@@ -82,6 +83,13 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
       });
     };
   }, [abierto, cerrar]);
+
+  // El carrito guardado en el celular puede ser de hace días: se pone al día con el menú
+  // actual (precios, fotos, lo que ya no se vende). Se repite si cambia el carrito (por
+  // ejemplo, desde otra pestaña) o si llega un menú nuevo. Si no hay nada que cambiar, no hace nada.
+  useEffect(() => {
+    sincronizarConMenu(productos, extras);
+  }, [lineas, productos, extras]);
 
   // Si no llega el segundo toque, "Vaciar pedido" vuelve a la normalidad.
   useEffect(() => {
@@ -149,6 +157,7 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
         </div>
 
         <div className="carrito-panel__lista">
+          {aviso && <AvisoCarrito texto={aviso} alCerrar={descartarAviso} />}
           {lineas.length === 0 ? (
             <div className="vacio flex flex-col items-center gap-4">
               <ShoppingCart size={40} className="text-texto-suave/60" aria-hidden />
@@ -266,5 +275,21 @@ export function PanelCarrito({ productos = [] }: { productos?: Producto[] }) {
         </div>
       </aside>
     </>
+  );
+}
+
+/**
+ * Aviso de que el pedido guardado se puso al día con el menú ("Sacamos X…", "Actualizamos
+ * los precios…"). Lo usan el panel "Mi pedido" y el checkout.
+ */
+export function AvisoCarrito({ texto, alCerrar }: { texto: string; alCerrar: () => void }) {
+  return (
+    <div role="status" className="mb-3 flex items-start gap-2 rounded-xl border border-ki/40 bg-ki/10 p-3 text-sm text-texto">
+      <Info size={18} className="mt-0.5 shrink-0 text-ki" aria-hidden />
+      <p className="flex-1">{texto}</p>
+      <button type="button" onClick={alCerrar} className="shrink-0 font-semibold text-ki underline">
+        Entendido
+      </button>
+    </div>
   );
 }

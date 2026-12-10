@@ -113,8 +113,31 @@ export interface DatosStock {
   ultimoConteo: string | null;
 }
 
-/** Aviso para un error del stock: qué SQL falta correr, o el mensaje común (ver lib/falta-sql.ts). */
-export function mensajeErrorStock(e: unknown): string {
+/**
+ * Error con un texto que se puede mostrar tal cual en la pantalla. Lo usan los avisos de
+ * stock y de alertas para no taparlo con el "Revisá la conexión" de siempre.
+ */
+export class ErrorParaMostrar extends Error {}
+
+/**
+ * Convierte el error de Supabase en uno para tirar (throw):
+ *   · P0001 = un `raise exception` de nuestras funciones (registrar_compra, registrar_merma…):
+ *     su texto está escrito en castellano para el usuario ("La cantidad tiene que ser mayor a cero").
+ *   · 42501 = la base no le da permiso a este usuario.
+ *   · el resto (conexión, tabla que falta…) sigue como error común, y mensajeErrorStock elige el aviso.
+ */
+export function errorDeLaBase(error: { message: string; code?: string }): Error {
+  if (error.code === "P0001") return new ErrorParaMostrar(error.message);
+  if (error.code === "42501") return new ErrorParaMostrar("No tenés permiso para hacer esto. Pedíselo al admin.");
+  return new Error(error.message);
+}
+
+/**
+ * Aviso para un error del stock: el motivo que dio la base, qué SQL falta correr, o el mensaje
+ * común `porDefecto` (ver lib/falta-sql.ts).
+ */
+export function mensajeErrorStock(e: unknown, porDefecto = "No se pudieron cargar los datos. Revisá la conexión."): string {
+  if (e instanceof ErrorParaMostrar) return e.message;
   return mensajeDeError(
     e,
     [
@@ -123,7 +146,7 @@ export function mensajeErrorStock(e: unknown): string {
       [/stock|movimientos|conteos|compras|proveedor|consumo_por_insumo|registrar_|agotado_por_stock/, MIGRACION.stock],
       [/insumos|receta_items/, MIGRACION.insumos],
     ],
-    "No se pudieron cargar los datos. Revisá la conexión.",
+    porDefecto,
   );
 }
 
@@ -151,7 +174,8 @@ export async function traerDatosStock(verCostos: boolean): Promise<DatosStock> {
       .limit(200),
     supabase.from("productos").select("nombre").eq("agotado_por_stock", true).order("orden"),
     supabase.from("extras").select("nombre").eq("agotado_por_stock", true).order("orden"),
-    supabase.from("conteos").select("creado_en").order("id", { ascending: false }).limit(1).maybeSingle(),
+    // Los conteos de prueba no cuentan como el último conteo real.
+    supabase.from("conteos").select("creado_en").eq("es_prueba", false).order("id", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const error = items.error ?? preparaciones.error ?? consumo.error ?? compras.error ?? productos.error ?? extras.error ?? conteo.error;
   if (error) throw new Error(error.message);
@@ -252,7 +276,7 @@ export async function registrarCompra(compra: {
       actualizar_precio: l.actualizarPrecio,
     })),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw errorDeLaBase(error);
   return data as number;
 }
 
@@ -262,7 +286,7 @@ export async function registrarConteo(nota: string, lineas: { insumoId: number; 
     p_nota: nota,
     p_items: lineas.map((l) => ({ insumo_id: l.insumoId, contado: l.contado })),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw errorDeLaBase(error);
   return data as number;
 }
 
@@ -272,7 +296,7 @@ export async function registrarMerma(insumoId: number, cantidad: number, motivo:
     p_cantidad: cantidad,
     p_motivo: motivo,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw errorDeLaBase(error);
 }
 
 export async function guardarAjustesStock(
@@ -286,7 +310,7 @@ export async function guardarAjustesStock(
     p_proveedor: ajustes.proveedor,
     p_conteo_diario: ajustes.conteoDiario,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw errorDeLaBase(error);
 }
 
 /**
@@ -317,6 +341,7 @@ export async function conteoAnterior(conteoId: number): Promise<string | null> {
   const { data, error } = await supabaseNavegador()
     .from("conteos")
     .select("creado_en")
+    .eq("es_prueba", false)
     .lt("id", conteoId)
     .order("id", { ascending: false })
     .limit(1)
