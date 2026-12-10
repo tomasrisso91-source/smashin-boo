@@ -12,7 +12,7 @@
 //     extras del grupo "papas" (se cobra la diferencia). Si no trae, se ofrece sumar papas.
 //   - Bebida: solo en las hamburguesas. Va como renglón aparte del pedido.
 
-import type { Extra, IdCategoria, Producto } from "@/lib/tipos";
+import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 
 /** "fase-2" → 2. Lo que no es una fase (papas, bebidas, combos) → null. */
 export function numeroDeFase(categoriaId: IdCategoria): number | null {
@@ -98,4 +98,50 @@ export function opcionesDelProducto(
 /** ¿Hay algo para elegir? Si no, el producto se agrega directo, sin abrir la hoja. */
 export function hayAlgoParaElegir(opciones: OpcionesProducto): boolean {
   return Object.values(opciones).some((lista) => lista.length > 0);
+}
+
+// ===== Cantidad de carne según la fase (decisión del dueño, diciembre 2026) =====
+// Cada medallón es de 120 g. Fase 1 = 1 medallón, Fase 2 = 2, Fase 3 (o Nivel Dios) = 3.
+// Se calcula de la categoría, así coincide en la tarjeta, la hoja y el pedido.
+
+export const GRAMOS_POR_MEDALLON = 120;
+
+/** Cuántos medallones trae una hamburguesa (null si no es hamburguesa). */
+export function medallonesDe(producto: Pick<Producto, "categoriaId">): number | null {
+  return numeroDeFase(producto.categoriaId);
+}
+
+/** 1 → "1 medallón de 120 g", 3 → "3 medallones de 120 g". */
+export function textoMedallones(cantidad: number): string {
+  return `${cantidad} ${cantidad === 1 ? "medallón" : "medallones"} de ${GRAMOS_POR_MEDALLON} g`;
+}
+
+/** "Simple", "Doble", "Triple": para explicar las fases sin saber del animé. */
+const TAMANIOS: Record<number, string> = { 1: "Simple", 2: "Doble", 3: "Triple" };
+
+export function tamanioDeFase(fase: number | null): string | null {
+  return fase === null ? null : (TAMANIOS[fase] ?? null);
+}
+
+/** Nombre de la categoría para mostrar: "Fase 1" → "Simple · Fase 1"; el resto queda igual. */
+export function nombreCategoria(categoria: Pick<Categoria, "id" | "nombre">): string {
+  const tamanio = tamanioDeFase(numeroDeFase(categoria.id));
+  return tamanio ? `${tamanio} · ${categoria.nombre}` : categoria.nombre;
+}
+
+/**
+ * Si una hamburguesa está agotada pero otra fase de la misma está a la venta,
+ * devuelve esa otra (la de fase más cercana; si empatan, la más chica).
+ * Así una familia no aparece "agotada" cuando todavía se puede pedir.
+ */
+export function varianteDisponible(producto: Producto, productos: readonly Producto[]): Producto | null {
+  const fase = numeroDeFase(producto.categoriaId);
+  if (producto.disponible || fase === null) return null;
+  const familia = familiaDe(producto.nombre);
+  const candidatas = productos
+    .filter((p) => p.disponible && p.id !== producto.id && familiaDe(p.nombre) === familia)
+    .map((p) => ({ producto: p, fase: numeroDeFase(p.categoriaId) }))
+    .filter((x): x is { producto: Producto; fase: number } => x.fase !== null)
+    .sort((a, b) => Math.abs(a.fase - fase) - Math.abs(b.fase - fase) || a.fase - b.fase);
+  return candidatas[0]?.producto ?? null;
 }

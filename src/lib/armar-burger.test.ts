@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { familiaDe, fasesSiguientes, hayAlgoParaElegir, opcionesDelProducto, traePapas } from "./armar-burger";
+import {
+  familiaDe,
+  fasesSiguientes,
+  hayAlgoParaElegir,
+  medallonesDe,
+  nombreCategoria,
+  opcionesDelProducto,
+  textoMedallones,
+  traePapas,
+  varianteDisponible,
+} from "./armar-burger";
 import type { Extra, Producto } from "./tipos";
 
 const p = (id: string, nombre: string, categoriaId: Producto["categoriaId"], precio: number, descripcion = ""): Producto => ({
@@ -78,4 +88,29 @@ test("papas y bebidas sueltas: sin bebida ni fases; se agregan directo si no hay
   assert.deepEqual(papas.sumar.map((x) => x.id), [5]);
   assert.equal(hayAlgoParaElegir(papas), true);
   assert.equal(hayAlgoParaElegir(opcionesDelProducto(coca, menu, extras)), false);
+});
+
+test("medallones según la fase: 1, 2 y 3 (Nivel Dios cuenta como Fase 3)", () => {
+  assert.equal(medallonesDe(gohan), 1);
+  assert.equal(medallonesDe(goku2), 2);
+  assert.equal(medallonesDe(gokuDios), 3);
+  assert.equal(medallonesDe(papasBase), null);
+  assert.equal(textoMedallones(1), "1 medallón de 120 g");
+  assert.equal(textoMedallones(3), "3 medallones de 120 g");
+});
+
+test("categorías de fases con su tamaño: Simple, Doble, Triple", () => {
+  assert.equal(nombreCategoria({ id: "fase-1", nombre: "Fase 1" }), "Simple · Fase 1");
+  assert.equal(nombreCategoria({ id: "fase-3", nombre: "Fase 3" }), "Triple · Fase 3");
+  assert.equal(nombreCategoria({ id: "papas", nombre: "Papas" }), "Papas");
+  // Una fase 4 que se cree en /admin no tiene nombre de tamaño: queda como está.
+  assert.equal(nombreCategoria({ id: "fase-4", nombre: "Fase 4" }), "Fase 4");
+});
+
+test("variante disponible: si una fase está agotada se ofrece la más cercana a la venta", () => {
+  const agotada = { ...gohan2, disponible: false };
+  assert.equal(varianteDisponible(agotada, [gohan, agotada, gohan3])?.id, "gohan"); // empate: la más chica
+  assert.equal(varianteDisponible(agotada, [{ ...gohan, disponible: false }, agotada, gohan3])?.id, "gohan-f3");
+  assert.equal(varianteDisponible(gohan, menu), null); // disponible: no hace falta
+  assert.equal(varianteDisponible({ ...broly, disponible: false }, menu), null); // sin otras fases
 });

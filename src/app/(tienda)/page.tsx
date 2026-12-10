@@ -1,13 +1,16 @@
-import { Camera, Clock, MapPin, MessageCircle } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Bike, Camera, Clapperboard, Clock, MapPin, MessageCircle, Store } from "lucide-react";
 import Image from "next/image";
 import { BotonSonido } from "@/components/menu/BotonSonido";
 import { EstadoLocal } from "@/components/menu/EstadoLocal";
 import { TiendaMenu } from "@/components/menu/TiendaMenu";
+import { GRAMOS_POR_MEDALLON } from "@/lib/armar-burger";
 import { telefonoParaMostrar } from "@/lib/checkout";
 import { obtenerConfiguracion } from "@/lib/configuracion-db";
 import { obtenerEtiquetas } from "@/lib/etiquetas-db";
+import { formatearPrecio } from "@/lib/formato";
 import { resumenHorario } from "@/lib/horarios";
 import { obtenerMenu } from "@/lib/menu-db";
+import { elegirFotoPortada } from "@/lib/portada";
 
 // Página principal (mismo diseño y animaciones que el sitio original, en legacy/).
 // El menú viene de la base de datos (Supabase). El hero y el pie se arman en el servidor;
@@ -18,31 +21,59 @@ export default async function PaginaMenu() {
     obtenerConfiguracion(),
     obtenerEtiquetas(),
   ]);
+  const fotoPortada = elegirFotoPortada(productos);
 
   return (
     <>
-      <TiendaMenu categorias={categorias} productos={productos} extras={extras} etiquetas={etiquetas}>
+      <TiendaMenu
+        categorias={categorias}
+        productos={productos}
+        extras={extras}
+        etiquetas={etiquetas}
+        pieDelMenu={<BloqueVideo />}
+      >
+        {/* Portada: la comida primero. El logo ya está en la cabecera; acá van el título,
+            una foto grande de una hamburguesa real y los datos del local (de /admin → Local). */}
         <section className="hero">
-          <Image src="/img/logo.webp" alt="" width={170} height={170} priority className="hero__logo" />
-          <h1 className="hero__titulo">Smash burgers con poder Saiyajin</h1>
-          <p>Aumentá tu poder con cada mordida</p>
-          <div className="hero__linea" />
-          <div className="hero__datos">
-            <span>
-              <IconoCohete />
-              {config.costoEnvio === 0 ? "Delivery gratis" : "Delivery"} &amp; Take Away
-            </span>
-            <span>
-              <MapPin size={16} className="text-rosa" /> Carmen de Areco
-            </span>
-            <EstadoLocal
-              apertura={config.apertura}
-              cierre={config.cierre}
-              demoraMinima={config.demoraMinima}
-              estado={config.estado}
-              semana={config.semana}
-            />
+          <div className="hero__texto">
+            <h1 className="hero__titulo">Smash burgers con poder saiyajin</h1>
+            <p className="hero__bajada">Medallones de {GRAMOS_POR_MEDALLON} g. Elegí tu burger y subí de fase.</p>
+            <a href="#menu" className="hero__accion">
+              Elegí tu burger <ArrowDown size={18} strokeWidth={2.5} aria-hidden />
+            </a>
+            <div className="hero__datos">
+              <span>
+                <IconoCohete />
+                {config.costoEnvio === 0 ? "Delivery gratis" : `Delivery · envío ${formatearPrecio(config.costoEnvio)}`}
+              </span>
+              <span>
+                <Store size={16} className="text-ki" /> Retiro en el local
+              </span>
+              <span>
+                <MapPin size={16} className="text-rosa" /> Carmen de Areco
+              </span>
+              <EstadoLocal
+                apertura={config.apertura}
+                cierre={config.cierre}
+                demoraMinima={config.demoraMinima}
+                estado={config.estado}
+                semana={config.semana}
+              />
+            </div>
           </div>
+          {fotoPortada && (
+            <div className="hero__foto">
+              {/* priority: es lo primero que se ve, se pide antes que el resto de las fotos. */}
+              <Image
+                src={fotoPortada.imagen}
+                alt={`Hamburguesa ${fotoPortada.nombre}`}
+                fill
+                priority
+                sizes="(min-width: 900px) 520px, 100vw"
+                className="hero__imagen"
+              />
+            </div>
+          )}
         </section>
       </TiendaMenu>
 
@@ -73,6 +104,16 @@ export default async function PaginaMenu() {
                   <span key={linea}>{linea}</span>
                 ))}
               </span>
+            </p>
+            {/* Cómo llega el pedido: el costo de envío sale de /admin → Local. */}
+            <p className="flex items-start gap-2 text-texto-suave">
+              <Bike size={16} className="mt-0.5 shrink-0 text-ki" />
+              {config.costoEnvio === 0
+                ? "Delivery gratis en Carmen de Areco"
+                : `Delivery en Carmen de Areco: envío ${formatearPrecio(config.costoEnvio)}`}
+            </p>
+            <p className="flex items-start gap-2 text-texto-suave">
+              <Store size={16} className="mt-0.5 shrink-0 text-ki" /> Retiro en el local
             </p>
           </div>
 
@@ -109,6 +150,33 @@ export default async function PaginaMenu() {
 }
 
 /** 1200 → "20", 1440 → "00", 1170 → "19:30" (como se escribe en los carteles). */
+
+/** Reel del local donde se ve la plancha (lo pasó el dueño). */
+const URL_VIDEO_PREPARACION = "https://www.instagram.com/smashingbuu_/reel/DfC4TrdSXJn/";
+
+/**
+ * "Así hacemos nuestras smash": un enlace al video en Instagram.
+ * No se incrusta el reproductor ni se copia el video: no tenemos el archivo original
+ * (y la música del reel no es nuestra). Si algún día el dueño pasa el video propio,
+ * acá iría un <video> con controles, sin sonido automático y con carga diferida.
+ */
+function BloqueVideo() {
+  return (
+    <section className="bloque-video" aria-labelledby="titulo-video">
+      <Clapperboard size={28} className="shrink-0 text-ki" aria-hidden />
+      <div className="flex-1">
+        <h2 id="titulo-video" className="font-titulos text-base font-bold tracking-wide">
+          Así hacemos nuestras smash
+        </h2>
+        <p className="mt-1 text-texto-suave">La carne a la plancha, en un video corto de nuestro Instagram.</p>
+      </div>
+      <a href={URL_VIDEO_PREPARACION} target="_blank" rel="noopener" className="boton boton-borde">
+        Ver cómo las hacemos <ArrowUpRight size={18} aria-hidden />
+        <span className="sr-only">(se abre Instagram en otra pestaña)</span>
+      </a>
+    </section>
+  );
+}
 
 /** Cohete de reparto (dibujo propio), con la llama animada. */
 function IconoCohete() {

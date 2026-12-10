@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Orbitron, Rajdhani } from "next/font/google";
+import { Inter, Orbitron, Rajdhani } from "next/font/google";
 import "./globals.css";
 import "./estilos-marca.css";
 
@@ -14,6 +14,12 @@ const rajdhani = Rajdhani({
   variable: "--fuente-rajdhani",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+// Inter: letra para leer (ingredientes, precios y formularios). Ver --fuente-lectura en estilos-marca.css.
+const inter = Inter({
+  variable: "--fuente-inter",
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -44,7 +50,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${orbitron.variable} ${rajdhani.variable} h-full antialiased`}>
+    <html lang="es" className={`${orbitron.variable} ${rajdhani.variable} ${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
       </body>

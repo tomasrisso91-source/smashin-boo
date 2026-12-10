@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ControlCantidad } from "@/components/carrito/ControlCantidad";
 import { useCarrito } from "@/components/carrito/useCarrito";
-import { opcionesDelProducto } from "@/lib/armar-burger";
+import { medallonesDe, numeroDeFase, opcionesDelProducto, tamanioDeFase, textoMedallones, traePapas } from "@/lib/armar-burger";
 import { ahorroCombo, textoIncluye } from "@/lib/combos";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import { formatearPrecio } from "@/lib/formato";
@@ -105,6 +105,14 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
   }
 
   const ahorro = ahorroCombo(producto);
+  // Cantidad de carne de la hamburguesa elegida (cambia al subir de fase).
+  const medallones = medallonesDe(destino);
+  const medallonesDePartida = medallonesDe(producto);
+  /** "Doble · 2 medallones de 120 g" para una fase del selector. */
+  const describirFase = (p: Producto) => {
+    const n = medallonesDe(p);
+    return n ? [tamanioDeFase(numeroDeFase(p.categoriaId)), textoMedallones(n)].filter(Boolean).join(" · ") : undefined;
+  };
 
   return (
     <dialog
@@ -151,7 +159,13 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
           <h2 id="titulo-modal-producto" className="font-titulos text-2xl font-bold">
             {destino.nombre}
           </h2>
-          {destino.descripcion && <p className="mt-1 leading-snug text-texto-suave">{destino.descripcion}</p>}
+          {medallones && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold">
+              <span>{textoMedallones(medallones)}</span>
+              {traePapas(destino) && <span className="chip border-ki/40 text-ki">Incluye papas</span>}
+            </p>
+          )}
+          {destino.descripcion && <p className="texto-lectura mt-1 leading-snug text-texto-suave">{destino.descripcion}</p>}
           {producto.incluye && producto.incluye.length > 0 && (
             <p className="mt-2 leading-snug">
               <span className="font-semibold text-ki">Incluye:</span> {textoIncluye(producto.incluye)}
@@ -190,7 +204,14 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
         {(opciones.fases.length > 0 || opciones.nivelDios.length > 0) && (
           <Grupo titulo="Subí de fase" nota="Más medallones" destacada>
             <div className="flex flex-col gap-2" role="radiogroup" aria-label="Subí de fase">
-              <Opcion marcada={fase.tipo === "igual"} redonda alElegir={() => setFase({ tipo: "igual" })} nombre="Como viene" detalle={producto.nombre} precio="" />
+              <Opcion
+                marcada={fase.tipo === "igual"}
+                redonda
+                alElegir={() => setFase({ tipo: "igual" })}
+                nombre={`Como viene: ${producto.nombre}`}
+                detalle={describirFase(producto)}
+                precio={formatearPrecio(producto.precio)}
+              />
               {opciones.fases.map((f) => (
                 <Opcion
                   key={f.producto.id}
@@ -199,7 +220,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
                   alElegir={() => setFase({ tipo: "producto", id: f.producto.id })}
                   imagen={f.producto.imagen}
                   nombre={f.producto.nombre}
-                  detalle={`+${f.medallones} ${f.medallones === 1 ? "medallón" : "medallones"}`}
+                  detalle={`${describirFase(f.producto) ?? ""} · total ${formatearPrecio(f.producto.precio)}`}
                   precio={`+${formatearPrecio(f.diferencia)}`}
                 />
               ))}
@@ -210,7 +231,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
                   redonda
                   alElegir={() => setFase({ tipo: "extra", id: extra.id })}
                   nombre={extra.nombre}
-                  detalle="Un medallón más"
+                  detalle={medallonesDePartida ? `Un medallón más · ${textoMedallones(medallonesDePartida + 1)}` : "Un medallón más"}
                   precio={`+${formatearPrecio(extra.precio)}`}
                 />
               ))}
@@ -332,7 +353,7 @@ export function ModalProducto({ producto, productos, extras, alCerrar }: Props) 
       {/* ---------- Barra de abajo: cantidad + agregar (siempre visible) ---------- */}
       <div className="flex shrink-0 items-center gap-3 border-t border-tinta/10 bg-fondo-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <ControlCantidad cantidad={cantidad} alCambiar={setCantidad} />
-        <button type="button" onClick={agregarAlPedido} className="producto__boton flex flex-1 items-center justify-between gap-2 mt-0!">
+        <button type="button" onClick={agregarAlPedido} className="producto__boton mt-0! flex min-w-0 flex-1 shrink! items-center justify-between gap-2 px-4! tracking-normal!">
           <span>Agregar</span>
           <span>{formatearPrecio(total)}</span>
         </button>

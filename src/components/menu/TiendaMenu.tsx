@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
+import { numeroDeFase, tamanioDeFase } from "@/lib/armar-burger";
 import type { Etiqueta } from "@/lib/etiquetas";
+import { elegirRecomendadas } from "@/lib/portada";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
 import { LlamasKi } from "./LlamasKi";
@@ -17,8 +19,10 @@ interface Props {
   extras: Extra[];
   /** "Más pedido" / "Nuevo" por id de producto (lib/etiquetas.ts). */
   etiquetas?: Record<string, Etiqueta>;
-  /** Lo que va entre el encabezado y el menú (el "hero" con el logo). */
+  /** Lo que va entre el encabezado y el menú (la portada). */
   children: ReactNode;
+  /** Lo que va al final del menú, debajo de las tarjetas (el bloque del video). */
+  pieDelMenu?: ReactNode;
 }
 
 /**
@@ -28,7 +32,9 @@ interface Props {
 /** Id del título "Nuestro menú": al elegir una categoría, la página vuelve ahí. */
 const ID_TITULO_MENU = "nuestro-menu";
 
-export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, children }: Props) {
+export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, children, pieDelMenu }: Props) {
+  // "Para arrancar": tres accesos (clásica, con bacon y especial) elegidos de lo que está a la venta.
+  const recomendadas = useMemo(() => elegirRecomendadas(productos), [productos]);
   const [filtro, setFiltro] = useState<Filtro>("todos");
   // En el celular, el encabezado se esconde al bajar y aparece al subir.
   const encabezado = useRef<HTMLElement>(null);
@@ -72,6 +78,8 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
                   nivelKi={categoria.nivelKi}
                   alElegir={() => elegir(categoria.id)}
                 >
+                  {/* "Simple", "Doble", "Triple": explica la fase sin saber del animé. */}
+                  <TamanioFase fase={numeroDeFase(categoria.id)} />
                   {categoria.nombre}
                 </BotonFiltro>
               ))}
@@ -83,12 +91,10 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
 
       {children}
 
-      <main className="contenedor">
-        <h2 id={ID_TITULO_MENU} className="titulo-seccion">
-          Nuestro menú
-        </h2>
+      {/* id="menu": a donde lleva el botón "Elegí tu burger" de la portada. */}
+      <main id="menu" className="contenedor">
         {/* key={filtro}: al cambiar de categoría la grilla se vuelve a crear
-            y las tarjetas entran de nuevo una tras otra */}
+            y las tarjetas entran de nuevo una tras otra. Las recomendadas solo van en "Menú". */}
         <GrillaProductos
           key={filtro}
           productos={visibles}
@@ -96,7 +102,10 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
           categorias={categorias}
           extras={extras}
           etiquetas={etiquetas}
+          recomendadas={filtro === "todos" ? recomendadas : []}
+          idTitulo={ID_TITULO_MENU}
         />
+        {pieDelMenu}
       </main>
 
     </>
@@ -108,6 +117,12 @@ interface PropsFiltro {
   nivelKi?: Categoria["nivelKi"];
   alElegir: () => void;
   children: ReactNode;
+}
+
+/** "Simple · " antes de "Fase 1" (en el celular va arriba, en letra chica: ver estilos-marca.css). */
+function TamanioFase({ fase }: { fase: number | null }) {
+  const tamanio = tamanioDeFase(fase);
+  return tamanio ? <span className="nav__tamanio">{tamanio}</span> : null;
 }
 
 function BotonFiltro({ activo, nivelKi = null, alElegir, children }: PropsFiltro) {

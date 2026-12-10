@@ -147,6 +147,20 @@ Necesitan `0027_horario_y_pedidos_unicos.sql` (ya corrido).
 5. Auditoría: la cocina ya no pisa un cambio de estado más nuevo (por ejemplo, del repartidor). Quedan propuestos: verificar el teléfono para usar puntos, normalizar el teléfono en el freno de 3 pedidos y no dejar que otro número pise el WhatsApp vinculado a un pedido.
 6. El stock avisa en vez de agotar solo (`0030_stock_avisa.sql`, decisión del dueño: mejor "disponible de más" que "agotado de más"): alerta "Según el sistema no queda" con **Sí, agotar** / **No, hay**, y conteo diario de insumos clave.
 
+### Tienda más clara y con la comida primero (diciembre 2026) ✅
+
+Pedido del dueño en `docs/prompt-claude-code-smashing-buu.md`.
+
+1. Recetas corregidas (`0031_recetas_corregidas.sql`, ya corrido): cada medallón es de 120 g y la cantidad sale de la fase (1, 2 o 3), igual en tarjeta, hoja, selector y "Mi pedido" (`medallonesDe` en `lib/armar-burger.ts`). "Chedar" → "cheddar". Freezer Fase 3 no se crea: falta su precio.
+2. Portada nueva: título, bajada, botón "Elegí tu burger", foto grande de una hamburguesa real (`lib/portada.ts`) y los datos del local. El logo grande se sacó (ya está en la cabecera).
+3. Menos resplandores y cuadrícula; botón "Agregar" amarillo liso; letra Inter para ingredientes, precios y formularios (`--fuente-lectura`); texto secundario más claro.
+4. Categorías "Simple · Fase 1", "Doble · Fase 2", "Triple · Fase 3"; "Para arrancar" con una clásica, una con bacon y una especial; "Incluye papas" en las tarjetas.
+5. Una fase agotada con otra a la venta ofrece "pedí la Fase N" en vez de "Agotado" (`varianteDisponible`).
+6. "Así hacemos nuestras smash": enlace al reel de Instagram (no hay archivo de video propio).
+7. Pie con las condiciones de entrega (delivery y costo de envío de /admin → Local, retiro en el local).
+
+Quedó afuera a propósito: agrupar las fases en una sola tarjeta (cambia identificadores, carrito y stock; el selector "Subí de fase" ya cumple ese papel) y reseñas (no hay una fuente verificable).
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"
