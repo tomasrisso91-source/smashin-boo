@@ -36,10 +36,9 @@ Para volver a tomar pedidos: **🔓 Volver a abrir** (sigue el horario normal).
 
 > Los precios que se cobran siempre salen de la base de datos: aunque alguien modifique la página, el servidor recalcula el total.
 
-## Portada: foto, recomendadas "Para arrancar" y video
+## Portada: foto y video
 
 - **Foto de la portada**: es la de un producto del menú. El orden de preferencia está en `src/lib/portada.ts` (`PREFERIDAS_PORTADA`, hoy Freezer Fase 2, elegida por el dueño). Si cambiás la foto de ese producto en /admin, cambia también en la portada.
-- **Para arrancar** (clásica, con bacon, especial): en el mismo archivo, `ACCESOS`. Cada lugar es una familia (Gohan, Vegeta, Freezer o Broly) y se muestra su fase más chica a la venta; si toda la familia está agotada, ese lugar no aparece. No usar "La más pedida": eso lo pone solo la etiqueta automática de ventas.
 - **Cantidad de carne**: sale de la categoría (Fase 1 = 1 medallón de 120 g…), no hay que escribirla aparte. Los gramos están en `GRAMOS_POR_MEDALLON` (`src/lib/armar-burger.ts`). Igual conviene que la descripción diga lo mismo.
 - **Video**: el enlace al reel está en `URL_VIDEO_PREPARACION` (`src/app/(tienda)/page.tsx`). Si conseguís el archivo original (sin la música de Instagram), se puede poner un video propio con controles en ese mismo bloque.
 

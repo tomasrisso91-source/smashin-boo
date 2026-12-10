@@ -162,7 +162,7 @@ begin
   create temp table if not exists pg_temp.cierre_pedidos (
     total integer, envio integer, pago text, entrega text, repartidor_id uuid
   ) on commit drop;
-  delete from pg_temp.cierre_pedidos;
+  delete from pg_temp.cierre_pedidos where true;  -- "where true": ver 0035 (pg-safeupdate)
   insert into pg_temp.cierre_pedidos
     select p.total, p.envio, p.pago, p.entrega, p.repartidor_id
       from public.pedidos p

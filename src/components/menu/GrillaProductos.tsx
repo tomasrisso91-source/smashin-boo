@@ -15,7 +15,6 @@ import {
 import { ahorroCombo, textoIncluye } from "@/lib/combos";
 import { lanzarDragon } from "@/lib/dragon/dragon";
 import type { Etiqueta } from "@/lib/etiquetas";
-import type { Recomendada } from "@/lib/portada";
 import { formatearPrecio } from "@/lib/formato";
 import type { Categoria, Extra, Producto } from "@/lib/tipos";
 import { LlamasKi } from "./LlamasKi";
@@ -30,8 +29,6 @@ interface Props {
   extras: Extra[];
   /** "Más pedido" / "Nuevo" por id de producto. */
   etiquetas?: Record<string, Etiqueta>;
-  /** "Para arrancar": tres accesos antes del catálogo (solo en "Menú", ver lib/portada.ts). */
-  recomendadas?: Recomendada[];
   /** Id del título "Nuestro menú" (al elegir una categoría la página vuelve ahí). */
   idTitulo: string;
 }
@@ -46,7 +43,7 @@ interface Props {
  * Cada tarjeta tiene tres partes: foto, datos (__info) y precio con el botón (__pie).
  * En la compu y en el celular se ven una debajo de la otra (ver estilos-marca.css).
  */
-export function GrillaProductos({ productos, menu, categorias, extras, etiquetas = {}, recomendadas = [], idTitulo }: Props) {
+export function GrillaProductos({ productos, menu, categorias, extras, etiquetas = {}, idTitulo }: Props) {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
   const { agregar } = useCarrito();
 
@@ -67,32 +64,6 @@ export function GrillaProductos({ productos, menu, categorias, extras, etiquetas
 
   return (
     <>
-      {recomendadas.length > 0 && (
-        <section className="recomendadas" aria-labelledby="titulo-recomendadas">
-          <h2 id="titulo-recomendadas" className="titulo-seccion">
-            Para arrancar
-          </h2>
-          <div className="recomendadas__lista">
-            {recomendadas.map(({ etiqueta, producto }) => {
-              const medallones = medallonesDe(producto);
-              return (
-                <button key={producto.id} type="button" className="recomendada" onClick={() => setSeleccionado(producto)}>
-                  <span className="recomendada__foto">
-                    <Image src={producto.imagen || FOTO_DE_RESPALDO} alt="" fill sizes="(min-width: 601px) 120px, 96px" className="object-cover" />
-                  </span>
-                  <span className="recomendada__texto">
-                    <span className="recomendada__etiqueta">{etiqueta}</span>
-                    <span className="recomendada__nombre">{producto.nombre}</span>
-                    {medallones && <span className="recomendada__dato">{textoMedallones(medallones)}</span>}
-                    <span className="recomendada__precio">{formatearPrecio(producto.precio)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       <h2 id={idTitulo} className="titulo-seccion">
         Nuestro menú
       </h2>

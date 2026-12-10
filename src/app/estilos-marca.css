@@ -237,8 +237,7 @@ body {
     transform: translateY(-1px);
 }
 
-.hero__accion:focus-visible,
-.recomendada:focus-visible {
+.hero__accion:focus-visible {
     outline: 3px solid var(--neon-rosa);
     outline-offset: 3px;
 }
@@ -803,80 +802,6 @@ body {
 /* Letra de lectura para textos largos fuera de las tarjetas (ficha del producto). */
 .texto-lectura {
     font-family: var(--fuente-lectura);
-}
-
-/* ===== "Para arrancar": tres accesos antes del catálogo ===== */
-.recomendadas {
-    margin-bottom: 40px;
-}
-
-.recomendadas__lista {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.recomendada {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 10px;
-    text-align: left;
-    color: var(--texto);
-    background: var(--vidrio);
-    border: 1px solid var(--vidrio-borde);
-    border-radius: var(--radio);
-    cursor: pointer;
-    transition: border-color var(--transicion), transform var(--transicion);
-}
-
-.recomendada:hover {
-    border-color: var(--neon-ki);
-    transform: translateY(-2px);
-}
-
-.recomendada__foto {
-    position: relative;
-    flex-shrink: 0;
-    width: 120px;
-    aspect-ratio: 4 / 3;
-    border-radius: 10px;
-    overflow: hidden;
-    background: #1c1c1c;
-}
-
-.recomendada__texto {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.recomendada__etiqueta {
-    font-family: var(--fuente-titulos);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--ki-texto);
-}
-
-.recomendada__nombre {
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.15;
-}
-
-.recomendada__dato {
-    font-family: var(--fuente-lectura);
-    font-size: 0.82rem;
-    color: var(--texto-suave);
-}
-
-.recomendada__precio {
-    font-family: var(--fuente-lectura);
-    font-weight: 800;
-    color: var(--rosa-texto);
 }
 
 /* ===== "Así hacemos nuestras smash" (enlace al video de Instagram) ===== */
@@ -1947,20 +1872,6 @@ button.producto__foto {
         margin-top: 12px;
     }
 
-    /* Recomendadas: una debajo de la otra, compactas. */
-    .recomendadas {
-        margin-bottom: 28px;
-    }
-
-    .recomendadas__lista {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-
-    .recomendada__foto {
-        width: 96px;
-    }
-
     .bloque-video {
         margin-top: 32px;
         padding: 16px;
@@ -2135,10 +2046,6 @@ button.producto__foto {
     .hero__titulo {
         background-image: linear-gradient(90deg, #b07400, #d42a72);
         filter: none;
-    }
-
-    .recomendada {
-        background: rgba(255, 255, 255, 0.8);
     }
 
     .titulo-seccion {

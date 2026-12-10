@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { BotonCarrito } from "@/components/carrito/BotonCarrito";
 import { numeroDeFase, tamanioDeFase } from "@/lib/armar-burger";
 import type { Etiqueta } from "@/lib/etiquetas";
-import { elegirRecomendadas } from "@/lib/portada";
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
 import { GrillaProductos } from "./GrillaProductos";
 import { LlamasKi } from "./LlamasKi";
@@ -33,8 +32,6 @@ interface Props {
 const ID_TITULO_MENU = "nuestro-menu";
 
 export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, children, pieDelMenu }: Props) {
-  // "Para arrancar": tres accesos (clásica, con bacon y especial) elegidos de lo que está a la venta.
-  const recomendadas = useMemo(() => elegirRecomendadas(productos), [productos]);
   const [filtro, setFiltro] = useState<Filtro>("todos");
   // En el celular, el encabezado se esconde al bajar y aparece al subir.
   const encabezado = useRef<HTMLElement>(null);
@@ -94,7 +91,7 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
       {/* id="menu": a donde lleva el botón "Elegí tu burger" de la portada. */}
       <main id="menu" className="contenedor">
         {/* key={filtro}: al cambiar de categoría la grilla se vuelve a crear
-            y las tarjetas entran de nuevo una tras otra. Las recomendadas solo van en "Menú". */}
+            y las tarjetas entran de nuevo una tras otra. */}
         <GrillaProductos
           key={filtro}
           productos={visibles}
@@ -102,7 +99,6 @@ export function TiendaMenu({ categorias, productos, extras, etiquetas = {}, chil
           categorias={categorias}
           extras={extras}
           etiquetas={etiquetas}
-          recomendadas={filtro === "todos" ? recomendadas : []}
           idTitulo={ID_TITULO_MENU}
         />
         {pieDelMenu}

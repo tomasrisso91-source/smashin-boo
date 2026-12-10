@@ -149,6 +149,8 @@ export async function guardarCierre(c: DatosCierreManual): Promise<void> {
   if (/guardar_cierre|schema cache/.test(error.message)) throw new Error(FALTA_SQL_CIERRE);
   // Los avisos propios de la función (noche vieja, montos negativos) se muestran tal cual.
   if (/encargado solo puede|todavía no empezó|negativos/.test(error.message)) throw new Error(error.message);
+  // Cualquier otro error: el detalle queda en la consola del navegador (F12) para poder revisarlo.
+  console.error("guardarCierre:", error);
   throw new Error("No se pudo guardar el cierre. Revisá la conexión.");
 }
 

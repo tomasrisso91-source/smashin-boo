@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { elegirFotoPortada, elegirRecomendadas } from "./portada";
+import { elegirFotoPortada } from "./portada";
 import type { Producto } from "./tipos";
 
 const p = (id: string, nombre: string, categoriaId: Producto["categoriaId"], disponible = true, imagen = `/img/${id}.webp`): Producto => ({
@@ -17,23 +17,6 @@ const menu = [
   p("broly", "Broly", "fase-1"),
   p("papas-base", "Papas Estado Base", "papas"),
 ];
-
-test("recomendadas: clásica, con bacon y especial, con la fase más chica a la venta", () => {
-  const r = elegirRecomendadas(menu);
-  assert.deepEqual(
-    r.map((x) => [x.etiqueta, x.producto.id]),
-    [
-      ["Clásica", "gohan"],
-      ["Con bacon", "vegeta-f2"], // la Fase 1 está agotada
-      ["Especial", "broly"], // Freezer no tiene nada a la venta: entra Broly
-    ],
-  );
-});
-
-test("recomendadas: si una familia no tiene nada a la venta, ese acceso no aparece", () => {
-  const r = elegirRecomendadas(menu.filter((x) => !x.id.startsWith("broly")));
-  assert.deepEqual(r.map((x) => x.etiqueta), ["Clásica", "Con bacon"]);
-});
 
 test("foto de portada: la preferida si existe; si no, cualquier hamburguesa con foto", () => {
   assert.equal(elegirFotoPortada(menu)?.imagen, "/img/freezer-f2.webp"); // la elegida por el dueño
