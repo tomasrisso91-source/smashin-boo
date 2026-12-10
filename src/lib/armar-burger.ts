@@ -8,8 +8,9 @@
 //     (también "Goku Nivel Dios" es la Fase 3 de "Goku").
 //   - Una Fase 3 ya no tiene fase siguiente: ahí se ofrecen los extras del grupo "fase"
 //     (ej.: "Nivel Dios", un medallón más), que se cargan en /admin → Extras.
-//   - Si la hamburguesa ya trae papas (lo dice su descripción), se ofrece MEJORARLAS con los
-//     extras del grupo "papas" (se cobra la diferencia). Si no trae, se ofrece sumar papas.
+//   - TODAS las hamburguesas incluyen papas (aclaración del dueño): se ofrece MEJORARLAS con los
+//     extras del grupo "papas" (se cobra la diferencia). Sumar papas sueltas queda solo para
+//     productos que no las traen.
 //   - Bebida: solo en las hamburguesas. Va como renglón aparte del pedido.
 
 import type { Categoria, Extra, IdCategoria, Producto } from "@/lib/tipos";
@@ -32,9 +33,9 @@ export function familiaDe(nombre: string): string {
     .toLocaleLowerCase("es-AR");
 }
 
-/** ¿La hamburguesa ya viene con papas? (lo dice su descripción). */
-export function traePapas(producto: Pick<Producto, "descripcion">): boolean {
-  return /\bpapas\b/i.test(producto.descripcion);
+/** ¿Viene con papas? Toda hamburguesa sí (decisión del dueño); lo demás, si lo dice su descripción. */
+export function traePapas(producto: Pick<Producto, "categoriaId" | "descripcion">): boolean {
+  return esHamburguesa(producto) || /\bpapas\b/i.test(producto.descripcion);
 }
 
 export interface SubidaDeFase {
