@@ -84,7 +84,8 @@ export function AdminExtras({ esAdmin = true }: { esAdmin?: boolean }) {
       supabase.from("categorias").select("id, nombre").order("orden"),
       supabase.from("extras").select("*").order("orden"),
       // Para elegir qué ingrediente saca un "Sin …" (si todavía no hay insumos, queda vacío).
-      supabase.from("insumos").select("id, nombre").eq("activo", true).order("nombre"),
+      // Vista sin costos: también la puede leer el encargado.
+      supabase.from("stock_insumos").select("id, nombre").eq("activo", true).order("nombre"),
     ]);
     if (cats.error || ext.error) {
       setAviso({ tipo: "error", texto: "No se pudieron cargar los extras. ¿Corriste el SQL de la etapa 5?" });

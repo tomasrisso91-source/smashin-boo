@@ -11,8 +11,9 @@ import { avisarPrueba, clavePublicaPush } from "@/lib/push-envio";
 import { esPinValido, LARGO_PIN } from "@/lib/reparto/pin";
 import {
   cerrarSesion,
-  crearSesion,
   dispositivoActual,
+  guardarCookieSesion,
+  nuevaSesion,
   recordarDispositivo,
   repartidorActual,
 } from "@/lib/reparto/sesion";
@@ -28,10 +29,14 @@ export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
 
   // Desde dónde se conecta y si es un celular de confianza
   // (para bloquear a quien prueba PIN al azar sin dejar afuera a los repartidores).
-  const { data, error } = await supabaseAdmin().rpc("ingresar_reparto", {
+  // La base revisa el PIN y guarda la sesión en un solo paso (0033).
+  const sesion = nuevaSesion();
+  const { data, error } = await supabaseAdmin().rpc("ingresar_reparto_con_sesion", {
     p_pin: pin,
     p_ip: await ipDeLaConexion(),
     p_dispositivo: await dispositivoActual(),
+    p_token_hash: sesion.tokenHash,
+    p_expira: sesion.expira.toISOString(),
   });
   if (error) {
     return {
@@ -48,7 +53,7 @@ export async function ingresarConPin(pinEntrada: unknown): Promise<Resultado> {
   }
 
   // Son independientes (cada una guarda su cookie): se hacen a la vez.
-  await Promise.all([crearSesion(fila.id_repartidor), recordarDispositivo(fila.id_repartidor)]);
+  await Promise.all([guardarCookieSesion(sesion.token, sesion.expira), recordarDispositivo(fila.id_repartidor)]);
   refresh();
   return { ok: true };
 }

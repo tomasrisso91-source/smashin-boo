@@ -43,7 +43,8 @@ type Vista =
 
 type Filtro = "todos" | "problemas" | "sin-control";
 
-export function AdminStock() {
+/** verCostos = false (encargado): la pantalla no muestra plata y la base tampoco se la da (0033). */
+export function AdminStock({ verCostos = true }: { verCostos?: boolean }) {
   const [datos, setDatos] = useState<DatosStock | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>({ tipo: "resumen" });
@@ -51,12 +52,12 @@ export function AdminStock() {
 
   const recargar = useCallback(async () => {
     try {
-      setDatos(await traerDatosStock());
+      setDatos(await traerDatosStock(verCostos));
       setError(null);
     } catch (e) {
       setError(mensajeErrorStock(e));
     }
-  }, []);
+  }, [verCostos]);
 
   useEffect(() => {
     // La primera carga arranca acá; los datos llegan después.
@@ -184,7 +185,7 @@ function Resumen({ datos, aviso, irA }: { datos: DatosStock; aviso: string | nul
         <Indicador titulo="Insumos contados" valor={`${contados} de ${deCompra.length}`} />
         <Indicador titulo="Bajo el mínimo" valor={String(bajos)} />
         <Indicador titulo="Sin stock" valor={String(agotados)} />
-        <Indicador titulo="Valor del stock" valor={formatearPrecio(Math.round(valorDelStock(deCompra)))} />
+        {datos.verCostos && <Indicador titulo="Valor del stock" valor={formatearPrecio(Math.round(valorDelStock(deCompra)))} />}
         <Indicador
           titulo="Último conteo"
           valor={

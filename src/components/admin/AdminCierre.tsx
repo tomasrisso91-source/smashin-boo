@@ -41,7 +41,8 @@ import { Indicador, Seccion } from "./metricas/Graficos";
 //   1) Lo que se vendió, por medio de pago.
 //   2) Cuánto tiene que entregar cada repartidor (y cuánto entregó).
 //   3) Cuánto efectivo tendría que haber contra cuánto hay.
-// Las cuentas están en lib/cierre.ts; cada cierre queda guardado en la tabla cierres_dia.
+// Las cuentas para mostrar están en lib/cierre.ts; al guardar, la base las vuelve a hacer
+// (guardar_cierre, 0033) y deja la foto en la tabla cierres_dia.
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
@@ -160,9 +161,9 @@ export function AdminCierre() {
   async function guardar() {
     if (!resumen) return;
     if (!hayContado) return setAviso({ tipo: "error", texto: "Escribí cuánto efectivo contaste en la caja." });
-    const medio = (m: string) => resumen.porMedio.find((x) => x.medio === m)?.total ?? 0;
     setGuardando(true);
     try {
+      // Se mandan solo los datos que se cuentan a mano: la base recalcula lo demás con los pedidos.
       await guardarCierre({
         jornada,
         fondoInicial: monto(form.fondo),
@@ -170,16 +171,8 @@ export function AdminCierre() {
         efectivoContado: monto(form.contado),
         enviosRepartidor: form.enviosRepartidor,
         nota: form.nota,
-        pedidos: resumen.pedidos,
-        ventas: resumen.ventas,
-        efectivo: medio("efectivo"),
-        transferencia: medio("transferencia"),
-        mercadopago: medio("mercadopago"),
-        efectivoEsperado: esperado,
-        rendiciones: resumen.repartidores.map((r) => ({
+        rendido: resumen.repartidores.map((r) => ({
           repartidorId: r.repartidorId,
-          nombre: r.nombre,
-          aRendir: r.aRendir,
           rendido: rendidoDe(r.repartidorId, r.aRendir),
         })),
       });

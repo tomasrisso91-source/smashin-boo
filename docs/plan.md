@@ -161,7 +161,7 @@ Pedido del dueño en `docs/prompt-claude-code-smashing-buu.md`.
 
 Quedó afuera a propósito: agrupar las fases en una sola tarjeta (cambia identificadores, carrito y stock; el selector "Subí de fase" ya cumple ese papel) y reseñas (no hay una fuente verificable).
 
-### Arreglos de la auditoría de seguridad (diciembre 2026) ✅ (falta correr el SQL)
+### Arreglos de la auditoría de seguridad (diciembre 2026) ✅
 
 Auditoría completa con el skill de Cloudflare: 24 hallazgos (6 medios, 18 bajos, ninguno grave). Necesitan
 `0028_seguridad_auditoria.sql` (correrlo en el SQL Editor **antes** de publicar el código). Arreglados:
@@ -174,7 +174,13 @@ Auditoría completa con el skill de Cloudflare: 24 hallazgos (6 medios, 18 bajos
 6. WhatsApp: las alertas solo van al número exacto del dueño (no a uno de otro país que termine igual), un pedido no se le puede "robar" al cliente reenviando el link, y el estado de las claves solo lo ve el admin.
 7. Nadie puede bloquear los pedidos de otro cliente cargando pedidos falsos con su teléfono. El CSV de métricas no deja pasar fórmulas de Excel en el nombre del cliente.
 
-Quedan para más adelante: que el encargado no pueda leer los costos desde la base (hay que rehacer sus pantallas de stock), que el sistema calcule él mismo las cifras del cierre de caja, y atar la sesión de reparto a la versión del PIN (una carrera de milisegundos al cambiar el PIN). Informe completo de la auditoría: `C:\Users\tomas\security-audit-skill\smashing-boo\run-1\FINAL-REPORT.md` (fuera del proyecto).
+Los 3 que habían quedado para después, con `0033_seguridad_pendientes.sql` (correrlo y publicar el código enseguida, porque uno necesita al otro):
+
+8. El encargado ya no puede leer costos ni recetas desde la base: lee las vistas `stock_insumos`, `stock_movimientos`, `stock_compras` y `stock_preparaciones_con_receta` (sin las columnas de plata) y ajusta mínimo/proveedor con `ajustar_insumo_stock()`. Sus pantallas de stock no muestran pesos y al cargar una compra tiene que escribir el precio.
+9. El cierre de caja lo calcula la base (`guardar_cierre()`): el navegador manda solo lo que se cuenta a mano y lo que rindió cada repartidor. El encargado ya no escribe en `cierres_dia`.
+10. Ingreso de reparto: la sesión se crea en el mismo paso que revisa el PIN (`ingresar_reparto_con_sesion()`), con la fila del repartidor bloqueada. Cambiar el PIN en ese mismo instante ya no deja una sesión abierta con el viejo.
+
+Informe completo de la auditoría: `C:\Users\tomas\security-audit-skill\smashing-boo\run-1\FINAL-REPORT.md` (fuera del proyecto).
 
 ### Mejoras de animaciones (auras, dragón y sonidos)
 

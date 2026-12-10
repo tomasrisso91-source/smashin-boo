@@ -36,13 +36,14 @@ export function Movimientos({
     const espera = window.setTimeout(async () => {
       try {
         const movimientos = await traerMovimientos({
+          verCostos: datos.verCostos,
           insumoId: insumoId ?? undefined,
           tipo: tipo === "todos" || tipo === "sin-ventas" ? undefined : tipo,
           sinVentas: tipo === "sin-ventas",
           limite: LIMITE,
         });
         const compras = [...new Set(movimientos.map((m) => m.compraId).filter((id): id is number => id !== null))];
-        const nombres = await proveedoresDeCompras(compras);
+        const nombres = await proveedoresDeCompras(compras, datos.verCostos);
         if (consulta !== ultimaConsulta.current) return; // llegó tarde: hay una consulta más nueva
         setLista(movimientos);
         setProveedores(nombres);
@@ -52,7 +53,7 @@ export function Movimientos({
       }
     }, 0);
     return () => window.clearTimeout(espera);
-  }, [tipo, insumoId]);
+  }, [tipo, insumoId, datos.verCostos]);
 
   const porId = new Map(datos.insumos.map((i) => [i.id, i]));
 
@@ -98,7 +99,7 @@ export function Movimientos({
                 <th className="py-1 pr-3 font-normal">Insumo</th>
                 <th className="py-1 pr-3 text-right font-normal">Cantidad</th>
                 <th className="py-1 pr-3 text-right font-normal">Quedó</th>
-                <th className="py-1 pr-3 text-right font-normal">$</th>
+                {datos.verCostos && <th className="py-1 pr-3 text-right font-normal">$</th>}
                 <th className="py-1 font-normal">Detalle</th>
               </tr>
             </thead>
@@ -123,9 +124,11 @@ export function Movimientos({
                     <td className="whitespace-nowrap py-1.5 pr-3 text-right">
                       {m.stockDespues === null ? <span className="text-texto-suave">sin contar</span> : textoStock(m.stockDespues, unidad)}
                     </td>
-                    <td className="whitespace-nowrap py-1.5 pr-3 text-right text-texto-suave">
-                      {m.tipo === "inicial" ? "" : formatearPrecio(Math.round(Math.abs(m.cantidad) * (m.costoUnitario ?? 0)))}
-                    </td>
+                    {datos.verCostos && (
+                      <td className="whitespace-nowrap py-1.5 pr-3 text-right text-texto-suave">
+                        {m.tipo === "inicial" ? "" : formatearPrecio(Math.round(Math.abs(m.cantidad) * (m.costoUnitario ?? 0)))}
+                      </td>
+                    )}
                     <td className="py-1.5 text-texto-suave">{detalle(m)}</td>
                   </tr>
                 );

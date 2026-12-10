@@ -73,9 +73,10 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
     try {
       const id = await registrarConteo(borrador.nota.trim(), lineas);
       window.localStorage.removeItem(CLAVE_BORRADOR);
-      const movimientos = await traerMovimientos({ conteoId: id, limite: 1000 });
+      const movimientos = await traerMovimientos({ verCostos: datos.verCostos, conteoId: id, limite: 1000 });
       const datosResultado = resultadoConteo(movimientos, datos.insumos);
-      const anterior = await conteoAnterior(id);
+      // La diferencia en pesos y la brecha sobre las ventas son solo para el admin.
+      const anterior = datos.verCostos ? await conteoAnterior(id) : null;
       const ventas = anterior ? await ventasEntre(anterior, new Date().toISOString()) : 0;
       setResultado({ datos: datosResultado, ventas, brecha: anterior ? brechaInventario(datosResultado.diferenciaTotal, ventas) : null });
     } catch {
@@ -85,7 +86,7 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
     }
   }
 
-  if (resultado) return <Resultado resultado={resultado} onTerminar={onTerminar} />;
+  if (resultado) return <Resultado resultado={resultado} verCostos={datos.verCostos} onTerminar={onTerminar} />;
 
   return (
     <div className="panel flex flex-col gap-4 p-5">
@@ -199,9 +200,12 @@ export function Conteo({ datos, onTerminar }: { datos: DatosStock; onTerminar: (
 
 function Resultado({
   resultado,
+  verCostos,
   onTerminar,
 }: {
   resultado: { datos: ResultadoConteo; brecha: number | null; ventas: number };
+  /** false (encargado): solo las cantidades, sin pesos. */
+  verCostos: boolean;
   onTerminar: (texto: string | null) => void;
 }) {
   const { datos, brecha } = resultado;
@@ -217,6 +221,7 @@ function Resultado({
 
       {conDiferencia.length > 0 && (
         <>
+          {verCostos && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="panel flex flex-col gap-1 p-4">
               <span className="text-sm text-texto-suave">Diferencia total</span>
@@ -245,6 +250,7 @@ function Resultado({
               </div>
             )}
           </div>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -254,7 +260,7 @@ function Resultado({
                   <th className="py-1 pr-3 text-right font-normal">Sistema</th>
                   <th className="py-1 pr-3 text-right font-normal">Contado</th>
                   <th className="py-1 pr-3 text-right font-normal">Diferencia</th>
-                  <th className="py-1 text-right font-normal">En pesos</th>
+                  {verCostos && <th className="py-1 text-right font-normal">En pesos</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-ki/10 tabular-nums">
@@ -266,10 +272,12 @@ function Resultado({
                     <td className={`py-1.5 pr-3 text-right ${f.diferencia < 0 ? "text-rosa" : ""}`}>
                       {textoCambio(f.diferencia, f.insumo.unidad)}
                     </td>
-                    <td className={`py-1.5 text-right ${f.valor < 0 ? "text-rosa" : ""}`}>
-                      {f.valor < 0 ? "−" : ""}
-                      {formatearPrecio(Math.abs(Math.round(f.valor)))}
-                    </td>
+                    {verCostos && (
+                      <td className={`py-1.5 text-right ${f.valor < 0 ? "text-rosa" : ""}`}>
+                        {f.valor < 0 ? "−" : ""}
+                        {formatearPrecio(Math.abs(Math.round(f.valor)))}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

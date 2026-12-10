@@ -1,10 +1,11 @@
 // Sesión de los repartidores (ingreso con PIN). Corre SOLO en el servidor.
 //
 // Cómo funciona:
-//   1. El repartidor escribe su PIN. La base lo compara con el PIN cifrado
-//      (función ingresar_reparto, que además bloquea a los que prueban al azar).
-//   2. Si es correcto, generamos una "llave" de sesión al azar y la guardamos
-//      en una cookie del celular (httpOnly: el JavaScript de la página no la puede leer).
+//   1. Generamos una "llave" de sesión al azar.
+//   2. El repartidor escribe su PIN. La base lo compara con el PIN cifrado
+//      (función ingresar_reparto_con_sesion, que además bloquea a los que prueban al azar)
+//      y, si es correcto, guarda la sesión en el mismo paso. Recién ahí la llave va
+//      a una cookie del celular (httpOnly: el JavaScript de la página no la puede leer).
 //   3. En la base guardamos solo la llave CIFRADA (sha256): si alguien viera
 //      la tabla, no podría usarla.
 //   4. Además, el celular queda como "de confianza" (otra cookie, dura 60 días):
@@ -46,15 +47,18 @@ function opcionesCookie(expira: Date) {
   };
 }
 
-export async function crearSesion(repartidorId: string) {
+/**
+ * Una sesión nueva, todavía sin guardar: la llave va a la cookie y su versión cifrada a la
+ * base. La guarda ingresar_reparto_con_sesion (0033) en el mismo paso que revisa el PIN:
+ * si el admin cambia el PIN justo en ese momento, no queda una sesión abierta con el viejo.
+ */
+export function nuevaSesion(): { token: string; tokenHash: string; expira: Date } {
   const token = nuevaLlave();
-  const expira = new Date(Date.now() + HORAS_SESION * 3_600_000);
+  return { token, tokenHash: cifrar(token), expira: new Date(Date.now() + HORAS_SESION * 3_600_000) };
+}
 
-  const { error } = await supabaseAdmin()
-    .from("sesiones_reparto")
-    .insert({ token_hash: cifrar(token), repartidor_id: repartidorId, expira_en: expira.toISOString() });
-  if (error) throw new Error("No se pudo crear la sesión");
-
+/** Deja la llave de la sesión en el celular (cuando la base ya la guardó). */
+export async function guardarCookieSesion(token: string, expira: Date) {
   (await cookies()).set(COOKIE, token, opcionesCookie(expira));
 }
 
