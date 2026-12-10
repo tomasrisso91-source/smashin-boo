@@ -68,7 +68,7 @@ El cliente los elige al tocar un producto. **Agotado** los oculta de la tienda s
 1. `/admin` → **🥩 Insumos** → **+ Insumo**: nombre, en qué se mide (gramos, mililitros o unidades), cuánto trae cada compra, su precio y la merma (lo que se tira al limpiar).
    - Ej.: carne: se mide en **g**, cada compra trae **1000** (1 kg), precio **9500**.
    - Ej.: pan de papa: se mide en **u**, cada compra trae **12** (docena), precio **6000**.
-2. **+ Preparación** para lo que se arma en la cocina. Ej.: "Medallón smash 100 g": rinde **10 u** y lleva **1000 g** de carne.
+2. **+ Preparación** para lo que se arma en la cocina. Ej.: "Medallón smash 120 g": rinde **10 u** y lleva **1200 g** de carne.
 3. `/admin` → **📋 Recetas** → tocá un producto → agregá lo que lleva → **Guardar receta**. Mientras cargás ves el costo, el food cost y el margen. **Copiar receta de…** sirve para armar la Fase 2 a partir de la Fase 1.
 4. `/admin` → **💰 Costos**:
    - el food cost de cada producto contra el objetivo (se puede cambiar);
