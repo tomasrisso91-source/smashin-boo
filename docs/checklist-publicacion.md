@@ -22,7 +22,7 @@ El código está pensado para **Vercel** (la empresa que hace Next.js).
 | Vercel Hobby "mientras tanto" | Gratis | — | Rompe sus condiciones: te pueden dar de baja el sitio en pleno servicio. **No recomendado.** |
 | Otro hosting gratis que permita vender (Netlify, Cloudflare) | Gratis o casi | Sin gasto fijo. | Next.js 16 no funciona igual que en Vercel: hay que adaptar y volver a probar todo. Además hay que revisar `lib/conexion.ts` (cómo se averigua la conexión de quien pide). Varios días de trabajo. |
 
-**Región:** `vercel.json` fija el servidor en `gru1` (São Paulo), la misma región que la base de Supabase. Sin eso corría en EE.UU. (`iad1`) y cada consulta a la base cruzaba el continente. Se comprueba con el encabezado `x-vercel-id` de una página del servidor (ej.: `/api/whatsapp`): tiene que decir `gru1::gru1::…`.
+**Región:** `vercel.json` fija el servidor en `iad1` (Virginia, EE.UU.), **la misma región que la base de Supabase** (`us-east-1`, se ve en el panel de Supabase, en la tarjeta del proyecto). Antes estaba en `gru1` (São Paulo) por error, creyendo que la base estaba ahí: cada consulta cruzaba el continente. Se comprueba con el encabezado `x-vercel-id` de una página del servidor (ej.: `/api/whatsapp`): tiene que terminar la función en `iad1` (ej.: `gru1::iad1::…`; la primera parte es el punto de entrada más cercano al visitante y puede variar). Si algún día se muda la base, cambiar también esta región.
 
 ### 1.2 La base de datos (Supabase)
 
@@ -91,7 +91,7 @@ No es asesoramiento legal: es la lista de cosas para preguntar.
   - `WEB_PUSH_CLAVE_PUBLICA` y `WEB_PUSH_CLAVE_PRIVADA` (notificaciones a los repartidores; la privada es secreta). Copiá las mismas de tu `.env`: si se cambian, cada repartidor tiene que volver a tocar "Activar notificaciones".
   - `WEB_PUSH_CONTACTO`: `mailto:` + tu email (Google y Apple lo piden para mandar notificaciones). Sin esto, en iPhone pueden no llegar.
 - [ ] Conectar el dominio (si ya lo compraste).
-- [ ] Encender la copia de seguridad elegida en 1.2 y comprobar que la primera copia se hizo.
+- [x] Encender la copia de seguridad elegida en 1.2 y comprobar que la primera copia se hizo. **Hecho (23/12/2026)**: copia propia gratis en el repositorio privado `smashing-buu-copias` (GitHub Actions, todas las noches a las 5, se guarda 30 días; instrucciones y cómo restaurar en su README). Falta probar una restauración en un proyecto de prueba.
 - [ ] Encender el aviso de errores elegido en 1.3.
 
 ## 4. Probar el sitio publicado (antes de avisar a los clientes)

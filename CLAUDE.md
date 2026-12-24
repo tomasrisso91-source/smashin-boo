@@ -34,7 +34,7 @@ Para probar funciones puras sin pantalla: un script en el scratchpad corrido con
 - **Next.js 16** (App Router, Turbopack, `cacheComponents` activado) + **React 19** + **TypeScript**.
   Next 16 cambia APIs: leer `node_modules/next/dist/docs/` antes de usar algo que no conozcas (ver AGENTS.md).
 - **Tailwind CSS 4** (configuración en CSS con `@theme`, no hay `tailwind.config`).
-- **Supabase** (proyecto `smashing-buu`, región São Paulo): base de datos con RLS. Llaves en `.env` (ignorado por Git): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`. Nunca leer ni mostrar sus valores.
+- **Supabase** (proyecto `smashing-buu`, región `us-east-1`, Virginia; Vercel corre en la misma región, `iad1` en `vercel.json`): base de datos con RLS. Llaves en `.env` (ignorado por Git): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`. Nunca leer ni mostrar sus valores.
 - **API de WhatsApp (Meta, Cloud API)**: llaves `WHATSAPP_*` (ver `.env.example`), solo servidor; sin ellas el bot anda en "modo prueba".
 - Próximamente: **MercadoPago Checkout Pro**, **Vercel**.
 - Planes gratuitos: no agregar servicios pagos sin consultar.
