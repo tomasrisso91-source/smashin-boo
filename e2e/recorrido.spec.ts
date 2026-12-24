@@ -65,6 +65,8 @@ test("un pedido de delivery, del menú a entregado", async ({ page, context, bas
   await page.goto("/checkout");
   await page.getByLabel("Nombre").fill("Recorrido Prueba");
   await page.getByLabel("Teléfono (WhatsApp)").fill("2273000000");
+  // El checkout va en 3 pasos: datos → entrega → pago.
+  await page.getByRole("button", { name: "Seguir" }).click();
   await page.getByText("Delivery", { exact: true }).click();
   await page.getByLabel("Dirección").fill("Calle de prueba 123");
 
@@ -75,6 +77,7 @@ test("un pedido de delivery, del menú a entregado", async ({ page, context, bas
     await horario.selectOption({ index: 1 });
   }
 
+  await page.getByRole("button", { name: "Seguir" }).click();
   await page.getByRole("button", { name: /Confirmar pedido/ }).click();
   await expect(page.getByRole("heading", { name: "¡Recibimos tu pedido!" })).toBeVisible();
 

@@ -322,7 +322,7 @@ En la tienda, el "Agregar" de cada hamburguesa abre una hoja con: ¿Le sacamos a
 
 - **Dónde:** /admin → **Fidelización** (solo el admin). Arranca **apagado**: los puntos no se suman ni se pueden usar hasta que lo prendas.
 - **Reglas que elegís:** qué porcentaje de cada compra vuelve en puntos (1 punto = $1), hasta qué porcentaje de un pedido se puede pagar con puntos, la compra mínima para usarlos y, si querés, a los cuántos días sin comprar se vencen (vacío = no vencen).
-- **Cómo lo vive el cliente:** en el checkout, al escribir su teléfono aparece "Tenés $X en puntos" con la opción de usarlos. Los puntos se suman cuando el pedido queda **entregado**; si se cancela, se le devuelven los que había usado.
+- **Cómo lo vive el cliente:** en el paso "Pago" del checkout aparece "Tenés $X en puntos" con la opción de usarlos. Los puntos se suman cuando el pedido queda **entregado**; si se cancela, se le devuelven los que había usado.
 - **Quién es quién:** el cliente se reconoce por su teléfono (con característica). Para que nadie use puntos ajenos escribiendo el teléfono de otro, los puntos solo se ven y se usan desde el **celular con el que ese cliente pidió por primera vez** (queda "vinculado").
 - **Cliente que cambió de celular:** en Fidelización → **Cliente que cambió de celular**, escribí su teléfono y tocá **Liberar teléfono**. Antes asegurate de que sea él (por ejemplo, que te escriba por WhatsApp desde ese número). Su próximo pedido desde el celular nuevo lo vincula, y desde el siguiente ya puede usar los puntos.
 - Los pedidos del mostrador, de prueba y de práctica no suman ni usan puntos. El descuento sale en la comanda, en la tarjeta de la cocina y en el mensaje de WhatsApp.

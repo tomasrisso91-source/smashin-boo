@@ -253,6 +253,11 @@
   outline: 2px solid var(--color-ki);
   outline-offset: 2px;
 }
+/* Títulos que se enfocan por código para llevar ahí al lector de pantalla (ej.: cada paso del
+   checkout): no se tocan, así que el marco solo confunde. */
+[data-foco-sin-marco]:focus-visible {
+  outline: none;
+}
 
 /* Formularios con letra de lectura (Inter): números de teléfono, direcciones y montos
    se leen mejor que en Rajdhani. En la capa "base": una clase de Tailwind al lado la cambia. */

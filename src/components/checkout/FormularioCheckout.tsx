@@ -1,19 +1,18 @@
 "use client";
 
-import { Banknote, Motorbike, CircleCheck, Clock, Footprints, Landmark, Lock, MapPin, MessageCircle, Zap } from "lucide-react";
+import { ArrowLeft, CircleCheck, Lock, MapPin, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
 import { crearPedido } from "@/app/(tienda)/checkout/acciones";
 import { claveParaEnvio, guardarClave, leerClaveGuardada } from "@/lib/clave-envio";
 import { AvisoCarrito } from "@/components/carrito/PanelCarrito";
 import { useCarrito } from "@/components/carrito/useCarrito";
-import { listaConY, textoModificadores, type Carrito } from "@/lib/carrito";
+import { listaConY, type Carrito } from "@/lib/carrito";
 import { sonarConfirmado } from "@/lib/sonidos";
 import {
   calcularEnvio,
   DATOS_INICIALES,
-  LARGOS_MAXIMOS,
   leerMonto,
   armarMensajeWhatsApp,
   linkWhatsApp,
@@ -21,15 +20,25 @@ import {
   type DatosPedido,
   type ErroresPedido,
 } from "@/lib/checkout";
+import {
+  erroresDelPaso,
+  erroresHastaElPaso,
+  PASOS_CHECKOUT,
+  pasoInicial,
+  primerPasoConError,
+  ULTIMO_PASO,
+} from "@/lib/checkout-pasos";
 import type { ConfigLocal } from "@/lib/configuracion";
 import { CLAVE_DATOS_CLIENTE, datosParaGuardar, hayDatosGuardados, leerDatosGuardados } from "@/lib/datos-cliente";
 import { formatearPrecio } from "@/lib/formato";
-import { estaAbierto, estadoDelLocal, formatearHora, horarioDelDia, horariosProgramables } from "@/lib/horarios";
+import { estaAbierto, formatearHora, horariosProgramables } from "@/lib/horarios";
 import { maximoCanje } from "@/lib/puntos";
-import { CajaPuntos } from "./CajaPuntos";
-import { CampoTexto } from "./CampoTexto";
 import { DatosTransferencia } from "./DatosTransferencia";
-import { OpcionTarjeta } from "./OpcionTarjeta";
+import { IndicadorPasos } from "./pasos/IndicadorPasos";
+import { PasoDatos } from "./pasos/PasoDatos";
+import { PasoEntrega } from "./pasos/PasoEntrega";
+import { PasoPago } from "./pasos/PasoPago";
+import { ResumenPedido } from "./ResumenPedido";
 import { useMomentoAhora } from "./useMomentoAhora";
 import { usePuntosCliente } from "./usePuntosCliente";
 
@@ -53,9 +62,13 @@ function recordarDatos(datos: DatosPedido | null) {
   }
 }
 
+/** Para saber, al abrir el checkout, si el nombre y el teléfono guardados están bien (el resto no importa). */
+const CONTEXTO_SOLO_DATOS = { carrito: [], total: 0, abierto: true, horariosDisponibles: [] };
+
 /**
- * Checkout completo: resumen del pedido + formulario.
- * Al confirmar, abre WhatsApp con el pedido ya escrito para el local.
+ * Checkout en 3 pasos (lib/checkout-pasos.ts): 1) tus datos, 2) entrega, 3) pago.
+ * Este componente guarda los datos, revisa cada paso antes de seguir y manda el pedido;
+ * cada paso dibuja sus campos (components/checkout/pasos/).
  */
 export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const { lineas, total: subtotal, vaciar, quitarProductos, aviso, descartarAviso } = useCarrito();
@@ -65,6 +78,29 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // (antes dice "Cargando tu pedido…"), así que no hay diferencia entre los dos.
   const [datos, setDatos] = useState<DatosPedido>(datosDeLaUltimaVez);
   const [usaDatosGuardados, setUsaDatosGuardados] = useState(() => hayDatosGuardados(datosDeLaUltimaVez()));
+  /** Paso actual (0, 1 o 2). Si ya conocemos al cliente, arranca en "Entrega". */
+  const [paso, setPaso] = useState(() =>
+    pasoInicial(hayDatosGuardados(datosDeLaUltimaVez()), validarPedido(datosDeLaUltimaVez(), CONTEXTO_SOLO_DATOS)),
+  );
+  const formulario = useRef<HTMLFormElement>(null);
+  /**
+   * Qué enfocar apenas se dibuje el paso nuevo: el título (al cambiar de paso) o el campo con error.
+   * Se hace después de dibujar porque antes el campo del otro paso todavía no existe en la pantalla.
+   */
+  const focoPendiente = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focoPendiente.current;
+    if (!id) return;
+    focoPendiente.current = null;
+    if (id === "titulo-paso") {
+      formulario.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      document.getElementById(id)?.focus({ preventScroll: true });
+      return;
+    }
+    // Si la lista de horarios no aparece (no quedan), se enfoca el bloque "¿Cuándo?".
+    const campo = document.getElementById(id) ?? (id === "campo-horario" ? document.getElementById("campo-cuando") : null);
+    campo?.focus();
+  });
   /** "Recordar mis datos en este celular" (prendido salvo que el cliente lo apague). */
   const [recordar, setRecordar] = useState(true);
   const [errores, setErrores] = useState<ErroresPedido>({});
@@ -95,7 +131,6 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   // Freno inmediato contra el doble toque: "enviando" recién cambia cuando React vuelve a dibujar,
   // y un segundo toque muy rápido podía pasar antes. La ref cambia en el acto.
   const enviandoAhora = useRef(false);
-  /** true si la cocina no da señales: no se puede confirmar (el servidor también lo frena). */
 
   // ----- Pantalla final: pedido guardado -----
   if (pedidoCreado) {
@@ -156,6 +191,18 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   const total = totalCambiado && totalCambiado.visto === totalCarrito ? totalCambiado.real : totalCarrito;
   const montoPagaCon = leerMonto(datos.pagaCon);
   const vuelto = montoPagaCon !== null && montoPagaCon > total ? montoPagaCon - total : null;
+  const textoEntrega = [
+    datos.entrega === "delivery" ? `Delivery a ${datos.direccion.trim()}` : "Take away",
+    cuando === "ya" ? "lo antes posible" : datos.horario !== null ? `a las ${formatearHora(datos.horario)} hs` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  /** Cambia de paso y lleva la pantalla al título del paso nuevo. */
+  function irAPaso(nuevo: number) {
+    setPaso(nuevo);
+    focoPendiente.current = "titulo-paso";
+  }
 
   /** Cambia un dato del formulario y borra el error de ese campo. */
   function cambiar<Campo extends keyof DatosPedido>(campo: Campo, valor: DatosPedido[Campo]) {
@@ -168,14 +215,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     const deLosCampos: ErroresPedido = { ...nuevosErrores };
     delete deLosCampos.carrito;
     setErrores(deLosCampos);
-    // Llevamos al cliente al primer campo con error. Si ese campo no está en pantalla
-    // (ej.: la lista de horarios no aparece cuando no quedan), al bloque "¿Cuándo?".
-    const primero = Object.keys(deLosCampos)[0];
-    if (!primero) return;
-    const campo =
-      document.getElementById(`campo-${primero}`) ??
-      (primero === "horario" ? document.getElementById("campo-cuando") : null);
-    campo?.focus();
+    // Llevamos al cliente al paso con el primer error y, ya dibujado, al campo (ver focoPendiente).
+    const pasoConError = primerPasoConError(deLosCampos);
+    if (pasoConError === null) return;
+    setPaso(pasoConError);
+    const primero = Object.keys(erroresDelPaso(deLosCampos, pasoConError))[0];
+    focoPendiente.current = `campo-${primero}`;
   }
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {
@@ -187,6 +232,18 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     // 1) Revisión rápida en el navegador (para no esperar al servidor)
     const datosFinales: DatosPedido = { ...datos, cuando };
     const nuevosErrores = validarPedido(datosFinales, { carrito: lineas, total, abierto, horariosDisponibles });
+
+    // Pasos 1 y 2: "Seguir" (o Enter en un campo) revisa solo hasta acá y pasa al siguiente.
+    if (paso < ULTIMO_PASO) {
+      const hastaAca = erroresHastaElPaso(nuevosErrores, paso);
+      if (Object.keys(hastaAca).length > 0) mostrarErrores(hastaAca);
+      else {
+        setErrores({});
+        irAPaso(paso + 1);
+      }
+      return;
+    }
+
     if (Object.keys(nuevosErrores).length > 0) {
       mostrarErrores(nuevosErrores);
       return;
@@ -251,298 +308,84 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-8">
+    <form ref={formulario} onSubmit={enviar} noValidate className="flex scroll-mt-24 flex-col gap-6">
       {/* El carrito guardado se puso al día con el menú (lo hace el panel "Mi pedido"). */}
-      {aviso && (
-        <div className="-mb-5">
-          <AvisoCarrito texto={aviso} alCerrar={descartarAviso} />
-        </div>
+      {aviso && <AvisoCarrito texto={aviso} alCerrar={descartarAviso} />}
+
+      <ResumenPedido
+        lineas={lineas}
+        envio={envio}
+        esDelivery={datos.entrega === "delivery"}
+        descuento={descuento}
+        total={total}
+      />
+
+      <IndicadorPasos actual={paso} alElegir={(nuevo) => irAPaso(nuevo)} />
+
+      {cerradoAMano && (
+        <p className="flex items-start gap-2 rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
+          <Lock size={16} className="mt-0.5 shrink-0 text-rosa" />
+          <span>
+            En este momento no estamos tomando pedidos.
+            {config.mensajeCerrado && <> {config.mensajeCerrado}</>}
+          </span>
+        </p>
       )}
-      {/* ===== Resumen ===== */}
-      <section aria-labelledby="titulo-resumen" className="rounded-2xl border border-tinta/10 bg-tinta/5 p-5">
-        <h2 id="titulo-resumen" className="mb-3 font-titulos text-lg font-bold">
-          Resumen
-        </h2>
-        <ul className="divide-y divide-tinta/10">
-          {lineas.map((linea) => (
-            <li key={linea.id} className="flex justify-between gap-4 py-2">
-              <div>
-                <p className="font-semibold">
-                  {linea.cantidad} × {linea.nombre}
-                </p>
-                {linea.extras.length > 0 && <p className="text-sm text-texto-suave">{textoModificadores(linea.extras)}</p>}
-                {linea.comentario && <p className="text-sm text-texto-suave italic">“{linea.comentario}”</p>}
-              </div>
-              <span className="font-titulos">{formatearPrecio(linea.precioUnitario * linea.cantidad)}</span>
-            </li>
-          ))}
+
+      {/* Lo que ya completó, en una línea por paso, con "Cambiar" para volver. */}
+      {paso > 0 && (
+        <ul className="flex flex-col divide-y divide-tinta/10 rounded-2xl border border-tinta/10 px-4">
+          <PasoHecho titulo="Tus datos" texto={`${datos.nombre.trim()} · ${datos.telefono.trim()}`} alCambiar={() => irAPaso(0)} />
+          {paso > 1 && <PasoHecho titulo="Entrega" texto={textoEntrega} alCambiar={() => irAPaso(1)} />}
         </ul>
-        <div className="mt-3 flex flex-col gap-1 border-t border-tinta/10 pt-3">
-          {datos.entrega === "delivery" && (
-            <div className="flex justify-between text-texto-suave">
-              <span>Envío</span>
-              <span>{envio === 0 ? "Gratis" : formatearPrecio(envio)}</span>
-            </div>
-          )}
-          {descuento > 0 && (
-            <div className="flex justify-between text-ki">
-              <span>Descuento con puntos</span>
-              <span>−{formatearPrecio(descuento)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-lg">
-            <span>Total</span>
-            <strong className="font-titulos text-2xl text-rosa">{formatearPrecio(total)}</strong>
-          </div>
-        </div>
-        <Link href="/" className="mt-3 inline-block text-sm text-ki hover:underline">
-          ← Agregar algo más
-        </Link>
+      )}
+
+      <section aria-labelledby="titulo-paso" className="flex flex-col gap-4">
+        <h2 id="titulo-paso" tabIndex={-1} data-foco-sin-marco className="font-titulos text-lg font-bold">
+          {PASOS_CHECKOUT[paso].titulo}
+        </h2>
+        {paso === 0 && (
+          <PasoDatos
+            datos={datos}
+            errores={errores}
+            cambiar={cambiar}
+            usaDatosGuardados={usaDatosGuardados}
+            alBorrarGuardados={() => {
+              recordarDatos(null);
+              setUsaDatosGuardados(false);
+              setDatos(DATOS_INICIALES);
+            }}
+          />
+        )}
+        {paso === 1 && (
+          <PasoEntrega
+            datos={datos}
+            errores={errores}
+            cambiar={cambiar}
+            config={config}
+            ahora={ahora}
+            abierto={abierto}
+            cuando={cuando}
+            horariosDisponibles={horariosDisponibles}
+          />
+        )}
+        {paso === 2 && (
+          <PasoPago
+            datos={datos}
+            errores={errores}
+            cambiar={cambiar}
+            config={config}
+            total={total}
+            vuelto={vuelto}
+            subtotal={subtotal}
+            puntos={puntos}
+            usarPuntos={usarPuntos}
+            alCambiarUsarPuntos={setUsarPuntos}
+            recordar={recordar}
+            alCambiarRecordar={setRecordar}
+          />
+        )}
       </section>
-
-      {/* ===== Datos ===== */}
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-3 font-titulos text-lg font-bold">Tus datos</legend>
-        {usaDatosGuardados && (
-          <p className="-mt-2 text-sm text-texto-suave">
-            Completamos con tus datos de la última vez.{" "}
-            <button
-              type="button"
-              className="font-semibold text-ki underline"
-              onClick={() => {
-                recordarDatos(null);
-                setUsaDatosGuardados(false);
-                setDatos(DATOS_INICIALES);
-              }}
-            >
-              Borrarlos
-            </button>
-          </p>
-        )}
-        <CampoTexto
-          id="campo-nombre"
-          etiqueta="Nombre"
-          autoComplete="name"
-          maxLength={LARGOS_MAXIMOS.nombre}
-          value={datos.nombre}
-          onChange={(e) => cambiar("nombre", e.target.value)}
-          error={errores.nombre}
-        />
-        <CampoTexto
-          id="campo-telefono"
-          etiqueta="Teléfono (WhatsApp)"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="Ej.: 2273 421475"
-          maxLength={LARGOS_MAXIMOS.telefono}
-          value={datos.telefono}
-          onChange={(e) => cambiar("telefono", e.target.value)}
-          error={errores.telefono}
-        />
-        {puntos && (
-          <CajaPuntos puntos={puntos} subtotal={subtotal} usar={usarPuntos} alCambiarUsar={setUsarPuntos} />
-        )}
-      </fieldset>
-
-      {/* ===== Entrega ===== */}
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 font-titulos text-lg font-bold">¿Cómo lo querés?</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <OpcionTarjeta
-            nombre="entrega"
-            valor="delivery"
-            icono={Motorbike}
-            titulo="Delivery"
-            descripcion={config.costoEnvio === 0 ? "Envío gratis" : `Envío ${formatearPrecio(config.costoEnvio)}`}
-            elegida={datos.entrega === "delivery"}
-            alElegir={() => cambiar("entrega", "delivery")}
-          />
-          <OpcionTarjeta
-            nombre="entrega"
-            valor="take-away"
-            icono={Footprints}
-            titulo="Take away"
-            descripcion={`Retirás en ${config.direccion}`}
-            elegida={datos.entrega === "take-away"}
-            alElegir={() => cambiar("entrega", "take-away")}
-          />
-        </div>
-
-        {datos.entrega === "delivery" && (
-          <div className="mt-2 flex flex-col gap-4">
-            <CampoTexto
-              id="campo-direccion"
-              etiqueta="Dirección"
-              autoComplete="street-address"
-              placeholder="Calle y número"
-              maxLength={LARGOS_MAXIMOS.direccion}
-              value={datos.direccion}
-              onChange={(e) => cambiar("direccion", e.target.value)}
-              error={errores.direccion}
-            />
-            <CampoTexto
-              id="campo-referencia"
-              etiqueta="Entre calles / referencia (opcional)"
-              placeholder="Ej.: casa con portón negro"
-              maxLength={LARGOS_MAXIMOS.referencia}
-              value={datos.referencia}
-              onChange={(e) => cambiar("referencia", e.target.value)}
-            />
-          </div>
-        )}
-      </fieldset>
-
-      {/* ===== Cuándo ===== */}
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 font-titulos text-lg font-bold">¿Cuándo?</legend>
-        {cerradoAMano ? (
-          <p className="flex items-start gap-2 rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
-            <Lock size={16} className="mt-0.5 shrink-0 text-rosa" />
-            <span>
-              En este momento no estamos tomando pedidos.
-              {config.mensajeCerrado && <> {config.mensajeCerrado}</>}
-            </span>
-          </p>
-        ) : (
-          !abierto && (
-            <p className="rounded-xl border border-rosa/40 bg-rosa/10 p-3 text-sm">
-              {horariosDisponibles.length > 0
-                ? `En este momento el local está cerrado (hoy abrimos de ${formatearHora(horarioDelDia(config, ahora.dia).apertura)} a ${formatearHora(horarioDelDia(config, ahora.dia).cierre)}). Podés programar tu pedido para más tarde.`
-                : `${estadoDelLocal(ahora, config).texto}. Hoy ya no se pueden programar pedidos.`}
-            </p>
-          )
-        )}
-        <div className="grid gap-3 sm:grid-cols-2" id="campo-cuando" tabIndex={-1}>
-          <OpcionTarjeta
-            nombre="cuando"
-            valor="ya"
-            icono={Zap}
-            titulo="Lo antes posible"
-            descripcion={abierto ? textoDemora(datos.entrega, config.demoraMinima) : "Disponible cuando abrimos"}
-            elegida={cuando === "ya"}
-            alElegir={() => cambiar("cuando", "ya")}
-            deshabilitada={!abierto}
-          />
-          <OpcionTarjeta
-            nombre="cuando"
-            valor="programado"
-            icono={Clock}
-            titulo="Programar"
-            descripcion="Elegí la hora"
-            elegida={cuando === "programado"}
-            alElegir={() => cambiar("cuando", "programado")}
-            deshabilitada={horariosDisponibles.length === 0}
-          />
-        </div>
-
-        {cuando === "programado" &&
-          (horariosDisponibles.length === 0 ? (
-            <p className="text-rosa">Por hoy ya no se pueden programar pedidos.</p>
-          ) : (
-            <div className="flex flex-col gap-1">
-              <label htmlFor="campo-horario" className="font-semibold">
-                Hora
-              </label>
-              <select
-                id="campo-horario"
-                value={datos.horario ?? ""}
-                onChange={(e) => {
-                  cambiar("horario", e.target.value === "" ? null : Number(e.target.value));
-                  // Elegir una hora = pedido programado. Así, si el local abre mientras
-                  // el cliente completa el formulario, no se pierde la hora elegida.
-                  cambiar("cuando", "programado");
-                }}
-                aria-invalid={errores.horario ? true : undefined}
-                className={`rounded-xl border bg-fondo-2 px-3 py-2.5 ${errores.horario ? "border-rosa" : "border-tinta/15"}`}
-              >
-                <option value="">Elegí un horario</option>
-                {horariosDisponibles.map((minutos) => (
-                  <option key={minutos} value={minutos}>
-                    {formatearHora(minutos)} hs
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        {/* Afuera de la lista: así se ve aunque la lista no aparezca (no quedan horarios). */}
-        {errores.horario && <p className="text-sm text-rosa">{errores.horario}</p>}
-        {errores.cuando && <p className="text-sm text-rosa">{errores.cuando}</p>}
-      </fieldset>
-
-      {/* ===== Pago ===== */}
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 font-titulos text-lg font-bold">¿Cómo pagás?</legend>
-        {/* MercadoPago se suma acá cuando esté listo (etapa 4). */}
-        <div className="grid gap-3 sm:grid-cols-2" id="campo-pago" tabIndex={-1}>
-          <OpcionTarjeta
-            nombre="pago"
-            valor="efectivo"
-            icono={Banknote}
-            titulo="Efectivo"
-            descripcion="Al recibir"
-            elegida={datos.pago === "efectivo"}
-            alElegir={() => cambiar("pago", "efectivo")}
-          />
-          <OpcionTarjeta
-            nombre="pago"
-            valor="transferencia"
-            icono={Landmark}
-            titulo="Transferencia"
-            descripcion={config.aliasTransferencia ? `Alias: ${config.aliasTransferencia}` : "Te pasamos el alias"}
-            elegida={datos.pago === "transferencia"}
-            alElegir={() => cambiar("pago", "transferencia")}
-          />
-        </div>
-
-        {datos.pago === "efectivo" && (
-          <CampoTexto
-            id="campo-pagaCon"
-            etiqueta="¿Con cuánto pagás? (opcional)"
-            inputMode="numeric"
-            placeholder={`Ej.: ${formatearPrecio(Math.ceil(total / 10000) * 10000)}`}
-            ayuda={
-              vuelto !== null
-                ? `Te llevamos ${formatearPrecio(vuelto)} de vuelto.`
-                : "Si lo dejás vacío, entendemos que pagás justo."
-            }
-            value={datos.pagaCon}
-            maxLength={LARGOS_MAXIMOS.pagaCon}
-            onChange={(e) => cambiar("pagaCon", e.target.value)}
-            error={errores.pagaCon}
-          />
-        )}
-        {datos.pago === "transferencia" && (
-          <DatosTransferencia alias={config.aliasTransferencia} total={total} whatsapp={config.whatsapp} />
-        )}
-      </fieldset>
-
-      {/* ===== Aclaraciones ===== */}
-      <div className="flex flex-col gap-1">
-        <label htmlFor="campo-aclaraciones" className="font-semibold">
-          Aclaraciones del pedido (opcional)
-        </label>
-        <textarea
-          id="campo-aclaraciones"
-          rows={2}
-          maxLength={LARGOS_MAXIMOS.aclaraciones}
-          placeholder="Ej.: tocar timbre, no funciona el portero…"
-          value={datos.aclaraciones}
-          onChange={(e) => cambiar("aclaraciones", e.target.value)}
-          className="resize-none rounded-xl border border-tinta/15 bg-hundido/30 px-3 py-2.5 placeholder:text-texto-suave/60 focus:border-ki/60 focus:outline-none"
-        />
-      </div>
-
-      {/* Los datos quedan solo en este celular (localStorage), para el próximo pedido. */}
-      <label className="-mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-texto-suave">
-        <input
-          type="checkbox"
-          checked={recordar}
-          onChange={(e) => setRecordar(e.target.checked)}
-          className="size-5 accent-ki"
-        />
-        Recordar mis datos en este celular para el próximo pedido
-      </label>
 
       {problemaVisible && (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
@@ -559,7 +402,7 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </div>
       )}
 
-      {(errorGeneral || Object.values(errores).some(Boolean)) && (
+      {(errorGeneral || Object.keys(erroresDelPaso(errores, paso)).length > 0) && (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rosa/50 bg-rosa/10 p-3 text-center">
           <p>{errorGeneral ?? "Revisá los datos marcados: cada uno dice qué falta."}</p>
           {/* Si el servidor sugiere WhatsApp (falla al guardar, límite), el pedido ya va escrito. */}
@@ -576,16 +419,52 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
         </div>
       )}
 
-      <button type="submit" className="producto__boton" disabled={enviando || cerradoAMano || sinHorariosHoy} aria-busy={enviando}>
-        {cerradoAMano
-          ? "No estamos tomando pedidos"
-          : sinHorariosHoy
-            ? "Hoy ya no tomamos pedidos"
-            : enviando
-            ? "Enviando pedido…"
-            : `Confirmar pedido · ${formatearPrecio(total)}`}
-      </button>
+      <div className="flex gap-3">
+        {paso > 0 && (
+          // En el celular, solo la flecha: así el "Confirmar pedido · $ ..." entra en un renglón.
+          <button type="button" className="boton boton-borde" onClick={() => irAPaso(paso - 1)} aria-label="Volver">
+            <ArrowLeft size={18} aria-hidden /> <span className="hidden sm:inline">Volver</span>
+          </button>
+        )}
+        <button
+          type="submit"
+          className="producto__boton flex-1"
+          disabled={enviando || cerradoAMano || sinHorariosHoy}
+          aria-busy={enviando}
+        >
+          {cerradoAMano
+            ? "No estamos tomando pedidos"
+            : sinHorariosHoy
+              ? "Hoy ya no tomamos pedidos"
+              : paso < ULTIMO_PASO
+                ? "Seguir"
+                : enviando
+                  ? "Enviando pedido…"
+                  : `Confirmar pedido · ${formatearPrecio(total)}`}
+        </button>
+      </div>
     </form>
+  );
+}
+
+/** Una línea de lo que ya completó ("Tus datos: Juan · 2273…") con el botón para volver a cambiarlo. */
+function PasoHecho({ titulo, texto, alCambiar }: { titulo: string; texto: string; alCambiar: () => void }) {
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <CircleCheck size={18} className="shrink-0 text-ki" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm">
+        <span className="text-texto-suave">{titulo}: </span>
+        <span className="font-semibold break-words">{texto}</span>
+      </p>
+      <button
+        type="button"
+        onClick={alCambiar}
+        className="min-h-11 shrink-0 text-sm font-semibold text-ki underline"
+        aria-label={`Cambiar ${titulo.toLowerCase()}`}
+      >
+        Cambiar
+      </button>
+    </li>
   );
 }
 
@@ -643,10 +522,4 @@ function PedidoEnviado({
       </Link>
     </div>
   );
-}
-
-/** "Llega en unos 30 min" (delivery) o "Listo en unos 30 min" (retira). La demora se cambia en /admin. */
-function textoDemora(entrega: DatosPedido["entrega"], demora: number): string {
-  if (demora <= 0) return "Lo preparamos ya";
-  return `${entrega === "delivery" ? "Llega" : "Listo"} en unos ${demora} min`;
 }
