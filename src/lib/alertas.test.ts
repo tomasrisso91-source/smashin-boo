@@ -50,5 +50,6 @@ test("marcar como vistos: las subas de costo y diferencias de conteo se cierran;
   ];
   assert.deepEqual(alertasParaMarcarVistas(alertas), { ver: [1, 2], cerrar: [2, 3] });
   assert.equal(seCierraAlVerla("suba_costo"), true);
+  assert.equal(seCierraAlVerla("precio_compra"), true);
   assert.equal(seCierraAlVerla("sin_stock"), false);
 });

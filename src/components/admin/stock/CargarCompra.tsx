@@ -87,7 +87,8 @@ export function CargarCompra({
       if (paquetes === null || paquetes <= 0) return setError(`Escribí cuántas compraste de "${insumo.nombre}".`);
       const total = totalDe(linea, insumo);
       if (total === null || total < 0) return setError(`Revisá el precio de "${insumo.nombre}".`);
-      listas.push({ insumoId: insumo.id, paquetes, total, actualizarPrecio: linea.actualizarPrecio });
+      // El encargado no cambia costos: si el precio es otro, la base le deja un aviso al admin (0037).
+      listas.push({ insumoId: insumo.id, paquetes, total, actualizarPrecio: datos.verCostos && linea.actualizarPrecio });
     }
 
     setGuardando(true);
@@ -230,7 +231,7 @@ export function CargarCompra({
       <p className="text-sm text-texto-suave">
         {datos.verCostos
           ? "Si dejás el precio vacío, se toma el precio actual del insumo."
-          : "Escribí lo que pagaste por cada producto (sale de la factura o el ticket)."}
+          : "Escribí lo que pagaste por cada producto (sale de la factura o el ticket). Si cambió el precio, el admin lo revisa."}
       </p>
 
       {error && <Aviso tipo="error">{error}</Aviso>}

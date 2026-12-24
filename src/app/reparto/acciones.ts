@@ -16,6 +16,7 @@ import {
   nuevaSesion,
   recordarDispositivo,
   repartidorActual,
+  sesionActualCifrada,
 } from "@/lib/reparto/sesion";
 import { supabaseAdmin } from "@/lib/supabase/servidor";
 
@@ -140,12 +141,14 @@ export async function guardarSuscripcionPush(valor: unknown): Promise<Resultado>
   const suscripcion = leerSuscripcion(valor);
   if (!suscripcion) return { ok: false, mensaje: "El celular no mandó datos válidos." };
 
-  // upsert: si ese celular ya estaba (de este u otro repartidor), queda a nombre del que entró ahora.
+  // upsert: si ese celular ya estaba (de este u otro repartidor), queda a nombre del que entró ahora
+  // y atado a esta sesión: cuando venza, deja de recibir pedidos hasta que vuelva a entrar con el PIN.
   const { error } = await supabaseAdmin().from("push_suscripciones").upsert({
     endpoint: suscripcion.endpoint,
     repartidor_id: repartidor.id,
     p256dh: suscripcion.keys.p256dh,
     auth: suscripcion.keys.auth,
+    sesion_hash: await sesionActualCifrada(),
   });
   if (error) return { ok: false, mensaje: "No se pudo guardar. ¿Ya se corrió 0026_notificaciones_push.sql?" };
   return { ok: true };

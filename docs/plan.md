@@ -196,6 +196,16 @@ Necesita `0036_bugs_auditoria.sql` (correrlo antes de publicar el código).
 
 Informe: `C:\Users\tomas\security-audit-skill\smashing-boo\run-2\FINAL-REPORT.md` (fuera del proyecto).
 
+### Seguridad pendiente de la segunda revisión (diciembre 2026) ✅
+
+Con `0037_seguridad_revision_2.sql` (correrla y publicar el código enseguida):
+
+1. El encargado ya no cambia el costo de un insumo al cargar una compra: si la carga a otro precio, el admin recibe un aviso ("Compra de X a otro precio") y decide.
+2. El encargado ya no ve los avisos con plata (suba de costo, diferencia de conteo y el de precio de compra).
+3. Las notificaciones de reparto quedan atadas a la sesión: cuando vence (14 h) o se cierra, ese celular deja de recibir el nombre y la dirección de los pedidos. Al volver a entrar con el PIN se reactivan solas.
+
+**Decisión del dueño:** los puntos siguen atados al primer navegador que pide con un teléfono (riesgo aceptado: alguien que escriba el teléfono de otro antes que él puede quedarse con sus puntos). Si algún día se quiere cerrar, la propuesta es verificar el teléfono con un mensaje de WhatsApp que manda el cliente.
+
 ### Mejoras de animaciones (auras, dragón y sonidos)
 
 - [x] Grupo 1 — rendimiento y claridad: auras congeladas fuera de pantalla, parpadeo suave, un solo dragón a la vez que suma ("+N" real), chispas a ritmo fijo, confirmación quieta con "reducir movimiento"

@@ -28,13 +28,17 @@ function opcionesEnvio() {
   };
 }
 
-/** Manda un mensaje a todos los celulares de un repartidor. Devuelve a cuántos llegó. */
+/**
+ * Manda un mensaje a los celulares de un repartidor que tienen la sesión abierta (0037): si la
+ * sesión venció, ese celular no recibe el nombre ni la dirección del cliente. Devuelve a cuántos llegó.
+ */
 async function avisarARepartidor(repartidorId: string, mensaje: MensajePush): Promise<number> {
   const admin = supabaseAdmin();
   const { data: celulares } = await admin
     .from("push_suscripciones")
-    .select("endpoint, p256dh, auth")
-    .eq("repartidor_id", repartidorId);
+    .select("endpoint, p256dh, auth, sesiones_reparto!inner ( expira_en )")
+    .eq("repartidor_id", repartidorId)
+    .gt("sesiones_reparto.expira_en", new Date().toISOString());
   if (!celulares?.length) return 0;
 
   const cuerpo = JSON.stringify(mensaje);

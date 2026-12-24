@@ -9,7 +9,8 @@
 import type { EstadoPedido } from "@/lib/pedidos-cocina";
 import { textoStock, type InsumoStock } from "@/lib/stock";
 
-export type TipoAlerta = "stock_bajo" | "sin_stock" | "agotado_auto" | "suba_costo" | "diferencia_conteo";
+// precio_compra: el encargado cargó una compra a otro precio (no cambia el costo: decide el admin).
+export type TipoAlerta = "stock_bajo" | "sin_stock" | "agotado_auto" | "suba_costo" | "diferencia_conteo" | "precio_compra";
 export type NivelAlerta = "aviso" | "urgente";
 
 
@@ -66,11 +67,12 @@ export function separarAlertas(alertas: Alerta[]): { abiertas: Alerta[]; histori
 }
 
 /**
- * Avisos que no se arreglan solos: una suba de costo o una diferencia de conteo ya pasaron,
+ * Avisos que no se arreglan solos: una suba de costo, una diferencia de conteo o una compra a
+ * otro precio ya pasaron,
  * no hay nada que "vuelva a la normalidad". Por eso se cierran (pasan al historial) cuando
  * alguien los marca como vistos o los descarta. Los de stock y agotados los cierra la base.
  */
-export const TIPOS_QUE_SE_CIERRAN_AL_VERLOS: readonly TipoAlerta[] = ["suba_costo", "diferencia_conteo"];
+export const TIPOS_QUE_SE_CIERRAN_AL_VERLOS: readonly TipoAlerta[] = ["suba_costo", "diferencia_conteo", "precio_compra"];
 
 export function seCierraAlVerla(tipo: TipoAlerta): boolean {
   return TIPOS_QUE_SE_CIERRAN_AL_VERLOS.includes(tipo);

@@ -86,6 +86,7 @@ export const ICONO_ALERTA: Record<TipoAlerta, LucideIcon> = {
   agotado_auto: Ban,
   suba_costo: TrendingUp,
   diferencia_conteo: Search,
+  precio_compra: Receipt,
 };
 
 export const ICONO_ALERTA_EN_VIVO: Record<IconoAlertaEnVivo, LucideIcon> = {

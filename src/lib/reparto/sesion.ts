@@ -80,6 +80,15 @@ export async function repartidorActual(): Promise<Repartidor | null> {
   return { id: repartidor.id, nombre: repartidor.nombre };
 }
 
+/**
+ * La llave cifrada de la sesión abierta en este celular (o null). Las notificaciones se atan a
+ * ella: cuando la sesión vence o se cierra, ese celular deja de recibir pedidos (0037).
+ */
+export async function sesionActualCifrada(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? cifrar(token) : null;
+}
+
 /** La llave cifrada del celular de confianza (si tiene la cookie), para mandarla a ingresar_reparto. */
 export async function dispositivoActual(): Promise<string | null> {
   const token = (await cookies()).get(COOKIE_DISPOSITIVO)?.value;
