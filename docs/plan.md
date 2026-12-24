@@ -51,7 +51,7 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 | 4 | Cobros | Efectivo, transferencia, MercadoPago, cierre del día | ⏸ Se deja para el final (decisión del dueño) |
 | 5 | Administración | Productos, extras, horarios, abrir/cerrar | 🔨 En curso |
 | 6 | Bot de WhatsApp | Avisos automáticos y respuestas (iniciar trámite con Meta temprano) | 🔨 Código listo; falta conectarlo a Meta al publicar |
-| 7 | Piloto | Primero versión de prueba (Vercel gratis, sin ventas); después con conocidos en paralelo con Fudo | 🔨 Preparado: falta publicar la versión de prueba ([piloto.md](piloto.md)) |
+| 7 | Piloto | Primero versión de prueba (Vercel gratis, sin ventas); después con conocidos en paralelo con Fudo | 🔨 Versión de prueba publicada y probada (diciembre 2026); falta el paso B, ventas reales con conocidos ([piloto.md](piloto.md)) |
 | 8 | Back office | Métricas, recetas y costos, stock con alertas, gastos y ganancia | 🔨 En curso (antes del piloto) |
 
 **Orden de trabajo acordado:** 5 → 8 → 6 → 7 → 4. El back office va antes del piloto para que el stock se pruebe con ventas reales.
@@ -59,6 +59,8 @@ Fudo NO se usa como caja del local, así que eso queda fuera del alcance.
 Propuestas detalladas: [propuesta-mejoras.md](propuesta-mejoras.md) (tienda) y [propuesta-back-office.md](propuesta-back-office.md) (gestión interna).
 
 Programa de revisión y mejora con las skills de Claude Code: [plan-revision.md](plan-revision.md).
+
+**Lista única de lo que falta (para ir tachando): [pendientes.md](pendientes.md).**
 
 ### Etapa 8 — detalle
 
@@ -114,6 +116,7 @@ Decisiones del dueño (4/12/2026):
 - [x] Avisos de estado (en preparación, listo para retirar, en camino, cancelado) y alertas al dueño, cada minuto (`/api/whatsapp/tarea`).
 - [x] `/admin` → WhatsApp: ajustes, estado de la conexión e historial. Modo prueba sin las llaves de Meta.
 - [x] Probado contra la base en modo prueba (4/12/2026): pedido unido por el link, mensaje repetido de Meta ignorado, avisos sin repetir, un solo saludo cada 12 h, alertas al dueño (demora y stock).
+- [x] Confirmación con dirección, tiempo estimado y total, y respuesta a los comprobantes de transferencia, como Fudo (23/12/2026).
 - [ ] Conectar: cuenta de Meta, llaves en Vercel, webhook y Vault (pasos en `cambios-comunes.md` → "Conectar WhatsApp"). Necesita la tienda publicada.
 - [ ] Pendiente para el futuro: mandar alertas aunque el dueño no haya escrito (plantillas pagas) y tomar pedidos escritos por chat.
 

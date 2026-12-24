@@ -74,7 +74,7 @@ Anotar las respuestas acá abajo, con la fecha. Lo que salga se ordena en `plan.
 
 ### Devoluciones de la prueba
 
-_(todavía no se hizo)_
+- **Diciembre de 2026**: publicada en `https://smashin-boo.vercel.app` y probada en el local con el dueño de Smashing Buu. Lo que surgió ya se fue ajustando en el código. **Paso A terminado**; sigue el paso B.
 
 ---
 

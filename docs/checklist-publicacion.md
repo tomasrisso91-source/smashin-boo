@@ -71,8 +71,8 @@ No es asesoramiento legal: es la lista de cosas para preguntar.
 
 - [ ] **Borrar los datos de prueba** de la base: `npx -y tsx --env-file=.env scripts/datos-prueba.mts borrar` (los 600 clientes y 60 noches de mentira). Hacer antes una copia por las dudas.
 - [ ] Revisar que todos los SQL de `supabase/migrations/` estén corridos en Supabase, en orden (el 0011b va después del 0011).
-- [ ] **Supabase → Authentication**: desactivar el registro público de usuarios (solo el dueño crea cuentas del personal), pedir confirmación de email y contraseñas fuertes.
-- [ ] **Supabase → Authentication → URL Configuration**: poner la dirección real del sitio en "Site URL" y en las direcciones permitidas. Si no, el login de la cocina y del admin puede mandar a `localhost`.
+- [x] **Supabase → Authentication**: desactivar el registro público de usuarios (solo el dueño crea cuentas del personal), pedir confirmación de email y contraseñas fuertes. Hecho (23/12/2026): mínimo 8, "letras y números" (no subir a mayúsculas obligatorias: rompería las contraseñas que genera `generarContrasena`).
+- [ ] **Supabase → Authentication → URL Configuration**: poner la dirección real del sitio en "Site URL" y en las direcciones permitidas. Si no, el login de la cocina y del admin puede mandar a `localhost`. Hoy (23/12/2026) ya dice `https://smashin-boo.vercel.app`: falta cambiarla al dominio propio cuando esté.
 - [ ] `.env.example`: cambiar la URL y la llave pública reales por valores de ejemplo (no son secretas, es prolijidad).
 - [ ] Cargar en `/admin` lo que falta: alias de transferencia, costo de envío, extras y precios, número de WhatsApp.
 - [ ] Renombrar "Sayajin" → "Saiyajin" y revisar las descripciones del menú (pendiente del punto 7).
@@ -92,7 +92,7 @@ No es asesoramiento legal: es la lista de cosas para preguntar.
   - `WEB_PUSH_CONTACTO`: `mailto:` + tu email (Google y Apple lo piden para mandar notificaciones). Sin esto, en iPhone pueden no llegar.
 - [ ] Conectar el dominio (si ya lo compraste).
 - [x] Encender la copia de seguridad elegida en 1.2 y comprobar que la primera copia se hizo. **Hecho (23/12/2026)**: copia propia gratis en el repositorio privado `smashing-buu-copias` (GitHub Actions, todas las noches a las 5, se guarda 30 días; instrucciones y cómo restaurar en su README). Falta probar una restauración en un proyecto de prueba.
-- [ ] Encender el aviso de errores elegido en 1.3.
+- [ ] Encender el aviso de errores elegido en 1.3. **Pospuesto por el dueño (23/12/2026).** Plan cuando se retome: cuenta de Sentry (plan Developer; antes confirmar que permita uso comercial), proyecto Next.js, DSN en `NEXT_PUBLIC_SENTRY_DSN` y configuración sin datos personales (`sendDefaultPii: false`, sin grabación de pantalla).
 
 ## 4. Probar el sitio publicado (antes de avisar a los clientes)
 
