@@ -52,6 +52,12 @@ function datosDeLaUltimaVez(): DatosPedido {
   }
 }
 
+/** El paso del checkout anotado en la entrada actual del historial (null si no es del checkout). */
+function pasoEnHistorial(): number | null {
+  const anotado: unknown = window.history.state?.pasoCheckout;
+  return typeof anotado === "number" ? anotado : null;
+}
+
 /** Guarda (o borra) los datos del cliente en su celular. Si el navegador no deja, no pasa nada. */
 function recordarDatos(datos: DatosPedido | null) {
   try {
@@ -86,11 +92,12 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
   /**
    * Qué enfocar apenas se dibuje el paso nuevo: el título (al cambiar de paso) o el campo con error.
    * Se hace después de dibujar porque antes el campo del otro paso todavía no existe en la pantalla.
+   * Guarda el paso porque al volver por el historial el cambio de paso llega un momento después.
    */
-  const focoPendiente = useRef<string | null>(null);
+  const focoPendiente = useRef<{ id: string; paso: number } | null>(null);
   useEffect(() => {
-    const id = focoPendiente.current;
-    if (!id) return;
+    if (!focoPendiente.current || focoPendiente.current.paso !== paso) return;
+    const { id } = focoPendiente.current;
     focoPendiente.current = null;
     if (id === "titulo-paso") {
       formulario.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -101,6 +108,37 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     const campo = document.getElementById(id) ?? (id === "campo-horario" ? document.getElementById("campo-cuando") : null);
     campo?.focus();
   });
+
+  // ----- Botón "atrás" del celular -----
+  // Cada paso es una entrada del historial del navegador ({ pasoCheckout: N }, misma dirección):
+  // "atrás" vuelve un paso en vez de salir del checkout y perder lo escrito. "Volver" y "Cambiar"
+  // usan el mismo historial, así las dos formas de volver quedan siempre de acuerdo.
+  const pasoAlAbrir = useRef(paso);
+  const historialListo = useRef(false);
+  useEffect(() => {
+    // En desarrollo React corre los efectos dos veces: la ref evita anotar dos veces.
+    if (historialListo.current) return;
+    historialListo.current = true;
+    const alAbrir = pasoAlAbrir.current;
+    if (pasoEnHistorial() === null && alAbrir > 0) {
+      // Cliente que vuelve (arranca en "Entrega"): "atrás" lo lleva a sus datos, como a todos.
+      window.history.replaceState({ pasoCheckout: 0 }, "");
+      window.history.pushState({ pasoCheckout: alAbrir }, "");
+    } else {
+      // Entrada nueva, o la página se recargó: esta entrada pasa a ser el paso que se ve.
+      window.history.replaceState({ pasoCheckout: alAbrir }, "");
+    }
+  }, []);
+  useEffect(() => {
+    function alMoverseEnElHistorial() {
+      const nuevo = pasoEnHistorial();
+      if (nuevo === null) return; // no es del checkout (ej.: se va al menú): de eso se ocupa Next
+      if (focoPendiente.current?.paso !== nuevo) focoPendiente.current = { id: "titulo-paso", paso: nuevo };
+      setPaso(nuevo);
+    }
+    window.addEventListener("popstate", alMoverseEnElHistorial);
+    return () => window.removeEventListener("popstate", alMoverseEnElHistorial);
+  }, []);
   /** "Recordar mis datos en este celular" (prendido salvo que el cliente lo apague). */
   const [recordar, setRecordar] = useState(true);
   const [errores, setErrores] = useState<ErroresPedido>({});
@@ -199,9 +237,16 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     .join(" · ");
 
   /** Cambia de paso y lleva la pantalla al título del paso nuevo. */
-  function irAPaso(nuevo: number) {
+  function irAPaso(nuevo: number, enfocar = "titulo-paso") {
+    focoPendiente.current = { id: enfocar, paso: nuevo };
+    const enHistorial = pasoEnHistorial();
+    if (enHistorial !== null && nuevo < enHistorial) {
+      // Hacia atrás: como tocar "atrás" las veces que haga falta. El paso lo cambia "popstate".
+      window.history.go(nuevo - enHistorial);
+      return;
+    }
+    if (nuevo > paso) window.history.pushState({ pasoCheckout: nuevo }, "");
     setPaso(nuevo);
-    focoPendiente.current = "titulo-paso";
   }
 
   /** Cambia un dato del formulario y borra el error de ese campo. */
@@ -218,9 +263,8 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
     // Llevamos al cliente al paso con el primer error y, ya dibujado, al campo (ver focoPendiente).
     const pasoConError = primerPasoConError(deLosCampos);
     if (pasoConError === null) return;
-    setPaso(pasoConError);
     const primero = Object.keys(erroresDelPaso(deLosCampos, pasoConError))[0];
-    focoPendiente.current = `campo-${primero}`;
+    irAPaso(pasoConError, `campo-${primero}`);
   }
 
   function enviar(evento: SubmitEvent<HTMLFormElement>) {
@@ -278,6 +322,9 @@ export function FormularioCheckout({ config }: { config: ConfigLocal }) {
           });
           sonarConfirmado();
           vaciar();
+          // Las entradas de los pasos ya no sirven: "atrás" desde "¡Recibimos tu pedido!" va al menú.
+          const enHistorial = pasoEnHistorial();
+          if (enHistorial) window.history.go(-enHistorial);
           recordarDatos(recordar ? datosFinales : null);
         } else if (resultado.errores.carrito) {
           // Algo del pedido ya no se vende: se nombra con lo que dice el carrito (sirve
